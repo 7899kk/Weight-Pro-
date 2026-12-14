@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 env:
-  SOURCE_ZIP_URL: https://tmpfiles.org/dl/wFAnC1cCnxIy/weight-pro-source.zip
+  SOURCE_ZIP_URL: https://filebin.net/wpx9k2m4q1/weight-pro-source.zip
 
 jobs:
   apk:
@@ -27,6 +27,7 @@ jobs:
 
       - name: Get the source
         run: |
+          set -e
           if [ -d app ]; then
             echo "app/ is in the repo"
             exit 0
@@ -35,7 +36,8 @@ jobs:
             echo "using the zip in the repo"
           else
             echo "downloading the source zip"
-            curl -sSL --retry 3 -o weight-pro-source.zip "$SOURCE_ZIP_URL"
+            curl -sSL --retry 3 --fail -o weight-pro-source.zip "$SOURCE_ZIP_URL"
+            unzip -tq weight-pro-source.zip
           fi
           unzip -q weight-pro-source.zip -d .unpacked
           for d in .unpacked/*; do
