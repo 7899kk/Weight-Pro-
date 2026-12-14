@@ -1,18 +1,20 @@
 name: Build APK
 
-# Builds the WEIGHT PRO APK on GitHub and attaches it to the v1.0.0 release.
+# Builds the WEIGHT PRO APK on GitHub and attaches it to release v1.0.0.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'weight-pro-source.zip'
       - 'app/**'
       - 'android/**'
       - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: write
+
+env:
+  SOURCE_ZIP_URL: https://tmpfiles.org/dl/wFAnC1cCnxIy/weight-pro-source.zip
 
 jobs:
   apk:
@@ -23,20 +25,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Unpack the source zip
+      - name: Get the source
         run: |
           if [ -d app ]; then
-            echo "app/ is already in the repo, no unzip needed"
+            echo "app/ is in the repo"
             exit 0
           fi
-          if [ ! -f weight-pro-source.zip ]; then
-            echo "No app/ folder and no weight-pro-source.zip. Nothing to build."
-            exit 1
+          if [ -f weight-pro-source.zip ]; then
+            echo "using the zip in the repo"
+          else
+            echo "downloading the source zip"
+            curl -sSL --retry 3 -o weight-pro-source.zip "$SOURCE_ZIP_URL"
           fi
           unzip -q weight-pro-source.zip -d .unpacked
           for d in .unpacked/*; do
             [ -e "$(basename "$d")" ] || cp -r "$d" .
           done
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add weight-pro-source.zip
+          git commit -m "chore: keep the source zip [skip ci]" || true
+          git push || true
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -84,4 +93,4 @@ jobs:
         run: |
           gh release view v1.0.0 > /dev/null 2>&1 || gh release create v1.0.0 --title "Weight Pro 1.0.0 APK" --notes "Android APK for Weight Pro."
           gh release upload v1.0.0 android/weight-pro.apk --clobber
-          echo "Download link: https://github.com/${{ github.repository }}/releases/download/v1.0.0/weight-pro.apk"
+          echo "https://github.com/${{ github.repository }}/releases/download/v1.0.0/weight-pro.apk"
