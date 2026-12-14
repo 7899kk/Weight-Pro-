@@ -1,0 +1,107 @@
++ set -e
++++ dirname android/build-apk.sh
+++ cd android
+++ pwd
++ HERE=/home/runner/work/Weight-Pro-/Weight-Pro-/android
++ SDK=/usr/local/lib/android/sdk
++ BUILD_TOOLS=34.0.0
++ BT=/usr/local/lib/android/sdk/build-tools/34.0.0
++ PLATFORM=/usr/local/lib/android/sdk/platforms/android-34/android.jar
++ BUILD=/home/runner/work/Weight-Pro-/Weight-Pro-/android/build
++ NAME=weight-pro
++ '[' -n /usr/lib/jvm/temurin-25-jdk-amd64 ']'
++ '[' -d /usr/lib/jvm/temurin-25-jdk-amd64/bin ']'
++ export PATH=/usr/lib/jvm/temurin-25-jdk-amd64/bin:/home/runner/.bun/bin:/opt/hostedtoolcache/node/20.20.2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/lib/jvm/temurin-25-jdk-amd64/bin:/home/runner/.bun/bin:/opt/hostedtoolcache/node/20.20.2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export PATH=/usr/local/lib/android/sdk/build-tools/34.0.0:/usr/lib/jvm/temurin-25-jdk-amd64/bin:/home/runner/.bun/bin:/opt/hostedtoolcache/node/20.20.2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/build-tools/34.0.0:/usr/lib/jvm/temurin-25-jdk-amd64/bin:/home/runner/.bun/bin:/opt/hostedtoolcache/node/20.20.2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ '[' '!' -f /usr/local/lib/android/sdk/platforms/android-34/android.jar ']'
++ rm -rf /home/runner/work/Weight-Pro-/Weight-Pro-/android/build
++ mkdir -p /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/dex
++ echo '== assets =='
+== assets ==
++ rm -rf /home/runner/work/Weight-Pro-/Weight-Pro-/android/assets/app
++ mkdir -p /home/runner/work/Weight-Pro-/Weight-Pro-/android/assets
++ cp -r /home/runner/work/Weight-Pro-/Weight-Pro-/android/../app/out /home/runner/work/Weight-Pro-/Weight-Pro-/android/assets/app
++ echo '== resources =='
+== resources ==
++ /usr/local/lib/android/sdk/build-tools/34.0.0/aapt2 compile --dir /home/runner/work/Weight-Pro-/Weight-Pro-/android/res -o /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/res.zip
++ /usr/local/lib/android/sdk/build-tools/34.0.0/aapt2 link -o /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/weight-pro-unsigned.apk -I /usr/local/lib/android/sdk/platforms/android-34/android.jar --manifest /home/runner/work/Weight-Pro-/Weight-Pro-/android/AndroidManifest.xml -A /home/runner/work/Weight-Pro-/Weight-Pro-/android/assets --auto-add-overlay /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/res.zip
++ echo '== java =='
+== java ==
++ find /home/runner/work/Weight-Pro-/Weight-Pro-/android/src -name '*.java'
++ javac -source 11 -target 11 -nowarn -encoding UTF-8 -classpath /usr/local/lib/android/sdk/platforms/android-34/android.jar -d /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes @/home/runner/work/Weight-Pro-/Weight-Pro-/android/build/sources.txt
++ grep -v '^warning'
++ true
++ echo '== dex =='
+== dex ==
++ find /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes -name '*.class'
++ /usr/local/lib/android/sdk/build-tools/34.0.0/d8 --lib /usr/local/lib/android/sdk/platforms/android-34/android.jar --min-api 26 --output /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/dex @/home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes.txt
+Error in /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes/com/scorpioproductions/weightpro/MainActivity$2.class:
+java.lang.NullPointerException: Cannot invoke "String.length()" because "<parameter1>" is null
+Compilation failed with an internal error.
+Exception in thread "main" java.lang.RuntimeException: com.android.tools.r8.CompilationFailedException: Compilation failed to complete, origin: /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes/com/scorpioproductions/weightpro/MainActivity$2.class
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:126)
+	at com.android.tools.r8.D8.main(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:5)
+Caused by: com.android.tools.r8.CompilationFailedException: Compilation failed to complete, origin: /home/runner/work/Weight-Pro-/Weight-Pro-/android/build/classes/com/scorpioproductions/weightpro/MainActivity$2.class
+	at Version.fakeStackEntry(Version_8.2.2-dev.java:0)
+	at com.android.tools.r8.M.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:5)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:81)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:32)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:31)
+	at com.android.tools.r8.utils.R0.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:2)
+	at com.android.tools.r8.D8.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:26)
+	at com.android.tools.r8.D8.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:13)
+	at com.android.tools.r8.D8.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:24)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:113)
+	... 1 more
+Caused by: java.lang.NullPointerException: Cannot invoke "String.length()" because "<parameter1>" is null
+	at com.android.tools.r8.graph.u2.<init>(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:5)
+	at com.android.tools.r8.graph.p1.c(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:3)
+	at com.android.tools.r8.graph.Q3.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:10)
+	at com.android.tools.r8.internal.Ga.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:873)
+	at com.android.tools.r8.graph.T3.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:44)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:129)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:130)
+	at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:128)
+	at com.android.tools.r8.graph.T3.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:2)
+	at com.android.tools.r8.dex.a.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:27)
+	at java.base/java.util.concurrent.ForkJoinTask$AdaptedInterruptibleCallable.compute(ForkJoinTask.java:1718)
+	at java.base/java.util.concurrent.ForkJoinTask$InterruptibleTask.exec(ForkJoinTask.java:1662)
+	at java.base/java.util.concurrent.ForkJoinTask.doExec(ForkJoinTask.java:511)
+	at java.base/java.util.concurrent.ForkJoinPool$WorkQueue.topLevelExec(ForkJoinPool.java:1450)
+	at java.base/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2019)
+	at java.base/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
+	Suppressed: java.lang.RuntimeException: java.util.concurrent.ExecutionException: com.android.tools.r8.utils.T0: java.lang.NullPointerException: Cannot invoke "String.length()" because "<parameter1>" is null
+		at com.android.tools.r8.dex.c.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:60)
+		at com.android.tools.r8.dex.c.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:9)
+		at com.android.tools.r8.dex.c.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:8)
+		at com.android.tools.r8.D8.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:29)
+		at com.android.tools.r8.D8.d(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:17)
+		at com.android.tools.r8.D8.c(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:1)
+		at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:28)
+		at com.android.tools.r8.utils.R0.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:2)
+		at com.android.tools.r8.D8.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:26)
+		at com.android.tools.r8.D8.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:13)
+		at com.android.tools.r8.D8.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:24)
+		at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:113)
+		at com.android.tools.r8.D8.main(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:5)
+	Caused by: java.util.concurrent.ExecutionException: com.android.tools.r8.utils.T0: java.lang.NullPointerException: Cannot invoke "String.length()" because "<parameter1>" is null
+		at java.base/java.util.concurrent.ForkJoinTask.getException(ForkJoinTask.java:571)
+		at java.base/java.util.concurrent.ForkJoinTask.reportException(ForkJoinTask.java:580)
+		at java.base/java.util.concurrent.ForkJoinTask.get(ForkJoinTask.java:1022)
+		at com.android.tools.r8.utils.d3.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:64)
+		at com.android.tools.r8.dex.c.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:41)
+		... 12 more
+	Caused by: com.android.tools.r8.utils.T0: java.lang.NullPointerException: Cannot invoke "String.length()" because "<parameter1>" is null
+		at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:149)
+		at com.android.tools.r8.utils.R0.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:128)
+		at com.android.tools.r8.graph.T3.b(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:2)
+		at com.android.tools.r8.dex.a.a(R8_8.2.2-dev_53a55043254cc5be8ef500331bba25d1b4ca4bc2cd66c555d4358bf672a1f10a:27)
+		at java.base/java.util.concurrent.ForkJoinTask$AdaptedInterruptibleCallable.compute(ForkJoinTask.java:1718)
+		at java.base/java.util.concurrent.ForkJoinTask$InterruptibleTask.exec(ForkJoinTask.java:1662)
+		at java.base/java.util.concurrent.ForkJoinTask.doExec(ForkJoinTask.java:511)
+		at java.base/java.util.concurrent.ForkJoinPool$WorkQueue.topLevelExec(ForkJoinPool.java:1450)
+		at java.base/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2019)
+		at java.base/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)
+	Caused by: [CIRCULAR REFERENCE: java.lang.NullPointerException: Cannot invoke "String.length()" because "<parameter1>" is null]
