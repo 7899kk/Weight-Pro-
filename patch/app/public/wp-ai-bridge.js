@@ -1,18 +1,24 @@
 // =============================================================================
-// WEIGHT PRO — APK AI bridge (plain JS, loaded before the app bundle)
+// WEIGHT PRO — APK AI bridge (plain JS, injected into the exported HTML)
 // =============================================================================
 // The APK is a static export: requests to /api/... return HTML instead of
 // JSON because there is no server. This bridge intercepts those calls and
-// answers them directly from the device using the AI providers:
+// answers them directly from the device:
 //
+//   POST /api/ai              chat / tips / weekly summaries
+//   POST /api/ai/glm          AI food estimates ("Ask AI to Estimate")
+//   POST /api/food-photo      food photo nutrition (vision models)
+//   GET  /api/barcode         Open Food Facts lookup (+ AI estimate fallback)
+//   GET  /api/ai/{provider}   Settings -> AI Keys "Test" buttons
+//
+// Keys used, in priority order:
 //   1. Keys sent by the app in the request body (Settings -> AI Keys)
 //   2. Keys saved in localStorage
-//   3. The built-in key baked in at build time (GitHub secrets, see
-//      android/make-export.sh and .github/workflows/build-apk.yml)
+//   3. The built-in key baked in at build time (GitHub secrets -> placeholders
+//      below are replaced by android/make-export.sh during the APK build)
 //
-// Provider order: the requested provider (if any) -> Groq -> Gemini ->
-// OpenRouter. Real JSON responses from a server are passed through untouched,
-// so web deployments keep using /api/ai and GLM exactly as before.
+// Real JSON responses from a real server are passed through untouched, so
+// web deployments keep using /api/ai and GLM exactly as before.
 // =============================================================================
 
 (function () {
@@ -47,6 +53,30 @@
     '{"recipeName":"Name","ingredients":[{"name":"ingredient","quantity":"amount","calories":0}],"totalCalories":0,"servings":1}\n\n' +
     'For meal plan requests, list meals with exact portions and calories.\n' +
     'For health tips, keep them under 2 sentences and make them personalized.';
+
+  var ESTIMATE_PROMPT = function (what) {
+    return (
+      'You are a food nutrition expert. Estimate the nutritional values per 100g for ' + what + '\n' +
+      'Respond ONLY with valid JSON in this exact format (no markdown, no extra text):\n' +
+      '{"caloriesPer100g":0,"proteinPer100g":0,"carbsPer100g":0,"fatPer100g":0}\n\n' +
+      'Use realistic values for typical Indian preparation when relevant.'
+    );
+  };
+
+  var VISION_PROMPT =
+    'You are a food nutrition expert. Look at the food in this photo and estimate its nutrition.\n\n' +
+    'Reply with ONLY valid JSON, no markdown, exactly this shape:\n' +
+    '{"foodName":"","description":"","estimatedServingSize":"100g","caloriesPer100g":0,"proteinPer100g":0,"carbsPer100g":0,"fatPer100g":0,"fiberPer100g":0,"sugarPer100g":0,"sodiumPer100g":0,"totalCalories":0,"confidence":"medium","ingredients":[],"healthNotes":"","isIndianFood":false}\n\n' +
+    'Rules:\n' +
+    '- foodName: the dish name, as specific as you can (for Indian dishes use the usual Indian name).\n' +
+    '- caloriesPer100g and the macros are per 100 g of the food as cooked and served.\n' +
+    '- totalCalories: calories in the whole portion you see in the photo.\n' +
+    '- estimatedServingSize: the portion in the photo, for example "250 g" or "1 plate (300 g)".\n' +
+    '- confidence: "high" if the dish is clearly visible, "medium" or "low" otherwise.\n' +
+    '- isIndianFood: true for Indian dishes.';
+
+  var PHOTO_DAILY_LIMIT = 30;
+  var PHOTO_USAGE_KEY = 'wp_photo_usage_v1';
 
   function storedKeys() {
     try {
@@ -123,18 +153,25 @@
     return { sys: sys, turns: turns };
   }
 
-  async function callGroq(key, sys, turns) {
-    var t = withTimeout(25000);
+  // ===========================================================================
+  // Text chat providers
+  // ===========================================================================
+
+  async function callGroq(key, sys, turns, opts) {
+    opts = opts || {};
+    var t = withTimeout(opts.timeoutMs || 25000);
     try {
+      var payload = {
+        model: opts.model || 'llama-3.3-70b-versatile',
+        messages: [{ role: 'system', content: sys }].concat(turns),
+        temperature: opts.temperature != null ? opts.temperature : 0.7,
+        max_tokens: opts.maxTokens || 2048
+      };
+      if (opts.jsonMode) payload.response_format = { type: 'json_object' };
       var res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [{ role: 'system', content: sys }].concat(turns),
-          temperature: 0.7,
-          max_tokens: 2048
-        }),
+        body: JSON.stringify(payload),
         signal: t.signal
       });
       t.done();
@@ -151,22 +188,26 @@
     }
   }
 
-  async function callGemini(key, sys, turns) {
+  async function callGemini(key, sys, turns, opts) {
+    opts = opts || {};
     var contents = turns.map(function (m) {
-      return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
+      return { role: m.role === 'assistant' ? 'model' : 'user', parts: m.__parts || [{ text: m.content }] };
     });
-    var t = withTimeout(25000);
+    var t = withTimeout(opts.timeoutMs || 25000);
     try {
       var res = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' +
-          encodeURIComponent(key),
+        'https://generativelanguage.googleapis.com/v1beta/models/' + (opts.model || 'gemini-2.0-flash') +
+          ':generateContent?key=' + encodeURIComponent(key),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: contents,
             systemInstruction: { parts: [{ text: sys }] },
-            generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+            generationConfig: {
+              temperature: opts.temperature != null ? opts.temperature : 0.7,
+              maxOutputTokens: opts.maxTokens || 2048
+            }
           }),
           signal: t.signal
         }
@@ -192,8 +233,9 @@
     }
   }
 
-  async function callOpenRouter(key, sys, turns) {
-    var t = withTimeout(25000);
+  async function callOpenRouter(key, sys, turns, opts) {
+    opts = opts || {};
+    var t = withTimeout(opts.timeoutMs || 25000);
     try {
       var res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -204,18 +246,17 @@
           'X-Title': 'WEIGHT PRO'
         },
         body: JSON.stringify({
-          model: 'deepseek/deepseek-v4-flash:free',
+          model: opts.model || 'deepseek/deepseek-v4-flash:free',
           messages: [{ role: 'system', content: sys }].concat(turns),
-          temperature: 0.7,
-          max_tokens: 2048
+          temperature: opts.temperature != null ? opts.temperature : 0.7,
+          max_tokens: opts.maxTokens || 2048
         }),
         signal: t.signal
       });
       t.done();
       if (!res.ok) {
         var d = await res.json().catch(function () { return {}; });
-        var msg =
-          (d && d.error && d.error.message) || (d && d.message) || ('HTTP ' + res.status);
+        var msg = (d && d.error && d.error.message) || (d && d.message) || ('HTTP ' + res.status);
         return { ok: false, status: res.status, error: msg };
       }
       var data = await res.json();
@@ -227,6 +268,10 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Chat with whichever providers have keys (preferred provider first)
+  // ---------------------------------------------------------------------------
+
   async function directChat(body) {
     var keys = keysFor(body);
     if (!keys.groq && !keys.gemini && !keys.openrouter) {
@@ -237,9 +282,9 @@
       });
     }
 
-    var _chatMessagesFor = chatMessagesFor(body);
-    var sys = _chatMessagesFor.sys;
-    var turns = _chatMessagesFor.turns;
+    var _c = chatMessagesFor(body);
+    var sys = _c.sys;
+    var turns = _c.turns;
     var preferred = String((body && body.provider) || '').toLowerCase();
 
     var plan = [];
@@ -272,6 +317,435 @@
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Simple JSON estimate (barcode fallback / product nutrition)
+  // ---------------------------------------------------------------------------
+
+  async function estimateJson(keys, what) {
+    var turns = [{ role: 'user', content: ESTIMATE_PROMPT(what) }];
+    var sys = 'You are a food nutrition estimation AI. Respond only with JSON.';
+    if (keys.groq) {
+      var g = await callGroq(keys.groq, sys, turns, { jsonMode: true, temperature: 0.3, maxTokens: 200, timeoutMs: 20000 });
+      if (g.ok) return g.text;
+    }
+    if (keys.gemini) {
+      var m = await callGemini(keys.gemini, sys, turns, { temperature: 0.3, maxTokens: 200, timeoutMs: 20000 });
+      if (m.ok) return m.text;
+    }
+    if (keys.openrouter) {
+      var o = await callOpenRouter(keys.openrouter, sys, turns, { temperature: 0.3, maxTokens: 200, timeoutMs: 20000 });
+      if (o.ok) return o.text;
+    }
+    return null;
+  }
+
+  function extractJson(text) {
+    if (!text) return null;
+    var raw = String(text).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    try {
+      return JSON.parse(raw);
+    } catch (e) { /* fall through */ }
+    var match = raw.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        return JSON.parse(match[0]);
+      } catch (e2) { /* fall through */ }
+    }
+    return null;
+  }
+
+  // ===========================================================================
+  // Food photo analysis (vision)
+  // ===========================================================================
+
+  function photoUsage() {
+    try {
+      var raw = localStorage.getItem(PHOTO_USAGE_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        var d = new Date();
+        var today =
+          d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        if (p.date === today) return p;
+      }
+    } catch (e) { /* ignore */ }
+    var d2 = new Date();
+    return {
+      date:
+        d2.getFullYear() + '-' + String(d2.getMonth() + 1).padStart(2, '0') + '-' + String(d2.getDate()).padStart(2, '0'),
+      count: 0
+    };
+  }
+
+  function recordPhotoScan() {
+    var u = photoUsage();
+    u.count += 1;
+    try {
+      localStorage.setItem(PHOTO_USAGE_KEY, JSON.stringify(u));
+    } catch (e) { /* ignore */ }
+  }
+
+  function parseFoodJson(content) {
+    var data = extractJson(content);
+    if (!data) return null;
+    function num(v) {
+      var n = typeof v === 'string' ? parseFloat(v) : v;
+      return isFinite(n) ? n : 0;
+    }
+    var calories = Math.round(num(data.caloriesPer100g));
+    if (calories <= 0) return null;
+    var confidenceRaw = String(data.confidence || 'medium').toLowerCase();
+    return {
+      name: String(data.foodName || data.name || 'Unknown Food'),
+      description: String(data.description || ''),
+      estimatedServingSize: String(data.estimatedServingSize || '100g'),
+      caloriesPer100g: calories,
+      proteinPer100g: Math.round(num(data.proteinPer100g) * 10) / 10,
+      carbsPer100g: Math.round(num(data.carbsPer100g) * 10) / 10,
+      fatPer100g: Math.round(num(data.fatPer100g) * 10) / 10,
+      fiberPer100g: Math.round(num(data.fiberPer100g) * 10) / 10,
+      sugarPer100g: Math.round(num(data.sugarPer100g) * 10) / 10,
+      sodiumPer100g: Math.round(num(data.sodiumPer100g) * 10) / 10,
+      totalCalories: Math.round(num(data.totalCalories)),
+      confidence: confidenceRaw.indexOf('h') === 0 ? 'high' : confidenceRaw.indexOf('l') === 0 ? 'low' : 'medium',
+      ingredients: Array.isArray(data.ingredients) ? data.ingredients.map(String) : [],
+      healthNotes: String(data.healthNotes || ''),
+      isIndianFood: Boolean(data.isIndianFood),
+      provider: 'ai-vision'
+    };
+  }
+
+  var GROQ_VISION_HINTS = /vision|scout|maverick|llava|pixtral|qwen3\.8|qwen.*vl|gemma.*vision|llama-4|spark/i;
+  var GROQ_VISION_FALLBACK = [
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+    'qwen/qwen3.8-27b',
+    'meta-models/muse-spark-open'
+  ];
+  var GEMINI_VISION_FALLBACK = [
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite'
+  ];
+
+  async function groqVisionModels(key) {
+    try {
+      var res = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: 'Bearer ' + key }
+      });
+      if (res.ok) {
+        var data = await res.json();
+        var ids = (data && data.data ? data.data : [])
+          .map(function (m) { return m && m.active === false ? '' : String((m && m.id) || ''); })
+          .filter(Boolean);
+        var vision = ids.filter(function (id) { return GROQ_VISION_HINTS.test(id); });
+        var ordered = vision.concat(GROQ_VISION_FALLBACK.filter(function (m) { return vision.indexOf(m) < 0; }));
+        if (ordered.length) return ordered.slice(0, 5);
+      }
+    } catch (e) { /* fall back */ }
+    return GROQ_VISION_FALLBACK;
+  }
+
+  async function geminiVisionModels(key) {
+    try {
+      var res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key)
+      );
+      if (res.ok) {
+        var data = await res.json();
+        var names = (data && data.models ? data.models : [])
+          .filter(function (m) {
+            return (
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.indexOf('generateContent') >= 0
+            );
+          })
+          .map(function (m) { return String((m && m.name) || '').replace(/^models\//, ''); })
+          .filter(function (n) {
+            return /flash/i.test(n) && !/image|tts|audio|live|embedding|vision/i.test(n);
+          });
+        var lite = names.filter(function (n) { return /lite/i.test(n); });
+        var other = names.filter(function (n) { return !/lite/i.test(n); });
+        var ordered = lite.slice(0, 4).concat(other.slice(0, 4));
+        if (ordered.length) return ordered;
+      }
+    } catch (e) { /* fall back */ }
+    return GEMINI_VISION_FALLBACK;
+  }
+
+  async function groqVision(key, model, imageDataUrl) {
+    var t = withTimeout(30000);
+    try {
+      var res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({
+          model: model,
+          temperature: 0.2,
+          max_tokens: 1024,
+          response_format: { type: 'json_object' },
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: VISION_PROMPT },
+                { type: 'image_url', image_url: { url: imageDataUrl } }
+              ]
+            }
+          ]
+        }),
+        signal: t.signal
+      });
+      t.done();
+      if (!res.ok) {
+        var d = await res.json().catch(function () { return {}; });
+        return { ok: false, status: res.status, error: (d && d.error && d.error.message) || ('HTTP ' + res.status) };
+      }
+      var data = await res.json();
+      var text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      return text ? { ok: true, text: text } : { ok: false, error: 'Empty response' };
+    } catch (e) {
+      t.done();
+      return { ok: false, error: e && e.message ? e.message : 'Network error' };
+    }
+  }
+
+  async function geminiVision(key, model, imageDataUrl) {
+    var mimeMatch = String(imageDataUrl).match(/^data:(image\/[\w+.-]+);base64,/);
+    var mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    var base64 = String(imageDataUrl).replace(/^data:image\/[\w+.-]+;base64,/, '');
+    var t = withTimeout(30000);
+    try {
+      var res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' +
+          encodeURIComponent(key),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: VISION_PROMPT }, { inline_data: { mime_type: mimeType, data: base64 } }]
+              }
+            ],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 1024 }
+          }),
+          signal: t.signal
+        }
+      );
+      t.done();
+      if (!res.ok) {
+        var d = await res.json().catch(function () { return {}; });
+        return { ok: false, status: res.status, error: (d && d.error && d.error.message) || ('HTTP ' + res.status) };
+      }
+      var data = await res.json();
+      var parts =
+        data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+      var text = '';
+      if (Array.isArray(parts)) {
+        text = parts
+          .map(function (p) { return (p && p.text) || ''; })
+          .join('');
+      }
+      return text ? { ok: true, text: text } : { ok: false, error: 'Empty response' };
+    } catch (e) {
+      t.done();
+      return { ok: false, error: e && e.message ? e.message : 'Network error' };
+    }
+  }
+
+  async function directFoodPhoto(body) {
+    var keys = keysFor(body);
+    if (!keys.groq && !keys.gemini && !keys.openrouter) {
+      return json({
+        success: false,
+        error:
+          'No AI key yet. Open Settings -> AI Keys and paste your free Groq key (console.groq.com). You can also type the food name below.'
+      });
+    }
+    if (photoUsage().count >= PHOTO_DAILY_LIMIT) {
+      return json({
+        success: false,
+        error:
+          'Daily limit reached (' + PHOTO_DAILY_LIMIT + ' photos). Try again tomorrow, or type the food name instead.'
+      });
+    }
+
+    var image = String((body && body.imageBase64) || '');
+    if (!image) {
+      return json({ success: false, error: 'No image received. Try another photo.' });
+    }
+    if (image.indexOf('data:image') !== 0) {
+      image = 'data:image/jpeg;base64,' + image;
+    }
+
+    var errors = [];
+    var keyRejected = false;
+    var quotaHit = false;
+
+    // 1. Groq vision models first (generous free tier)
+    if (keys.groq) {
+      var gModels = await groqVisionModels(keys.groq);
+      for (var i = 0; i < gModels.length; i++) {
+        var g = await groqVision(keys.groq, gModels[i], image);
+        if (g.ok) {
+          var gFood = parseFoodJson(g.text);
+          if (gFood) {
+            recordPhotoScan();
+            gFood.provider = 'groq-vision (' + gModels[i] + ')';
+            return json({ success: true, food: gFood, provider: gFood.provider });
+          }
+          errors.push('groq ' + gModels[i] + ': could not read the answer');
+          continue;
+        }
+        errors.push('groq ' + gModels[i] + ': ' + (g.error || 'failed'));
+        if (g.status === 401) { keyRejected = true; break; }
+        if (g.status === 429 || g.status === 403) quotaHit = true;
+      }
+    }
+
+    // 2. Gemini vision as the second try
+    if (!keyRejected && keys.gemini) {
+      var mModels = await geminiVisionModels(keys.gemini);
+      for (var j = 0; j < mModels.length; j++) {
+        var m = await geminiVision(keys.gemini, mModels[j], image);
+        if (m.ok) {
+          var mFood = parseFoodJson(m.text);
+          if (mFood) {
+            recordPhotoScan();
+            mFood.provider = 'gemini-vision (' + mModels[j] + ')';
+            return json({ success: true, food: mFood, provider: mFood.provider });
+          }
+          errors.push(mModels[j] + ': could not read the answer');
+          continue;
+        }
+        errors.push(mModels[j] + ': ' + (m.error || 'failed'));
+        if (m.status === 400 && /API key not valid|API_KEY_INVALID/i.test(m.error || '')) { keyRejected = true; break; }
+        if (m.status === 403 || m.status === 429) quotaHit = true;
+      }
+    }
+
+    if (quotaHit) {
+      return json({
+        success: false,
+        error:
+          'The AI service says its free quota is used up for now. Wait a little, or type the food name below.'
+      });
+    }
+    if (keyRejected) {
+      return json({
+        success: false,
+        error:
+          'The AI refused the key. Check the key in Settings -> AI Keys. A free Google AI Studio key works. You can also type the food name below.'
+      });
+    }
+    return json({
+      success: false,
+      error:
+        'Could not analyze this photo. Use a clear photo of the food, or type the food name below.'
+    });
+  }
+
+  // ===========================================================================
+  // Barcode lookup (Open Food Facts + AI estimate fallback)
+  // ===========================================================================
+
+  async function directBarcode(params) {
+    var barcode = String(params.get('barcode') || '').trim();
+    if (!barcode) {
+      return json({ success: false, error: 'Barcode is required' }, 400);
+    }
+    var keys = keysFor({
+      groqApiKey: params.get('groqApiKey'),
+      geminiApiKey: params.get('geminiApiKey'),
+      openRouterApiKey: params.get('openRouterApiKey')
+    });
+
+    var product = null;
+    try {
+      var url =
+        'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(barcode) +
+        '.json?fields=product_name,product_name_en,product_name_hi,brands,nutriments,serving_quantity,quantity,image_url,image_front_url,categories,countries,code,_id,status';
+      var res = await fetch(url, {
+        headers: { 'User-Agent': 'WEIGHT PRO-PWA/1.0 (health-tracker-app)' }
+      });
+      if (res.ok) {
+        var data = await res.json();
+        if (data && data.status !== 0 && data.product) {
+          var p = data.product;
+          var n = p.nutriments || {};
+          var calories =
+            n['energy-kcal_100g'] ||
+            n['energy-kcal'] ||
+            (n.energy_100g ? Math.round(n.energy_100g / 4.184) : 0);
+          product = {
+            name: p.product_name || p.product_name_en || p.product_name_hi || 'Unknown Product',
+            brand: p.brands || '',
+            barcode: barcode,
+            caloriesPer100g: Math.round(calories || 0),
+            proteinPer100g: Math.round((n.proteins_100g || 0) * 10) / 10,
+            carbsPer100g: Math.round((n.carbohydrates_100g || 0) * 10) / 10,
+            fatPer100g: Math.round((n.fat_100g || 0) * 10) / 10,
+            fiberPer100g: Math.round((n.fiber_100g || 0) * 10) / 10,
+            sugarPer100g: Math.round((n.sugars_100g || 0) * 10) / 10,
+            sodiumPer100g: Math.round((n.sodium_100g || 0) * 10) / 10,
+            servingQuantity: p.serving_quantity || p.quantity || '',
+            imageUrl: p.image_url || p.image_front_url || '',
+            categories: p.categories || '',
+            source: 'Open Food Facts'
+          };
+        }
+      }
+    } catch (e) { /* offline or blocked — fall through to estimate */ }
+
+    // Missing product or missing calories -> AI estimate with available keys
+    if (!product || !(product.caloriesPer100g > 0)) {
+      var what = product
+        ? 'this packaged food product:\n- Product: ' + product.name + '\n- Brand: ' + (product.brand || 'Unknown')
+        : 'this packaged food barcode: ' + barcode + ' (product name unknown — use a generic packaged snack of this barcode type)';
+      var text = await estimateJson(keys, what);
+      var parsed = extractJson(text);
+      var cal = parsed && parsed.caloriesPer100g ? Math.round(parsed.caloriesPer100g) : 0;
+      if (cal > 0) {
+        if (!product) {
+          product = {
+            name: 'Product (' + barcode + ')',
+            brand: 'Unknown — AI Estimated',
+            barcode: barcode,
+            caloriesPer100g: cal,
+            proteinPer100g: 0,
+            carbsPer100g: 0,
+            fatPer100g: 0,
+            fiberPer100g: 0,
+            sugarPer100g: 0,
+            sodiumPer100g: 0,
+            servingQuantity: '',
+            imageUrl: '',
+            categories: '',
+            source: 'AI Estimated (not in database)'
+          };
+        }
+        product.caloriesPer100g = cal;
+        if (!product.proteinPer100g && parsed.proteinPer100g) product.proteinPer100g = Math.round(parsed.proteinPer100g * 10) / 10;
+        if (!product.carbsPer100g && parsed.carbsPer100g) product.carbsPer100g = Math.round(parsed.carbsPer100g * 10) / 10;
+        if (!product.fatPer100g && parsed.fatPer100g) product.fatPer100g = Math.round(parsed.fatPer100g * 10) / 10;
+        product.source = 'AI Estimated';
+      }
+    }
+
+    if (!product) {
+      return json({
+        success: false,
+        error: 'Product not found for barcode: ' + barcode + '. Try searching manually or add as custom food.'
+      });
+    }
+    return json({ success: true, product: product });
+  }
+
+  // ===========================================================================
+  // Settings "Test" buttons
+  // ===========================================================================
+
   async function testKey(provider, key) {
     key = String(key || '').trim();
     var t = withTimeout(15000);
@@ -302,10 +776,9 @@
         if (!keys.groq && !keys.gemini && !keys.openrouter) {
           return json({ success: false, error: 'GLM needs the server version; add a provider key for the APK.' });
         }
-        var body = {
+        return directChat({
           messages: [{ role: 'user', content: 'Say "AI is working!" in exactly those words.' }]
-        };
-        return directChat(body);
+        });
       }
       t.done();
       if (res.ok) return json({ success: true, provider: provider });
@@ -321,6 +794,10 @@
     }
   }
 
+  // ===========================================================================
+  // The fetch interceptor
+  // ===========================================================================
+
   var origFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
     var url = '';
@@ -329,23 +806,45 @@
     } catch (e) {
       url = '';
     }
-    var path = String(url || '').split('?')[0];
-    var method = String((init && init.method) || (typeof input === 'object' && input && input.method) || 'GET').toUpperCase();
+    var urlStr = String(url || '');
+    var path = urlStr.split('?')[0];
+    var method = String(
+      (init && init.method) || (typeof input === 'object' && input && input.method) || 'GET'
+    ).toUpperCase();
 
-    // Key tests: GET /api/ai/{groq|gemini|openrouter}?apiKey=... and GET /api/ai/glm
+    // Key tests: GET /api/ai/{groq|gemini|openrouter|glm}?apiKey=...
     var m = path.match(/^\/api\/ai\/(groq|gemini|openrouter|glm)\/?$/);
     if (method === 'GET' && m) {
       var qkey = '';
       try {
-        qkey = String(url).split('apiKey=')[1] || '';
+        qkey = urlStr.split('apiKey=')[1] || '';
         if (qkey) qkey = decodeURIComponent(qkey);
       } catch (e) { qkey = ''; }
       return testKey(m[1], qkey);
     }
 
-    // Chat / tips / summaries / estimates: POST /api/ai and /api/ai/glm
+    // Barcode lookup: GET /api/barcode?barcode=...&groqApiKey=...
+    if (method === 'GET' && /^\/api\/barcode\/?$/.test(path)) {
+      // A real server would answer with JSON — pass through if we get JSON.
+      try {
+        var barRes = await origFetch(input, init);
+        var barCt = '';
+        try {
+          barCt = barRes.headers.get('content-type') || '';
+        } catch (e) { barCt = ''; }
+        if (barCt.indexOf('application/json') !== -1) return barRes;
+      } catch (e) { /* no server — handle below */ }
+      var params;
+      try {
+        params = new URL(urlStr, window.location ? window.location.origin : 'https://weightpro.local').searchParams;
+      } catch (e2) {
+        params = new URLSearchParams(urlStr.split('?')[1] || '');
+      }
+      return directBarcode(params);
+    }
+
+    // AI chat / tips / summaries / estimates: POST /api/ai and /api/ai/glm
     if (method === 'POST' && /^\/api\/ai(\/glm)?\/?$/.test(path)) {
-      // A real server (web deployment) answers with JSON — pass it through.
       try {
         var serverRes = await origFetch(input, init);
         var ct = '';
@@ -354,12 +853,28 @@
         } catch (e) { ct = ''; }
         if (ct.indexOf('application/json') !== -1) return serverRes;
       } catch (e) { /* no server — handle below */ }
-
       var body = {};
       try {
         body = JSON.parse(String((init && init.body) || '{}'));
-      } catch (e) { body = {}; }
+      } catch (e2) { body = {}; }
       return directChat(body);
+    }
+
+    // Food photo analysis: POST /api/food-photo
+    if (method === 'POST' && /^\/api\/food-photo\/?$/.test(path)) {
+      try {
+        var photoRes = await origFetch(input, init);
+        var pct = '';
+        try {
+          pct = photoRes.headers.get('content-type') || '';
+        } catch (e) { pct = ''; }
+        if (pct.indexOf('application/json') !== -1) return photoRes;
+      } catch (e) { /* no server — handle below */ }
+      var pbody = {};
+      try {
+        pbody = JSON.parse(String((init && init.body) || '{}'));
+      } catch (e2) { pbody = {}; }
+      return directFoodPhoto(pbody);
     }
 
     return origFetch(input, init);
