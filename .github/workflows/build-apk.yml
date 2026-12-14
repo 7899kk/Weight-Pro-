@@ -32,22 +32,15 @@ jobs:
             echo "app/ is in the repo"
             exit 0
           fi
-          if [ -f weight-pro-source.zip ]; then
-            echo "using the zip in the repo"
-          else
-            echo "downloading the source zip"
-            curl -sSL --retry 3 --fail -o weight-pro-source.zip "$SOURCE_ZIP_URL"
-            unzip -tq weight-pro-source.zip
-          fi
-          unzip -q weight-pro-source.zip -d .unpacked
+          echo "downloading the source zip"
+          rm -rf .unpacked
+          curl -sSL --retry 3 --fail -o /tmp/weight-pro-source.zip "$SOURCE_ZIP_URL"
+          unzip -tq /tmp/weight-pro-source.zip
+          unzip -q /tmp/weight-pro-source.zip -d .unpacked
           for d in .unpacked/*; do
             [ -e "$(basename "$d")" ] || cp -r "$d" .
           done
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add weight-pro-source.zip
-          git commit -m "chore: keep the source zip [skip ci]" || true
-          git push || true
+          test -d app && test -d android
 
       - name: Set up Node
         uses: actions/setup-node@v4
