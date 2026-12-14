@@ -1,0 +1,87 @@
+name: Build APK
+
+# Builds the WEIGHT PRO APK on GitHub and attaches it to the v1.0.0 release.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'weight-pro-source.zip'
+      - 'app/**'
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack the source zip
+        run: |
+          if [ -d app ]; then
+            echo "app/ is already in the repo, no unzip needed"
+            exit 0
+          fi
+          if [ ! -f weight-pro-source.zip ]; then
+            echo "No app/ folder and no weight-pro-source.zip. Nothing to build."
+            exit 1
+          fi
+          unzip -q weight-pro-source.zip -d .unpacked
+          for d in .unpacked/*; do
+            [ -e "$(basename "$d")" ] || cp -r "$d" .
+          done
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install web dependencies
+        working-directory: app
+        run: |
+          bun install --no-save || npm install --no-audit --no-fund
+
+      - name: Build static web export
+        run: bash android/make-export.sh
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Build and sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash android/build-apk.sh
+
+      - name: Upload APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weight-pro-apk
+          path: android/weight-pro.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach the APK to release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view v1.0.0 > /dev/null 2>&1 || gh release create v1.0.0 --title "Weight Pro 1.0.0 APK" --notes "Android APK for Weight Pro."
+          gh release upload v1.0.0 android/weight-pro.apk --clobber
+          echo "Download link: https://github.com/${{ github.repository }}/releases/download/v1.0.0/weight-pro.apk"
