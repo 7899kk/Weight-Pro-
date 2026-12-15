@@ -5,8 +5,8 @@
 #
 # WEIGHT PRO additions (this file is part of the patch/ overlay):
 #   1. PNG icons are generated from the SVG logo when missing.
-#   2. After the build, the built-in AI key(s) (from GitHub secrets) are baked
-#      into out/wp-ai-bridge.js — the on-device AI bridge.
+#   2. The bridge placeholders are blanked, so NO API key is baked into the
+#      APK. The user enters the AI key inside the app.
 #   3. The bridge <script> tag is injected into every exported HTML page.
 set -e
 
@@ -61,30 +61,28 @@ if [ ! -f out/index.html ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 2. Bake the built-in AI key(s) into the bridge copy that ships in the APK.
-#    The repo copy of public/wp-ai-bridge.js keeps its placeholders — only the
-#    build output carries the actual key.
+# 2. No baked keys. Blank any placeholder so the bridge never sends a
+#    placeholder string as a key. Keys come only from the phone (Settings).
 # ---------------------------------------------------------------------------
 if [ -f out/wp-ai-bridge.js ]; then
-  echo "== ai key =="
+  echo "== ai key: none baked (key stays on the phone) =="
   node -e '
 const fs = require("fs");
 let s = fs.readFileSync("out/wp-ai-bridge.js", "utf8");
-const env = process.env;
-const put = (ph, val) => { s = s.replace(ph, () => val || ""); };
-put("__BUILTIN_GROQ_API_KEY__", env.NEXT_PUBLIC_BUILTIN_GROQ_API_KEY);
-put("__BUILTIN_GEMINI_API_KEY__", env.NEXT_PUBLIC_BUILTIN_GEMINI_API_KEY);
-put("__BUILTIN_OPENROUTER_API_KEY__", env.NEXT_PUBLIC_BUILTIN_OPENROUTER_API_KEY);
+s = s.replace(/__BUILTIN_[A-Z_]+__/g, "");
 fs.writeFileSync("out/wp-ai-bridge.js", s);
-const baked = ["groq", "gemini", "openrouter"].filter(
-  (k) => env["NEXT_PUBLIC_BUILTIN_" + k.toUpperCase() + "_API_KEY"]
-);
 const left = (s.match(/__BUILTIN_[A-Z_]+__/g) || []).length;
-console.log("built-in AI keys baked into the APK:", baked.length ? baked.join(", ") : "NONE (no BUILTIN_* secrets set)");
-console.log("unreplaced placeholders: " + left + (left === 0 ? " (ok)" : " (WARNING — keys missing!)"));
+console.log("placeholders left: " + left + (left === 0 ? " (ok)" : " (WARNING)"));
 '
 else
   echo "WARN: out/wp-ai-bridge.js not found — the patch overlay was not applied?"
+fi
+
+# Fail the build if a real looking key got into the exported app.
+if grep -rqE "AIzaSy[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[a-f0-9]{20,}" out/ 2>/dev/null; then
+  echo "BUILD STOPPED: an API key pattern was found in the web export"
+  grep -rlE "AIzaSy[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[a-f0-9]{20,}" out/ || true
+  exit 1
 fi
 
 # ---------------------------------------------------------------------------

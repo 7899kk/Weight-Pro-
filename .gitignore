@@ -1,0 +1,41 @@
+# dependencies and build output
+node_modules/
+app/node_modules/
+app/.next/
+app/out/
+app/tsconfig.tsbuildinfo
+android/build/
+android/assets/app/
+android/*.apk
+android/*.idsig
+
+# secrets and keys
+.env
+.env.*
+*.keystore
+*.jks
+*.pem
+
+# do not commit archives or binaries
+*.zip
+*.apk
+*.aab
+*.idsig
+
+# logs and tools
+*.log
+.DS_Store
+Thumbs.db
+
+# not part of the app
+app/.zscripts/
+app/Caddyfile
+app/mini-services/
+app/agent-ctx/
+app/upload/
+app/download/
+app/examples/
+app/worklog.md
+app/local-*
+app/.claude
+app/.z-ai-config
