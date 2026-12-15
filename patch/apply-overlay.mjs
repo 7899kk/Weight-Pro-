@@ -340,6 +340,30 @@ if (!b.includes('function providerOf(key)')) {
   if (!b.includes(oldTest)) fail('bridge: key test block not found');
   b = b.replace(oldTest, newTest);
 
+  // Clear hint when a Test fails with a key that is not a Groq key (for
+  // example a Grok/xAI key pasted in the Groq field).
+  const oldErr = `      var errText = '';
+      try {
+        var d = await res.json();
+        errText = (d && d.error && d.error.message) || '';
+      } catch (e) { /* ignore */ }
+      return json({ success: false, error: errText || ('HTTP ' + res.status) });`;
+  const newErr = `      var errText = '';
+      try {
+        var d = await res.json();
+        errText = (d && d.error && d.error.message) || '';
+      } catch (e) { /* ignore */ }
+      if (provider === 'groq' && String(key).indexOf('gsk_') !== 0) {
+        errText =
+          (errText ? errText + ' - ' : '') +
+          'This does not look like a Groq key. A Groq key starts with gsk_ (free at console.groq.com). A Grok (xAI) key does not work here.';
+      }
+      return json({ success: false, error: errText || ('HTTP ' + res.status) });`;
+  if (!b.includes('does not look like a Groq key')) {
+    if (!b.includes(oldErr)) fail('bridge: test error block not found');
+    b = b.replace(oldErr, newErr);
+  }
+
   const oldLog = `  var builtinList = ['groq', 'gemini', 'openrouter'].filter(function (k) {
     return !!BUILTIN[k];
   });
