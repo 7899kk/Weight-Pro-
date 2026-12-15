@@ -11,8 +11,10 @@ No other platform is used to build or to host code.
   - `app/overlay/globals.css` — one-colour (indigo/violet) theme.
   - `app/overlay/layout.tsx`, `next.config.ts`, `sw.js`, `manifest.json` —
     shell and performance tuning.
-  - `app/public/wp-ai-bridge.js` + `patch/apply-overlay.mjs` — the on-device
-    AI bridge (no built-in keys) and the passcode-locked Settings AI screen.
+  - `app/public/wp-ai-bridge.js` + `app/apply-overlay.mjs` — the on-device AI
+    bridge (no built-in keys) and the passcode-locked Settings AI screen.
+  - `app/apply-gym-calories.mjs` — automatic calorie burn from gym sets and
+    the Dashboard burn card.
   - `android/make-export.sh`, `build-apk.sh`, `gen-icons.mjs`,
     `AndroidManifest.xml`, `MainActivity.java` — the hardened WebView shell
     and the APK build scripts.
@@ -41,5 +43,5 @@ Without them it makes a fresh debug key each build.
 
 ## Release
 
-The workflow creates release **v1.2.0** and attaches `weight-pro.apk`.
+The workflow creates release **v1.3.0** and attaches `weight-pro.apk`.
 The repository is private, so the release download needs a GitHub login.
