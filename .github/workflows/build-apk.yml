@@ -1,20 +1,26 @@
 name: Build APK
 
-# Builds the WEIGHT PRO APK on GitHub and attaches it to release v1.0.0.
+# WEIGHT PRO — APK build, GitHub Actions only.
+#
+# The app source is the weight-pro-source.zip that is already in this repo's
+# git history (commit 0f57a4e). The workflow restores it from GitHub, applies
+# the patch/ overlay, and builds the signed APK. Nothing comes from any other
+# platform. No API key is baked into the APK: the user enters a key in the app
+# (Settings -> AI, passcode protected).
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'app/**'
-      - 'android/**'
+      - 'patch/**'
       - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: write
 
 env:
-  SOURCE_ZIP_URL: https://filebin.net/wpx9k2m4q1/weight-pro-source.zip
+  APK_VERSION: v1.2.0
+  SOURCE_COMMIT: 0f57a4e
 
 jobs:
   apk:
@@ -24,23 +30,65 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Get the source
+      - name: Restore the app source from this repo's history (GitHub only)
         run: |
           set -e
-          if [ -d app ]; then
-            echo "app/ is in the repo"
-            exit 0
+          git cat-file -e "$SOURCE_COMMIT:weight-pro-source.zip"
+          git show "$SOURCE_COMMIT:weight-pro-source.zip" > /tmp/src.zip
+          rm -rf /tmp/unpack && mkdir -p /tmp/unpack
+          unzip -q /tmp/src.zip -d /tmp/unpack
+          rm -rf /tmp/src.zip app android
+          cp -a /tmp/unpack/app app
+          cp -a /tmp/unpack/android android
+          rm -rf /tmp/unpack
+          # never keep secrets or build junk from the source archive
+          rm -f app/.env app/.env.* android/*.apk android/*.idsig
+          rm -rf app/.zscripts app/agent-ctx app/examples app/mini-services \
+                 app/upload app/download app/cache app/.git app/node_modules \
+                 app/.next app/out android/build android/assets/app
+          test -f app/package.json
+          test -d app/src
+          echo "app source restored"
+
+      - name: Apply the patch overlay
+        run: |
+          set -e
+          # one-colour (indigo/violet) theme + shell files
+          cp patch/app/overlay/globals.css    app/src/app/globals.css
+          cp patch/app/overlay/layout.tsx     app/src/app/layout.tsx
+          cp patch/app/overlay/next.config.ts app/next.config.ts
+          cp patch/app/overlay/sw.js          app/public/sw.js
+          cp patch/app/overlay/manifest.json  app/public/manifest.json
+          # on-device AI bridge + passcode-locked Settings AI screen
+          cp patch/app/public/wp-ai-bridge.js app/public/wp-ai-bridge.js
+          node patch/apply-overlay.mjs app
+          node --check app/public/wp-ai-bridge.js
+          # Android shell + build tools (hardened WebView, no key baking)
+          cp patch/android/build-apk.sh   android/build-apk.sh
+          cp patch/android/gen-icons.mjs  android/gen-icons.mjs
+          cp patch/android/make-export.sh android/make-export.sh
+          cp patch/android/AndroidManifest.xml android/AndroidManifest.xml
+          mkdir -p android/src/com/scorpioproductions/weightpro
+          cp patch/android/MainActivity.java android/src/com/scorpioproductions/weightpro/MainActivity.java
+          bash patch/app/strip-builtin-keys.sh
+          echo "overlay applied"
+
+      - name: Check that no API key is in the source
+        run: |
+          set -e
+          if grep -rEl "AIzaSy[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[a-f0-9]{20,}" app/src app/public 2>/dev/null; then
+            echo "ERROR: an API key pattern was found in the source"
+            exit 1
           fi
-          echo "downloading the source zip"
-          rm -rf .unpacked
-          curl -sSL --retry 3 --fail -o /tmp/weight-pro-source.zip "$SOURCE_ZIP_URL"
-          unzip -tq /tmp/weight-pro-source.zip
-          unzip -q /tmp/weight-pro-source.zip -d .unpacked
-          for d in .unpacked/*; do
-            [ -e "$(basename "$d")" ] || cp -r "$d" .
-          done
-          test -d app && test -d android
+          if grep -q '__BUILTIN_' app/public/wp-ai-bridge.js; then
+            echo "ERROR: key placeholder still in the bridge"
+            exit 1
+          fi
+          echo "no API key in the source - ok"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -61,13 +109,27 @@ jobs:
       - name: Install web dependencies
         working-directory: app
         run: |
-          bun install --no-save || npm install --no-audit --no-fund
+          bun install --frozen-lockfile || bun install --no-save || npm install --no-audit --no-fund
 
       - name: Build static web export
         run: bash android/make-export.sh
 
+      - name: Verify the AI bridge is wired into the export
+        run: |
+          set -e
+          test -f app/out/wp-ai-bridge.js
+          COUNT=$(grep -rl 'wp-ai-bridge.js' app/out --include='*.html' | wc -l)
+          echo "pages with the bridge tag: $COUNT"
+          test "$COUNT" -gt 0
+          if grep -rho '<script src="[^"]*wp-ai-bridge[^"]*"' app/out --include='*.html' | grep -q 'src="/wp-ai-bridge.js"'; then
+            echo "ERROR: absolute bridge src found"
+            exit 1
+          fi
+          echo "bridge src is relative - ok"
+
       - name: Configure the Android SDK
         run: |
+          set -e
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           if [ ! -d "$SDK" ]; then SDK="$HOME/android-sdk"; fi
           if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
@@ -94,6 +156,18 @@ jobs:
           export SDK="$ANDROID_SDK_ROOT"
           bash android/build-apk.sh
 
+      - name: Check that the APK has no API key
+        run: |
+          set -e
+          rm -rf /tmp/apkcheck && mkdir -p /tmp/apkcheck
+          unzip -q -o android/weight-pro.apk 'assets/*' -d /tmp/apkcheck
+          if grep -rEl "AIzaSy[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[a-f0-9]{20,}" /tmp/apkcheck 2>/dev/null; then
+            echo "ERROR: an API key pattern was found inside the APK"
+            exit 1
+          fi
+          rm -rf /tmp/apkcheck
+          echo "APK is key-free - ok"
+
       - name: Upload APK as a build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -102,10 +176,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach the APK to release v1.0.0
+      - name: Attach the APK to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v1.0.0 > /dev/null 2>&1 || gh release create v1.0.0 --title "Weight Pro 1.0.0 APK" --notes "Android APK for Weight Pro."
-          gh release upload v1.0.0 android/weight-pro.apk --clobber
-          echo "https://github.com/${{ github.repository }}/releases/download/v1.0.0/weight-pro.apk"
+          set -e
+          gh release view "$APK_VERSION" > /dev/null 2>&1 || gh release create "$APK_VERSION" \
+            --title "Weight Pro 1.2.0 APK" \
+            --notes "Android APK for Weight Pro 1.2.0.
+
+          - Built only by GitHub Actions from the source in this repo.
+          - Settings -> AI: passcode-protected AI key screen (paste, view, test, save).
+          - No API key is in the APK. Add your own key in Settings -> AI.
+          - One clean colour theme, gym features, on-device AI bridge."
+          gh release upload "$APK_VERSION" android/weight-pro.apk --clobber
+          echo "Direct download link:"
+          echo "https://github.com/${{ github.repository }}/releases/download/${APK_VERSION}/weight-pro.apk"
