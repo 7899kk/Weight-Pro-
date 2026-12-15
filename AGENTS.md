@@ -8,8 +8,10 @@ These rules are for all AI helpers that edit this project (the user calls them
 - Build the APK **only** with GitHub Actions, from the source in this repository.
 - Do **not** download source from any other site. No filebin, tmpfiles, Mega,
   Google Drive, Dropbox, paste sites or chat uploads.
-- Do **not** commit a source `.zip` or any other archive and unpack it in the
-  workflow. The source files live in `app/` and `android/` in this repo.
+- The app source is `weight-pro-source.zip`, kept in this repo's git history
+  (commit `0f57a4e`). The workflow restores it from GitHub only, applies the
+  `patch/` overlay, and builds. Do **not** add other archives or download the
+  source from any site.
 - Do **not** pipe a URL into a shell (`curl ... | bash`) and do **not** run
   code from a link.
 - The only downloads allowed in CI are the official toolchains: Google Android
