@@ -7,8 +7,12 @@
 //    the Dashboard burn total and the Activity history update by themselves.
 // 2. DashboardPage.tsx: shows a clear "Calories burned today" card for gym and
 //    workout calories. Those calories are already added to Burned and Net.
+// 3. Chains the Vital UI overlay (patch/app/apply-vital-ui.mjs) and the
+//    emerald Android styles, so the whole redesign ships through patch/ files.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const appDir = process.argv[2] || 'app';
 
@@ -115,3 +119,27 @@ if (!d.includes('WORKOUT / GYM CALORIES BURNED')) {
 }
 fs.writeFileSync(dashPath, d);
 console.log('DashboardPage: gym burn card applied');
+
+// ---------------------------------------------------------------------------
+// 3. Vital chain — the workflow calls this script, so it chains the rest of
+//    the overlay from here: the emerald/teal UI codemod + Android styles.
+// ---------------------------------------------------------------------------
+const repoRoot = process.cwd();
+const vitalScript = fileURLToPath(new URL('./apply-vital-ui.mjs', import.meta.url));
+if (!fs.existsSync(vitalScript)) {
+  console.error('ERROR: patch/app/apply-vital-ui.mjs not found — Vital UI overlay incomplete');
+  process.exit(1);
+}
+const vital = spawnSync('node', [vitalScript, appDir], { stdio: 'inherit' });
+if (vital.status !== 0) process.exit(vital.status || 1);
+
+const styleSrc = path.join(repoRoot, 'patch', 'android', 'res', 'values', 'styles.xml');
+if (fs.existsSync(styleSrc)) {
+  const styleDir = path.join(repoRoot, 'android', 'res', 'values');
+  fs.mkdirSync(styleDir, { recursive: true });
+  fs.copyFileSync(styleSrc, path.join(styleDir, 'styles.xml'));
+  console.log('android: Vital styles.xml applied (emerald status bar)');
+} else {
+  console.log('android: styles.xml overlay not present — skipped (non-fatal)');
+}
+console.log('overlay chain complete');
