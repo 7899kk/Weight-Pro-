@@ -31,26 +31,27 @@ try {
 const resDir = process.argv[2] || path.join(here, 'res');
 const publicDir = process.argv[3] || path.join(appDir, 'public');
 
-// The Weight Pro logo (same design as app/public/logo.svg).
+// The Weight Pro "Vital" logo — emerald→teal tile with the white pulse mark
+// and a goal dot (matches the new app logo.svg).
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="wpBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4F46E5"/>
-      <stop offset="0.55" stop-color="#6D28D9"/>
-      <stop offset="1" stop-color="#8B5CF6"/>
+      <stop offset="0" stop-color="#059669"/>
+      <stop offset="0.55" stop-color="#0D9488"/>
+      <stop offset="1" stop-color="#14B8A6"/>
     </linearGradient>
     <linearGradient id="wpSheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.24"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="120" fill="url(#wpBg)"/>
   <rect width="512" height="256" rx="120" fill="url(#wpSheen)"/>
-  <path d="M132 168 L188 344 L256 226 L324 344 L380 168"
-        fill="none" stroke="#FFFFFF" stroke-width="36"
+  <path d="M80 268 L154 268 L186 208 L224 340 L252 236 L280 268 L316 268"
+        fill="none" stroke="#FFFFFF" stroke-width="34"
         stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="214" y="366" width="84" height="16" rx="8" fill="#FFFFFF" opacity="0.55"/>
-  <circle cx="256" cy="116" r="18" fill="#FFFFFF"/>
+  <path d="M340 268 L432 268" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" opacity="0.45"/>
+  <circle cx="256" cy="118" r="17" fill="#FFFFFF" opacity="0.9"/>
 </svg>`;
 
 const svgBuffer = Buffer.from(LOGO_SVG);
