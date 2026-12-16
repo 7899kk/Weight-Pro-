@@ -1,0 +1,474 @@
+{
+  "$schema": "https://median.co/schema/config.json",
+  "appName": "WEIGHT PRO",
+  "packageName": "com.scorpioproductions.weightpro",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minSdkVersion": 26,
+  "targetSdkVersion": 34,
+  "compileSdkVersion": 34,
+
+  "appUrl": "https://YOUR-DEPLOYED-URL.vercel.app",
+
+  "description": "Track calories, nutrition, weight, sleep, hydration, vitals and more. AI-powered with Indian food database and Android Health Connect integration.",
+
+  "orientation": "portrait",
+
+  "icons": {
+    "adaptiveIcon": {
+      "foreground": "icons/ic_launcher_foreground.png",
+      "background": "icons/ic_launcher_background.png",
+      "monochrome": "icons/ic_launcher_monochrome.png"
+    },
+    "legacy": {
+      "mdpi": "icons/mipmap-mdpi/ic_launcher.png",
+      "hdpi": "icons/mipmap-hdpi/ic_launcher.png",
+      "xhdpi": "icons/mipmap-xhdpi/ic_launcher.png",
+      "xxhdpi": "icons/mipmap-xxhdpi/ic_launcher.png",
+      "xxxhdpi": "icons/mipmap-xxxhdpi/ic_launcher.png"
+    }
+  },
+
+  "splashScreen": {
+    "enabled": true,
+    "backgroundColor": "#fdf2f8",
+    "image": "icons/splash.png",
+    "imageWidth": 240,
+    "duration": 4500,
+    "fadeOutDuration": 500,
+    "brandImage": "icons/brand.png",
+    "brandImagePosition": "bottom",
+    "statusBarColor": "#ec4899",
+    "navigationBarColor": "#ec4899"
+  },
+
+  "statusBar": {
+    "color": "#ec4899",
+    "style": "light",
+    "translucent": false
+  },
+
+  "navigationBar": {
+    "color": "#ec4899",
+    "style": "light"
+  },
+
+  "displayMode": "fullscreen",
+
+  "androidPermissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CAMERA",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.VIBRATE",
+    "android.permission.WAKE_LOCK",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.health.READ_STEPS",
+    "android.permission.health.WRITE_STEPS",
+    "android.permission.health.READ_HEART_RATE",
+    "android.permission.health.WRITE_HEART_RATE",
+    "android.permission.health.READ_EXERCISE",
+    "android.permission.health.WRITE_EXERCISE",
+    "android.permission.health.READ_SLEEP",
+    "android.permission.health.WRITE_SLEEP",
+    "android.permission.health.READ_WEIGHT",
+    "android.permission.health.WRITE_WEIGHT",
+    "android.permission.health.READ_NUTRITION",
+    "android.permission.health.WRITE_NUTRITION",
+    "android.permission.health.READ_HYDRATION",
+    "android.permission.health.WRITE_HYDRATION",
+    "android.permission.health.READ_BLOOD_GLUCOSE",
+    "android.permission.health.WRITE_BLOOD_GLUCOSE",
+    "android.permission.health.READ_BLOOD_PRESSURE",
+    "android.permission.health.WRITE_BLOOD_PRESSURE",
+    "android.permission.health.READ_OXYGEN_SATURATION",
+    "android.permission.health.WRITE_OXYGEN_SATURATION",
+    "android.permission.health.READ_BODY_FAT",
+    "android.permission.health.WRITE_BODY_FAT",
+    "android.permission.health.READ_DISTANCE",
+    "android.permission.health.WRITE_DISTANCE",
+    "android.permission.health.READ_FLOORS_CLIMBED",
+    "android.permission.health.WRITE_FLOORS_CLIMBED",
+    "android.permission.health.READ_VO2_MAX",
+    "android.permission.health.WRITE_VO2_MAX",
+    "android.permission.health.READ_RESTING_HEART_RATE",
+    "android.permission.health.WRITE_RESTING_HEART_RATE",
+    "android.permission.health.READ_RESPIRATORY_RATE",
+    "android.permission.health.WRITE_RESPIRATORY_RATE",
+    "android.permission.health.READ_ELEVATION_GAINED",
+    "android.permission.health.WRITE_ELEVATION_GAINED",
+    "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+    "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+    "android.permission.health.READ_TOTAL_CALORIES_BURNED",
+    "android.permission.health.WRITE_TOTAL_CALORIES_BURNED"
+  ],
+
+  "healthConnect": {
+    "enabled": true,
+    "recordTypes": {
+      "read": [
+        "StepsRecord",
+        "HeartRateRecord",
+        "SleepSessionRecord",
+        "TotalCaloriesBurnedRecord",
+        "ActiveCaloriesBurnedRecord",
+        "DistanceRecord",
+        "WeightRecord",
+        "FloorsClimbedRecord",
+        "OxygenSaturationRecord",
+        "BloodPressureRecord",
+        "BloodGlucoseRecord",
+        "Vo2MaxRecord",
+        "ExerciseSessionRecord",
+        "HydrationRecord",
+        "RestingHeartRateRecord",
+        "RespiratoryRateRecord",
+        "ElevationGainedRecord",
+        "BodyFatRecord"
+      ],
+      "write": [
+        "StepsRecord",
+        "HeartRateRecord",
+        "SleepSessionRecord",
+        "TotalCaloriesBurnedRecord",
+        "ActiveCaloriesBurnedRecord",
+        "DistanceRecord",
+        "WeightRecord",
+        "FloorsClimbedRecord",
+        "OxygenSaturationRecord",
+        "BloodPressureRecord",
+        "BloodGlucoseRecord",
+        "Vo2MaxRecord",
+        "ExerciseSessionRecord",
+        "HydrationRecord",
+        "RestingHeartRateRecord",
+        "RespiratoryRateRecord",
+        "ElevationGainedRecord",
+        "BodyFatRecord"
+      ]
+    }
+  },
+
+  "pushNotifications": {
+    "enabled": true,
+    "firebaseProjectId": "YOUR-FIREBASE-PROJECT-ID",
+    "firebaseSenderId": "YOUR-FIREBASE-SENDER-ID",
+    "firebaseApiKey": "YOUR-FIREBASE-API-KEY",
+    "firebaseAppId": "YOUR-FIREBASE-APP-ID",
+    "icon": "icons/notification_icon.png",
+    "channelId": "weight_pro_notifications",
+    "channelName": "WEIGHT PRO Notifications",
+    "channelDescription": "Daily weight reminders, meal logging prompts, and health insights",
+    "defaultNotificationColor": "#ec4899",
+    "notificationCategories": [
+      {
+        "id": "weight_reminder",
+        "name": "Weight Reminders",
+        "description": "Daily weight logging reminders"
+      },
+      {
+        "id": "meal_reminder",
+        "name": "Meal Reminders",
+        "description": "Breakfast, lunch, dinner logging reminders"
+      },
+      {
+        "id": "hydration_reminder",
+        "name": "Hydration Reminders",
+        "description": "Water intake reminders"
+      },
+      {
+        "id": "health_insights",
+        "name": "Health Insights",
+        "description": "Weekly reports and AI insights"
+      },
+      {
+        "id": "achievements",
+        "name": "Achievements",
+        "description": "Streak and milestone notifications"
+      }
+    ]
+  },
+
+  "offlineSupport": {
+    "enabled": true,
+    "cacheStrategy": "networkFirst",
+    "fallbackPage": "/offline.html",
+    "cacheDuration": 86400,
+    "preCacheUrls": [
+      "/",
+      "/manifest.json",
+      "/sw.js",
+      "/app-logo.png"
+    ]
+  },
+
+  "javascriptBridge": {
+    "enabled": true,
+    "name": "androidHealthConnect",
+    "methods": [
+      {
+        "name": "requestPermissions",
+        "description": "Request Health Connect permissions for specified record types",
+        "parameters": [
+          {
+            "name": "recordTypes",
+            "type": "string",
+            "description": "Comma-separated list of Health Connect record types"
+          }
+        ],
+        "returns": {
+          "type": "string",
+          "description": "JSON object with 'granted' and 'denied' arrays of record types"
+        }
+      },
+      {
+        "name": "readRecords",
+        "description": "Read health records from Health Connect",
+        "parameters": [
+          {
+            "name": "recordType",
+            "type": "string",
+            "description": "The Health Connect record type to read"
+          },
+          {
+            "name": "options",
+            "type": "string",
+            "description": "JSON string with timeRangeFilter and other query options"
+          }
+        ],
+        "returns": {
+          "type": "string",
+          "description": "JSON string with records array matching the query"
+        }
+      },
+      {
+        "name": "insertRecords",
+        "description": "Insert health records into Health Connect",
+        "parameters": [
+          {
+            "name": "records",
+            "type": "string",
+            "description": "JSON string array of records to insert"
+          }
+        ],
+        "returns": {
+          "type": "string",
+          "description": "JSON string with inserted record UIDs"
+        }
+      },
+      {
+        "name": "updateRecords",
+        "description": "Update existing health records in Health Connect",
+        "parameters": [
+          {
+            "name": "records",
+            "type": "string",
+            "description": "JSON string array of records to update with their IDs"
+          }
+        ],
+        "returns": {
+          "type": "string",
+          "description": "JSON string confirming updated records"
+        }
+      },
+      {
+        "name": "deleteRecords",
+        "description": "Delete health records from Health Connect",
+        "parameters": [
+          {
+            "name": "recordIds",
+            "type": "string",
+            "description": "JSON string array of record IDs to delete"
+          }
+        ],
+        "returns": {
+          "type": "string",
+          "description": "JSON string confirming deleted records"
+        }
+      },
+      {
+        "name": "checkPermissions",
+        "description": "Check which Health Connect permissions are currently granted",
+        "parameters": [],
+        "returns": {
+          "type": "string",
+          "description": "JSON object with 'granted' and 'denied' arrays of record types"
+        }
+      },
+      {
+        "name": "revokePermissions",
+        "description": "Revoke Health Connect permissions for the app",
+        "parameters": [],
+        "returns": {
+          "type": "string",
+          "description": "JSON object confirming permissions revoked"
+        }
+      },
+      {
+        "name": "isHealthConnectAvailable",
+        "description": "Check if Health Connect is installed and available on the device",
+        "parameters": [],
+        "returns": {
+          "type": "boolean",
+          "description": "true if Health Connect is available, false otherwise"
+        }
+      },
+      {
+        "name": "openHealthConnectSettings",
+        "description": "Open the Health Connect settings screen",
+        "parameters": [],
+        "returns": {
+          "type": "void"
+        }
+      }
+    ]
+  },
+
+  "nativePlugins": {
+    "camera": {
+      "enabled": true,
+      "saveToGallery": false,
+      "quality": 85,
+      "allowEditing": true
+    },
+    "barcodeScanner": {
+      "enabled": true,
+      "formats": [
+        "EAN_13",
+        "EAN_8",
+        "UPC_A",
+        "UPC_E",
+        "CODE_128",
+        "CODE_39",
+        "QR_CODE"
+      ],
+      "useFrontCamera": false,
+      "autoFocus": true,
+      "torchEnabled": false
+    },
+    "filePicker": {
+      "enabled": true,
+      "allowedTypes": ["image/*", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+    },
+    "share": {
+      "enabled": true
+    },
+    "hapticFeedback": {
+      "enabled": true
+    },
+    "biometricAuth": {
+      "enabled": true,
+      "fallbackToPin": true,
+      "title": "Unlock WEIGHT PRO",
+      "subtitle": "Authenticate to access your health data",
+      "cancelButtonText": "Cancel"
+    }
+  },
+
+  "deepLinks": {
+    "enabled": true,
+    "scheme": "weightpro",
+    "host": "app",
+    "paths": [
+      "/food-log",
+      "/weight-tracker",
+      "/ai-chat",
+      "/health-connect",
+      "/dashboard"
+    ]
+  },
+
+  "universalLinks": {
+    "enabled": true,
+    "host": "YOUR-DEPLOYED-URL.vercel.app",
+    "paths": [
+      "/",
+      "/food-log",
+      "/weight-tracker",
+      "/ai-chat",
+      "/health-connect",
+      "/dashboard"
+    ]
+  },
+
+  "appSettings": {
+    "allowZoom": false,
+    "allowScrollBounce": true,
+    "allowInlineMediaPlayback": true,
+    "autoPlayMedia": false,
+    "allowFileAccess": true,
+    "allowContentAccess": true,
+    "databaseEnabled": true,
+    "domStorageEnabled": true,
+    "javaScriptEnabled": true,
+    "mediaPlaybackRequiresUserGesture": false,
+    "mixedContentMode": "compatibility",
+    "offscreenPreRaster": true,
+    "safeBrowsingEnabled": true,
+    "textZoom": 100,
+    "useWideViewPort": false,
+    "loadWithOverviewMode": true
+  },
+
+  "signature": {
+    "keystoreFile": "keystore/weight-pro-release.jks",
+    "keystorePassword": "YOUR-KEYSTORE-PASSWORD",
+    "keyAlias": "weight-pro",
+    "keyPassword": "YOUR-KEY-PASSWORD"
+  },
+
+  "proguard": {
+    "enabled": true,
+    "rules": [
+      "-keep class com.scorpioproductions.weightpro.** { *; }",
+      "-keep class androidx.health.** { *; }",
+      "-keep class com.google.firebase.** { *; }",
+      "-keepattributes *Annotation*",
+      "-keepattributes SourceFile,LineNumberTable"
+    ]
+  },
+
+  "gradleDependencies": [
+    "androidx.health.connect:connect-client:1.1.0-alpha07",
+    "com.google.firebase:firebase-messaging:23.4.1",
+    "com.google.firebase:firebase-analytics:21.6.2",
+    "com.google.mlkit:barcode-scanning:17.2.0",
+    "androidx.biometric:biometric:1.1.0",
+    "androidx.core:core-ktx:1.12.0",
+    "androidx.appcompat:appcompat:1.6.1",
+    "com.google.android.material:material:1.11.0"
+  ],
+
+  "manifestPlaceholders": {
+    "healthConnectPermissionIntent": "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+  },
+
+  "intentFilters": [
+    {
+      "action": "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE",
+      "category": "android.intent.category.DEFAULT"
+    }
+  ],
+
+  "metaData": {
+    "com.google.android.gms.health.permission.INTERACTIVE": "true",
+    "com.google.android.gms.health.permission.READ": "true",
+    "com.google.android.gms.health.permission.WRITE": "true"
+  },
+
+  "locale": {
+    "default": "en",
+    "supported": ["en", "hi", "ta", "te", "kn", "ml", "bn", "mr", "gu"]
+  },
+
+  "theme": {
+    "primaryColor": "#ec4899",
+    "accentColor": "#f472b6",
+    "backgroundColor": "#fdf2f8",
+    "darkPrimaryColor": "#be185d",
+    "darkAccentColor": "#ec4899",
+    "darkBackgroundColor": "#0f172a"
+  }
+}
