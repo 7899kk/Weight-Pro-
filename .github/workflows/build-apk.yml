@@ -126,7 +126,17 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           export SDK="$ANDROID_SDK_ROOT"
-          bash android/build-apk.sh
+          set +e
+          bash android/build-apk.sh > /tmp/apk-build.log 2>&1
+          RC=$?
+          cat /tmp/apk-build.log
+          if [ "$RC" -ne 0 ]; then
+            echo "APK build failed with exit code $RC"
+            tail -25 /tmp/apk-build.log | while IFS= read -r line; do
+              echo "::error title=APK build::$line"
+            done
+            exit "$RC"
+          fi
 
       - name: Check that the APK has no API key
         run: |
