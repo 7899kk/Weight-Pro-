@@ -45,12 +45,21 @@ echo "== resources =="
 
 echo "== java =="
 find "$HERE/src" -name '*.java' > "$BUILD/sources.txt"
-javac -source 11 -target 11 -nowarn -encoding UTF-8 \
-  -classpath "$PLATFORM" -d "$BUILD/classes" @"$BUILD/sources.txt" 2>&1 | grep -v "^warning" || true
+if ! javac -source 11 -target 11 -nowarn -encoding UTF-8 \
+  -classpath "$PLATFORM" -d "$BUILD/classes" @"$BUILD/sources.txt" > "$BUILD/javac.log" 2>&1; then
+  echo "ERROR: javac failed"
+  cat "$BUILD/javac.log"
+  exit 1
+fi
+grep -v "^warning" "$BUILD/javac.log" || true
+if [ ! -f "$BUILD/classes/com/scorpioproductions/weightpro/MainActivity.class" ]; then
+  echo "ERROR: MainActivity.class was not produced"
+  exit 1
+fi
 
 echo "== dex =="
 find "$BUILD/classes" -name '*.class' > "$BUILD/classes.txt"
-"$BT/d8" --lib "$PLATFORM" --min-api 26 --output "$BUILD/dex" @"$BUILD/classes.txt"
+"$BT/d8" --lib "$PLATFORM" --min-api 24 --output "$BUILD/dex" @"$BUILD/classes.txt"
 
 echo "== package =="
 cd "$BUILD/dex" && zip -q "$BUILD/$NAME-unsigned.apk" classes.dex && cd "$HERE"
