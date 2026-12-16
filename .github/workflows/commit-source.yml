@@ -1,0 +1,99 @@
+name: Commit source layout (one-time)
+
+# Restores the app source from weight-pro-source.zip (commit 0f57a4e) inside
+# this repo, applies the patch overlay, and commits the real app/ + android/
+# source folders to main. After this runs, Build APK reads the source straight
+# from the checkout (no zip restore, no runtime overlay).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/commit-source.yml'
+
+permissions:
+  contents: write
+
+env:
+  SOURCE_COMMIT: 0f57a4e
+
+jobs:
+  commit-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Restore, overlay and commit app/ + android/
+        run: |
+          set -e
+          git cat-file -e "$SOURCE_COMMIT:weight-pro-source.zip"
+          git show "$SOURCE_COMMIT:weight-pro-source.zip" > /tmp/src.zip
+          rm -rf /tmp/unpack && mkdir -p /tmp/unpack
+          unzip -q /tmp/src.zip -d /tmp/unpack
+          rm -rf app android
+          cp -a /tmp/unpack/app app
+          cp -a /tmp/unpack/android android
+          rm -rf /tmp/unpack /tmp/src.zip
+          # never commit secrets, archives or build junk
+          rm -f app/.env app/.env.* android/*.apk android/*.idsig
+          rm -rf app/.zscripts app/agent-ctx app/examples app/mini-services \
+                 app/upload app/download app/cache app/.git app/node_modules \
+                 app/.next app/out android/build android/assets/app
+
+          # Aurora theme + shell files
+          cp patch/app/overlay/globals.css    app/src/app/globals.css
+          cp patch/app/overlay/layout.tsx     app/src/app/layout.tsx
+          cp patch/app/overlay/next.config.ts app/next.config.ts
+          cp patch/app/overlay/sw.js          app/public/sw.js
+          cp patch/app/overlay/manifest.json  app/public/manifest.json
+          # on-device AI bridge + passcode-locked Settings AI screen
+          cp patch/app/public/wp-ai-bridge.js app/public/wp-ai-bridge.js
+          node patch/apply-overlay.mjs app
+          node patch/app/apply-gym-calories.mjs app
+          node --check app/public/wp-ai-bridge.js
+          grep -q 'syncDailyWorkout' app/src/components/pages/GymPage.tsx
+          grep -q 'Calories burned today' app/src/components/pages/DashboardPage.tsx
+          grep -q 'Daily weigh-in' app/src/components/pages/DashboardPage.tsx
+          grep -q 'glm-4-flash' app/public/wp-ai-bridge.js
+          grep -q 'GLM API Key' app/src/components/pages/SettingsPage.tsx
+          grep -q 'Aurora v3' app/src/app/globals.css
+          # Android shell + build tools
+          cp patch/android/build-apk.sh   android/build-apk.sh
+          cp patch/android/gen-icons.mjs  android/gen-icons.mjs
+          cp patch/android/make-export.sh android/make-export.sh
+          cp patch/android/AndroidManifest.xml android/AndroidManifest.xml
+          mkdir -p android/src/com/scorpioproductions/weightpro2
+          cp patch/android/MainActivity.java android/src/com/scorpioproductions/weightpro2/MainActivity.java
+          bash patch/app/strip-builtin-keys.sh
+
+          # never commit an API key or a key placeholder
+          if grep -rEl "AIzaSy[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[a-f0-9]{20,}" app/src app/public 2>/dev/null; then
+            echo "ERROR: an API key pattern was found in the source"
+            exit 1
+          fi
+          if grep -q '__BUILTIN_' app/public/wp-ai-bridge.js; then
+            echo "ERROR: key placeholder still in the bridge"
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f app android
+          if git diff --cached --quiet; then
+            echo "nothing to commit - source layout already present"
+            exit 0
+          fi
+          git commit -m "chore(source): commit the real app/ and android/ source layout
+
+          The v1.4.0 zip restore is replaced by the real source in git. The
+          overlay is applied once here: Aurora v3 + shell CSS, GLM AI bridge,
+          passcode-locked Settings AI screen, recovered Vital Dashboard update,
+          gym calories card, release AndroidManifest (weightpro2, 1.5.0) and the
+          indigo Android shell styles. No API key is committed."
+          git push origin HEAD:main
+          echo "app/ and android/ committed to main"

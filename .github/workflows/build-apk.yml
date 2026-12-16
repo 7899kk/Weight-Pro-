@@ -2,24 +2,25 @@ name: Build APK
 
 # WEIGHT PRO — APK build, GitHub Actions only.
 #
-# The app source is the weight-pro-source.zip that is already in this repo's
-# git history (commit 0f57a4e). The workflow restores it from GitHub, applies
-# the patch/ overlay, and builds the signed APK. Nothing comes from any other
-# platform. No API key is baked into the APK: the user enters a key in the app
-# (Settings -> AI, passcode protected).
+# The app source is weight-pro-source.zip in this repo's git history
+# (commit 0f57a4e). The workflow restores it from GitHub, applies the patch/
+# overlay, and builds the signed APK. No API key is baked into the APK: the
+# user enters a key in the app (Settings -> AI, passcode protected).
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'patch/**'
+      - 'app/**'
+      - 'android/**'
       - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: write
 
 env:
-  APK_VERSION: v1.4.0
+  APK_VERSION: v1.5.0
   SOURCE_COMMIT: 0f57a4e
 
 jobs:
@@ -57,29 +58,28 @@ jobs:
       - name: Apply the patch overlay
         run: |
           set -e
-          # one-colour (indigo/violet) theme + shell files
           cp patch/app/overlay/globals.css    app/src/app/globals.css
           cp patch/app/overlay/layout.tsx     app/src/app/layout.tsx
           cp patch/app/overlay/next.config.ts app/next.config.ts
           cp patch/app/overlay/sw.js          app/public/sw.js
           cp patch/app/overlay/manifest.json  app/public/manifest.json
-          # on-device AI bridge + passcode-locked Settings AI screen
           cp patch/app/public/wp-ai-bridge.js app/public/wp-ai-bridge.js
           node patch/apply-overlay.mjs app
           node patch/app/apply-gym-calories.mjs app
           node --check app/public/wp-ai-bridge.js
           grep -q 'syncDailyWorkout' app/src/components/pages/GymPage.tsx
           grep -q 'Calories burned today' app/src/components/pages/DashboardPage.tsx
+          grep -q 'Daily weigh-in' app/src/components/pages/DashboardPage.tsx
           grep -q 'glm-4-flash' app/public/wp-ai-bridge.js
           grep -q 'GLM API Key' app/src/components/pages/SettingsPage.tsx
-          echo "gym calories + GLM + Vital AI screen applied"
-          # Android shell + build tools (hardened WebView, no key baking)
+          grep -q 'Aurora v3' app/src/app/globals.css
+          echo "gym calories + GLM + recovered dashboard + Aurora v3 applied"
           cp patch/android/build-apk.sh   android/build-apk.sh
           cp patch/android/gen-icons.mjs  android/gen-icons.mjs
           cp patch/android/make-export.sh android/make-export.sh
           cp patch/android/AndroidManifest.xml android/AndroidManifest.xml
-          mkdir -p android/src/com/scorpioproductions/weightpro
-          cp patch/android/MainActivity.java android/src/com/scorpioproductions/weightpro/MainActivity.java
+          mkdir -p android/src/com/scorpioproductions/weightpro2
+          cp patch/android/MainActivity.java android/src/com/scorpioproductions/weightpro2/MainActivity.java
           bash patch/app/strip-builtin-keys.sh
           echo "overlay applied"
 
@@ -188,16 +188,18 @@ jobs:
         run: |
           set -e
           gh release view "$APK_VERSION" > /dev/null 2>&1 || gh release create "$APK_VERSION" \
-            --title "Weight Pro 1.4.0 APK" \
-            --notes "Android APK for Weight Pro 1.4.0.
+            --title "Weight Pro 1.5.0 APK" \
+            --notes "Android APK for Weight Pro 1.5.0.
 
           - Built only by GitHub Actions from the source in this repo.
-          - GLM (Zhipu) AI now works on the phone: paste a free GLM key (glm-4-flash, text + photo vision).
-          - Smart AI fallback: GLM, Groq, Gemini and OpenRouter try in turn when a free limit runs out.
-          - Settings -> AI: passcode-protected AI screen with masked keys, reveal toggles and real Test results.
-          - Bottom nav, AI button and splash styles restored; gym calories on the Dashboard stay.
+          - New package name (com.scorpioproductions.weightpro2) so the install cannot clash with an old copy or an old signing key.
+          - Aurora v3 design finish: aurora backdrop, glass surfaces, glowing AI button, indigo shell.
+          - Recovered the missing Dashboard update from the blob (Daily weigh-in card + Daily message card), in Aurora colours.
+          - GLM (Zhipu) AI works on the phone with a free key (glm-4-flash, text + photo vision), with Groq/Gemini/OpenRouter fallback.
+          - Gym calories card on the Dashboard stays.
           - No API key is in the APK. Add your own key in Settings -> AI.
-          - Signed with the project release key; minSdk 24 (Android 7 and newer)."
+          - Signed with the project release key; minSdk 24 (Android 7 and newer).
+          - Android only: an iPhone cannot install an APK. On iPhone, open the web app in Safari and use Add to Home Screen."
           gh release upload "$APK_VERSION" android/weight-pro.apk --clobber
           echo "Direct download link:"
           echo "https://github.com/${{ github.repository }}/releases/download/${APK_VERSION}/weight-pro.apk"

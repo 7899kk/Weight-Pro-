@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aurora v3 shell: indigo status bar, porcelain window/nav -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#f7f8fd</item>
+        <item name="android:statusBarColor">#4f46e5</item>
+        <item name="android:navigationBarColor">#f7f8fd</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
