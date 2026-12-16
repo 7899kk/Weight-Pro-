@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 env:
-  APK_VERSION: v1.3.0
+  APK_VERSION: v1.4.0
   SOURCE_COMMIT: 0f57a4e
 
 jobs:
@@ -70,7 +70,9 @@ jobs:
           node --check app/public/wp-ai-bridge.js
           grep -q 'syncDailyWorkout' app/src/components/pages/GymPage.tsx
           grep -q 'Calories burned today' app/src/components/pages/DashboardPage.tsx
-          echo "gym calories overlay applied"
+          grep -q 'glm-4-flash' app/public/wp-ai-bridge.js
+          grep -q 'GLM API Key' app/src/components/pages/SettingsPage.tsx
+          echo "gym calories + GLM + Vital AI screen applied"
           # Android shell + build tools (hardened WebView, no key baking)
           cp patch/android/build-apk.sh   android/build-apk.sh
           cp patch/android/gen-icons.mjs  android/gen-icons.mjs
@@ -186,15 +188,16 @@ jobs:
         run: |
           set -e
           gh release view "$APK_VERSION" > /dev/null 2>&1 || gh release create "$APK_VERSION" \
-            --title "Weight Pro 1.3.0 APK" \
-            --notes "Android APK for Weight Pro 1.3.0.
+            --title "Weight Pro 1.4.0 APK" \
+            --notes "Android APK for Weight Pro 1.4.0.
 
           - Built only by GitHub Actions from the source in this repo.
-          - Gym sets now add an automatic calorie-burn estimate to the Dashboard.
-          - Dashboard shows a clear Calories burned today card (gym + workouts).
-          - Settings -> AI: passcode-protected AI key screen (paste, view, test, save).
+          - GLM (Zhipu) AI now works on the phone: paste a free GLM key (glm-4-flash, text + photo vision).
+          - Smart AI fallback: GLM, Groq, Gemini and OpenRouter try in turn when a free limit runs out.
+          - Settings -> AI: passcode-protected AI screen with masked keys, reveal toggles and real Test results.
+          - Bottom nav, AI button and splash styles restored; gym calories on the Dashboard stay.
           - No API key is in the APK. Add your own key in Settings -> AI.
-          - One clean colour theme, gym features, on-device AI bridge."
+          - Signed with the project release key; minSdk 24 (Android 7 and newer)."
           gh release upload "$APK_VERSION" android/weight-pro.apk --clobber
           echo "Direct download link:"
           echo "https://github.com/${{ github.repository }}/releases/download/${APK_VERSION}/weight-pro.apk"
