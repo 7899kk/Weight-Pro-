@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  APK_VERSION: v1.5.0
+  APK_VERSION: v1.5.1
 
 jobs:
   build:
@@ -40,12 +40,13 @@ jobs:
           test -d app/src
           test -f android/AndroidManifest.xml
           grep -q 'syncDailyWorkout' app/src/components/pages/GymPage.tsx
-          grep -q 'Calories burned today' app/src/components/pages/DashboardPage.tsx
-          grep -q 'Daily weigh-in' app/src/components/pages/DashboardPage.tsx
+          grep -q "Calories burned today" app/src/components/pages/DashboardPage.tsx
+          grep -q "Daily weigh-in" app/src/components/pages/DashboardPage.tsx
           grep -q 'glm-4-flash' app/public/wp-ai-bridge.js
           grep -q 'GLM API Key' app/src/components/pages/SettingsPage.tsx
           grep -q 'Aurora v3' app/src/app/globals.css
-          grep -q 'package="com.scorpioproductions.weightpro2"' android/AndroidManifest.xml
+          grep -q 'package="com.scorpioproductions.weightpro3"' android/AndroidManifest.xml
+          grep -q 'android:versionName="1.5.1"' android/AndroidManifest.xml
           echo "source layout ok (app/ + android/ from the checkout)"
 
       - name: Check that no API key is in the source
@@ -160,26 +161,32 @@ jobs:
           name: weight-pro-apk
           path: dist
 
+      - name: Rename and verify the APK
+        run: |
+          set -e
+          cp dist/weight-pro.apk dist/WeightPro-1.5.1.apk
+          ls -l dist
+          sha256sum dist/WeightPro-1.5.1.apk
+
       - name: Attach the APK to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -e
-          ls -l dist/weight-pro.apk
           gh release view "$APK_VERSION" > /dev/null 2>&1 || gh release create "$APK_VERSION" \
-            --title "Weight Pro 1.5.0 APK" \
-            --notes "Android APK for Weight Pro 1.5.0.
+            --title "Weight Pro 1.5.1 APK" \
+            --notes "Android APK for Weight Pro 1.5.1.
 
-          - Built only by GitHub Actions from the source committed in this repo (app/ + android/).
-          - New package name (com.scorpioproductions.weightpro2) so the install cannot clash with an old copy, a leftover profile, or an old signing key.
-          - Aurora v3 design finish: aurora backdrop, glass surfaces, glowing AI button, indigo shell and navbar.
-          - Recovered the missing Dashboard update from the v1.4.0 blob: Daily weigh-in card and Daily message card, re-tinted to Aurora indigo/violet.
-          - GLM (Zhipu) AI works on the phone with a free key (glm-4-flash text + glm-4v-flash vision), with Groq/Gemini/OpenRouter fallback.
-          - Gym calories card on the Dashboard stays.
+          - Built only by GitHub Actions from the source committed in this repo.
+          - New package name (com.scorpioproductions.weightpro3) and versionCode 8, so the install cannot clash with any old copy.
+          - New app label WEIGHT PRO 1.5.1 and new file name WeightPro-1.5.1.apk.
+          - Aurora v3 design: aurora backdrop, glass surfaces, glowing AI button, indigo shell.
+          - Dashboard cards: Daily weigh-in, Daily message, Gym calories.
+          - GLM AI (glm-4-flash text + glm-4v-flash vision) with fallback.
           - No API key is in the APK. Add your own key in Settings -> AI.
-          - Signed with the project release key; minSdk 24 (Android 7 and newer).
-          - Android only: an iPhone cannot install an APK. On iPhone, open the web app in Safari and use Add to Home Screen."
+          - Signed with the project release key; minSdk 24 (Android 7 and newer). Android 9 is supported."
+          gh release upload "$APK_VERSION" dist/WeightPro-1.5.1.apk --clobber
           gh release upload "$APK_VERSION" dist/weight-pro.apk --clobber
-          echo "Direct download link:"
-          echo "https://github.com/${GH_REPO}/releases/download/${APK_VERSION}/weight-pro.apk"
+          echo "Direct link:"
+          echo "https://github.com/${GH_REPO}/releases/download/${APK_VERSION}/WeightPro-1.5.1.apk"

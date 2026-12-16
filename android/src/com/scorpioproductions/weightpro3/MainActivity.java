@@ -1,4 +1,4 @@
-package com.scorpioproductions.weightpro2;
+package com.scorpioproductions.weightpro3;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
