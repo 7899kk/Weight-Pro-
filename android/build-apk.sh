@@ -14,7 +14,7 @@ BT="$SDK/build-tools/$BUILD_TOOLS"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 BUILD="$HERE/build"
 NAME=weight-pro
-APP_PKG=com/scorpioproductions/weightpro2
+APP_PKG=com/scorpioproductions/weightpro3
 
 if [ -n "${JAVA_HOME:-}" ] && [ -d "${JAVA_HOME}/bin" ]; then
   export PATH="$JAVA_HOME/bin:$PATH"
