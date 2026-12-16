@@ -1,88 +1,97 @@
-# WEIGHT PRO — Aurora Design System (v2)
+# WEIGHT PRO — Aurora design system (v3 "Aurora Depth")
 
-The new UI/UX language for the Weight Pro Android app. Implemented in
-`app/src/app/globals.css` and shipped in the v1.1.0 APK.
+Updated 2026-12-16. One colour theme only: **indigo → violet**.
+No second accent colour. Everything else is neutral (cool porcelain light,
+deep-space dark). Amber/red/green appear only as status colours (warning,
+error, positive trend) and stay muted.
 
-> Note: the connected Figma integration is read-only (view/render/comment),
-> so this design system was authored in code. Paste this file into Figma (or
-> share the Figma file link) to mirror the tokens as Figma variables/styles.
+## 1. Tokens
 
-## 1. Concept — "Aurora"
+Dark-first, light mode uses cool porcelain neutrals.
 
-Deep, calm surfaces with a luminous indigo→violet accent — the same gradient
-as the Weight Pro logo. Dark-first so the app feels premium and saves OLED
-battery; the light mode uses cool porcelain neutrals instead of the old pink.
-
-## 2. Color tokens
-
-### Dark (default feel)
-
-| Token | Value | Use |
+| Token | Dark | Light |
 |---|---|---|
-| background | `#0B0D17` | app background |
-| card | `#12142A` | cards, sheets, popovers |
-| border | `rgba(255,255,255,.10)` | hairlines |
-| primary | `#818CF8` (luminous indigo) | primary buttons, active states |
-| accent gradient | `#6366F1 → #8B5CF6` | hero chips, active tab, gradient text |
-| success / chart-3 | `#34D399` | positive trends |
-| warning / chart-4 | `#FBBF24` | streaks, close-to-limit |
-| destructive | `#F87171` | over-limit, delete |
+| background | `#0B0D17` | `#F7F8FD` |
+| card | `#11142A` | `#FFFFFF` |
+| border | `rgb(255 255 255 / 0.08)` | `rgb(99 102 241 / 0.12)` |
+| primary | `#818CF8` | `#6366F1` |
+| primary text on accent | `#0B0D17` | `#FFFFFF` |
+| accent gradient | `#4F46E5 → #6D28D9 → #8B5CF6` | same |
+| success | `#34D399` | `#10B981` |
+| warning | `#FBBF24` | `#D97706` |
+| destructive | `#F87171` | `#DC2626` |
 
-### Light
+Legacy `pink-*` / `rose-*` classes in components are re-tinted to indigo /
+violet in `globals.css`, so old screens follow the same theme. Any emerald /
+teal accent that came from the Vital update is re-tinted to indigo / violet at
+build time (Settings AI screen, Dashboard cards) — no green theme.
 
-| Token | Value | Use |
-|---|---|---|
-| background | `#F7F8FD` | app background |
-| card | `#FFFFFF` | cards |
-| border | `#E6E9F4` | hairlines |
-| primary | `#6366F1` | primary buttons, active states |
+## 2. Layered surfaces
 
-### Legacy palette mapping (hardcoded Tailwind classes)
+- **Backdrop** (`body`): fixed aurora mesh — two indigo/violet radial glows at
+  the top corners and a faint wash at the bottom. Light glow 0.16, dark 0.26.
+  It never scrolls, so pages feel layered without extra images.
+- **Glass** (`.glass-pink`): 72 % white / 17,20,42 dark, 20 px blur,
+  `saturate(180%)`, indigo-tinted hairline. Used on the floating bottom nav.
+- **Luminous card** (`.card-aurora`): 1.25 rem radius, gradient indigo→violet
+  border, inset top highlight, indigo glow shadow; dark variant deep space
+  with violet glow.
+- **Gradient text** (`.text-gradient`) and **primary CTA**
+  (`.bg-aurora-gradient`): `#4F46E5 → #6D28D9 → #8B5CF6`, CTA carries an indigo
+  shadow.
+- Cards, dialogs and popovers use a quieter indigo hairline border.
 
-All legacy `pink-*` / `rose-*` utilities are re-tinted automatically by
-redefining Tailwind v4 theme variables, so no component code changed:
+## 3. Shape, type, motion
 
-| Old (pink/rose) | New (Aurora) |
-|---|---|
-| pink-50…300 | indigo-50…300 (`#EEF2FF…#A5B4FC`) |
-| pink-400 / rose-400 | violet-400 `#A78BFA` |
-| pink-500 / rose-500 | indigo-500 `#6366F1` |
-| pink-600…700 | violet-600…700 (`#7C3AED`, `#6D28D9`) |
-| pink-800…950 (dark) | deep indigo `#3730A3 → #26244F` |
-| gray-800/900/950 (dark) | cool deep space `#181C36 / #11142A / #0B0D17` |
+- Radius: `1rem` base (cards `1.25rem`, nav pill `26px`, AI button `20px`).
+- Font: Geist Sans (self-hosted via `next/font`).
+- Headings: tight tracking (`-0.03em` h1 … `-0.02em` h3).
+- Cards rise in on mount (`aurora-rise`, 0.28 s). No heavy animation.
+- `prefers-reduced-motion: reduce` switches all decorative motion off.
+- Tap targets use `touch-action: manipulation`; buttons press to 0.985.
 
-## 3. Typography & shape
+## 4. Shell (restored + v3)
 
-- Font: Geist Sans (self-hosted via `next/font`) — unchanged.
-- Radius: `1rem` base (was `0.75rem`) — softer, more modern cards and inputs.
-- Scrollbars: 4px, indigo-tinted, auto-hiding.
+- **Bottom nav** (`.wp-nav-inner`): floating glass pill, 26 px radius, indigo
+  glow; active item gets an indigo tint + 3 px glowing pill bar at the bottom.
+- **AI button** (`.wp-fab`): 54 px rounded-gradient orb with an indigo→violet
+  glow and a soft breathing ring. Sits above the nav on the right.
+- **Splash** (`.wp-splash`): aurora field, floating logo tile, gradient loading
+  bar with glow.
+- **Header** (`header[class*="sticky"]`): blurred glass with hairline.
+- Toasts: rounded glass cards with indigo border and soft shadow.
+- Scrollbars: 4 px, indigo-tinted, auto-hiding.
 
-## 4. Signature components
+## 5. Controls & data visualisation
 
-- **`.card-aurora`** — elevated card with a 2px indigo→violet top edge and a
-  soft indigo glow shadow. Use for hero/summary cards.
-- **`.glass-pink`** (kept name) — glassmorphism surface, now indigo-tinted
-  (`rgba(255,255,255,.7)` light / `rgba(17,20,42,.72)` dark + 20px blur).
-- **`.text-gradient`** — brand gradient text for KPI numbers and headings.
-- **`.bg-aurora-gradient`** — primary CTA / active-tab background.
+- Inputs: soft white fill (dark: deep translucent), indigo hairline border,
+  4 px indigo focus ring. Radius `0.85rem`.
+- Progress bars: indigo→violet gradient, fully rounded.
+- Charts: 5-colour ramp starting indigo (`#6366F1`), violet (`#8B5CF6`),
+  emerald for success data, amber, sky.
+- Focus-visible outlines: 2 px indigo ring with offset.
 
-## 5. Motion
+## 6. Mobile / iPhone fit
 
-- Kept: fade-in-up, shimmer, float/pulse 3D, splash glow (retimed to indigo).
-- New: `prefers-reduced-motion` disables all decorative animation — low-end
-  phones stay smooth.
-- Tap targets use `touch-action: manipulation` (no 300ms tap delay).
+- Safe-area padding: `env(safe-area-inset-bottom)` on body, nav and AI button;
+  nav never sits under the home indicator.
+- `@media (max-width: 360px)`: tighter nav margins, smaller labels, 50 px AI
+  button for SE/mini widths.
+- No sideways scroll; hidden x overflow.
 
-## 6. Performance (ships with v1.1.0)
+## 7. App shell (Android)
 
-- Service worker: stale-while-revalidate for static assets, network-first for
-  navigations, offline shell fallback (`/public/sw.js`, cache `aurora-v4`).
-- `experimental.optimizePackageImports` for lucide-react, recharts,
-  framer-motion, date-fns — smaller JS bundles, faster cold start.
-- WebView: hardware acceleration on, DOM storage on, font scale normalized.
+- Indigo status bar `#4F46E5`, porcelain navigation bar `#F7F8FD` with light
+  navigation icons (`res/values/styles.xml`).
+- Icon: indigo→violet gradient tile with the white "W" mark (generated by
+  `android/gen-icons.mjs` at mdpi…xxxhdpi).
+- Package: `com.scorpioproductions.weightpro2`, versionName 1.5.0.
 
-## 7. App icon
+## 8. Files
 
-Indigo→violet gradient tile (`#4F46E5 → #6D28D9 → #8B5CF6`) with the white
-Weight Pro "W" mark — generated at build time by `android/gen-icons.mjs` at
-mdpi…xxxhdpi (48–192px).
+- `app/src/app/globals.css` — tokens (Aurora v2), shell CSS, Aurora v3 layer.
+- `patch/app/overlay/globals.css` — base Aurora v2 tokens (reference).
+- `patch/app/shell.css` — restored nav/fab/splash basics (reference).
+- `patch/app/aurora-v3.css` — Aurora v3 finish layer (reference).
+- Components keep their Tailwind utility classes, so the theme applies to all
+  screens at once.
