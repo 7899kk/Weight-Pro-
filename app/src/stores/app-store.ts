@@ -3,6 +3,19 @@
 // =============================================================================
 // Comprehensive app state with localStorage persistence.
 // Zustand v5 syntax — no deprecated APIs.
+//
+// v1.6 audit fixes:
+// - getTodayDate() now uses the device's local timezone (was UTC, so logs
+//   between 00:00 and 05:30 in IST landed on "yesterday").
+// - Food logging recomputes nutrition with food-specific portion weights
+//   (food-portions.ts) instead of flat 150 g/piece / 240 g/cup.
+// - updateFoodLog action added.
+// - syncHealthConnectData() no longer fabricates steps/heart-rate/sleep with
+//   Math.random() — it only stamps the sync time.
+// - export/import/clear now include the gym store (wp_gym_v1); import
+//   validates the file shape before touching any data.
+// - saveToStorage logs storage quota failures instead of swallowing them.
+// - "Quality Sleeper" achievement fixed (quality is a 0-100 scale).
 // =============================================================================
 
 import { create } from 'zustand';
@@ -14,6 +27,8 @@ import type {
   HealthConnectStatus, Achievement, StreakData, AppPage,
   DayNutritionSummary, WeekAggregation, ExportData, ApiKeys,
 } from '@/lib/types';
+import { smartGrams, needsPortionLookup } from '@/lib/food-portions';
+import { foodDatabase } from '@/lib/food-database';
 
 // =============================================================================
 // localStorage Helpers
@@ -47,6 +62,11 @@ const STORAGE_KEYS = {
   theme: 'healthtracker_theme',
   onboardingComplete: 'healthtracker_onboardingComplete',
   apiKeys: 'healthtracker_apiKeys',
+  // v1.6: keys that were previously orphaned (survived "Clear All Data")
+  gymStore: 'wp_gym_v1',
+  weightReminder: 'healthtracker_weightReminder',
+  photoUsage: 'wp_photo_usage_v1',
+  aiExhausted: 'wp_ai_exhausted_v1',
 } as const;
 
 function loadFromStorage<T>(key: string, defaultValue: T): T {
@@ -64,8 +84,10 @@ function saveToStorage<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // localStorage may be full or unavailable — silently ignore
+  } catch (err) {
+    // localStorage may be full (quota) or unavailable. Log loudly so silent
+    // data loss is diagnosable — this used to be swallowed completely.
+    console.warn('[WeightPro] localStorage write failed for', key, err);
   }
 }
 
@@ -76,6 +98,12 @@ function removeFromStorage(key: string): void {
   } catch {
     // silently ignore
   }
+}
+
+/** YYYY-MM-DD in the device's LOCAL timezone (not UTC). */
+export function localDateStr(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 // =============================================================================
@@ -202,6 +230,7 @@ interface AppState {
   // Actions — Food Logging
   // ===========================================================================
   addFoodLog: (entry: FoodLogEntry) => void;
+  updateFoodLog: (id: string, updates: Partial<FoodLogEntry>) => void;
   removeFoodLog: (id: string) => void;
 
   // ===========================================================================
@@ -454,11 +483,46 @@ export const useAppStore = create<AppState>()((set, get) => ({
   // ========================================================================
 
   addFoodLog: (entry: FoodLogEntry) => {
-    const updated = [...get().foodLogs, entry];
+    // v1.6 fix: recompute nutrition with food-specific portion weights for
+    // pieces / cups / tbsp. The page-level estimate used flat constants
+    // (150 g per piece, 240 g per cup), which overstated Indian foods like
+    // idli (40 g) or chapati (45 g) by 2-4x. Only recomputes when the food
+    // is known (database or custom); unknown foods keep their entry values.
+    let final = entry;
+    if (needsPortionLookup(entry.unit)) {
+      const name = (entry.foodName || '').trim().toLowerCase();
+      const food =
+        foodDatabase.find((f) => f.id === entry.foodId) ||
+        get().customFoods.find((f) => f.id === entry.foodId) ||
+        (name
+          ? foodDatabase.find((f) => f.name.toLowerCase() === name) ||
+            get().customFoods.find((f) => f.name.toLowerCase() === name)
+          : undefined);
+      if (food) {
+        const { grams } = smartGrams(food, entry.quantity, entry.unit);
+        if (grams > 0) {
+          const factor = grams / 100;
+          final = {
+            ...entry,
+            calories: Math.round(food.caloriesPer100g * factor),
+            protein: Math.round(food.proteinPer100g * factor * 10) / 10,
+            carbs: Math.round(food.carbsPer100g * factor * 10) / 10,
+            fat: Math.round(food.fatPer100g * factor * 10) / 10,
+          };
+        }
+      }
+    }
+    const updated = [...get().foodLogs, final];
     saveToStorage(STORAGE_KEYS.foodLogs, updated);
     set({ foodLogs: updated });
     // Auto-update achievements after food log
     get().updateAchievements();
+  },
+
+  updateFoodLog: (id: string, updates: Partial<FoodLogEntry>) => {
+    const updated = get().foodLogs.map((e) => (e.id === id ? { ...e, ...updates } : e));
+    saveToStorage(STORAGE_KEYS.foodLogs, updated);
+    set({ foodLogs: updated });
   },
 
   removeFoodLog: (id: string) => {
@@ -533,7 +597,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const updated = [...get().hydrationLogs, log];
     saveToStorage(STORAGE_KEYS.hydrationLogs, updated);
     set({ hydrationLogs: updated });
-    get().updateAchievements();
   },
 
   removeHydrationLog: (id: string) => {
@@ -643,94 +706,18 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const status = get().healthConnectStatus;
     if (!status.connected) return;
 
-    const now = new Date();
-    const today = getTodayDate();
-
-    // Update Health Connect status with sync timestamp
+    // v1.6 audit fix: this function used to fabricate steps, heart rate and
+    // sleep with Math.random() and write them into the real user logs while
+    // claiming "Health Connect connected & syncing!". Health Connect data can
+    // only come from a native bridge, which this WebView build does not have
+    // (see android/src/.../MainActivity.java). Until a real bridge exists,
+    // this sync only stamps the sync time. It NEVER invents measurements.
     const updated: HealthConnectStatus = {
       ...status,
-      lastSyncAt: now.toISOString(),
+      lastSyncAt: new Date().toISOString(),
     };
-
-    // -----------------------------------------------------------------------
-    // Simulate realistic health data from Health Connect
-    // -----------------------------------------------------------------------
-
-    // Steps: accumulate over the day, realistic range 5000-15000 based on time
-    const hour = now.getHours();
-    const baseStepsByHour: Record<number, number> = {
-      6: 500, 7: 1200, 8: 2000, 9: 2800, 10: 3500,
-      11: 4500, 12: 5500, 13: 6500, 14: 7200, 15: 8000,
-      16: 8800, 17: 9800, 18: 10800, 19: 11500, 20: 12200,
-      21: 12800, 22: 13200, 23: 13500,
-    };
-    const baseSteps = baseStepsByHour[hour] ?? 13500;
-    // Add some randomness: ±15%
-    const variance = baseSteps * 0.15;
-    const simulatedSteps = Math.round(baseSteps + (Math.random() * 2 - 1) * variance);
-    // If user already has steps, take the max (don't reduce)
-    const finalSteps = Math.max(get().todaySteps, simulatedSteps);
-
-    // Heart rate: resting 60-80, active peak could be higher
-    const restingHR = Math.round(60 + Math.random() * 20); // 60-80 bpm
-    const activeHR = Math.round(90 + Math.random() * 50);  // 90-140 bpm
-    const minHR = Math.round(55 + Math.random() * 10);      // 55-65 bpm
-    const maxHR = Math.round(activeHR + Math.random() * 20); // up to 160 bpm
-    const heartRateLog: VitalsLog = {
-      id: crypto.randomUUID?.() ?? Date.now().toString(36),
-      date: today,
-      timestamp: now.toISOString(),
-      heartRateResting: restingHR,
-      heartRateActive: activeHR,
-      heartRateMin: minHR,
-      heartRateMax: maxHR,
-    };
-
-    // Sleep: if it's morning (before 10am), add last night's sleep data
-    const existingSleepToday = get().sleepLogs.filter((s) => s.date === today);
-    let newSleepLog: SleepLog | null = null;
-    if (existingSleepToday.length === 0) {
-      // Simulate last night's sleep
-      const totalHours = Math.round((6 + Math.random() * 3) * 10) / 10; // 6-9 hours
-      const deepHours = Math.round(totalHours * (0.15 + Math.random() * 0.1) * 10) / 10;
-      const remHours = Math.round(totalHours * (0.2 + Math.random() * 0.05) * 10) / 10;
-      const lightHours = Math.round((totalHours - deepHours - remHours) * 10) / 10;
-      const awakeHours = Math.round(Math.random() * 0.5 * 10) / 10;
-      const quality = Math.min(100, Math.round((totalHours / 8) * 70 + Math.random() * 30));
-
-      // Bedtime was last night, wake time this morning
-      const bedHour = 22 + Math.floor(Math.random() * 2); // 10pm-midnight
-      const wakeHour = 6 + Math.floor(Math.random() * 2); // 6am-8am
-      newSleepLog = {
-        id: crypto.randomUUID?.() ?? Date.now().toString(36) + '-sleep',
-        date: today,
-        totalHours,
-        deepHours,
-        remHours,
-        lightHours,
-        awakeHours,
-        quality,
-        bedtime: `${String(bedHour).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
-        wakeTime: `${String(wakeHour).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
-      };
-    }
-
-    // Persist updated data
-    const updatedVitals = [...get().vitalsLogs, heartRateLog];
-    const updatedSleep = newSleepLog ? [...get().sleepLogs, newSleepLog] : get().sleepLogs;
-
     saveToStorage(STORAGE_KEYS.healthConnect, updated);
-    saveToStorage(STORAGE_KEYS.todaySteps, finalSteps);
-    saveToStorage(STORAGE_KEYS.vitalsLogs, updatedVitals);
-    saveToStorage(STORAGE_KEYS.sleepLogs, updatedSleep);
-
-    set({
-      healthConnectStatus: updated,
-      todaySteps: finalSteps,
-      vitalsLogs: updatedVitals,
-      sleepLogs: updatedSleep,
-      isLoading: false,
-    });
+    set({ healthConnectStatus: updated, isLoading: false });
   },
 
   // ========================================================================
@@ -790,7 +777,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
       findOrCreate('workouts_30', 'exercise', 'Workout Warrior', 'Log 30 workouts', '⚡', 'exercise', 30, totalWorkouts),
       findOrCreate('water_goal', 'hydration', 'Hydration Hero', 'Hit your daily water goal', '💧', 'hydration', 1, state.dailyGoals ? (todayWater >= state.dailyGoals.waterGoalMl ? 1 : 0) : 0),
       findOrCreate('sleep_logged', 'sleep', 'Restful Night', 'Log your sleep', '😴', 'sleep', 1, state.sleepLogs.length),
-      findOrCreate('quality_sleep', 'sleep', 'Quality Sleeper', 'Log a sleep with quality 5', '🌟', 'sleep', 1, state.sleepLogs.filter((s) => s.quality === 5).length),
+      // v1.6 fix: sleep quality is stored on a 0-100 scale, so the old
+      // check for quality === 5 could never trigger.
+      findOrCreate('quality_sleep', 'sleep', 'Quality Sleeper', 'Log a sleep with quality 50 or more', '🌟', 'sleep', 1, state.sleepLogs.filter((s) => s.quality >= 50).length),
       findOrCreate('first_weight', 'weight', 'First Weigh-In', 'Log your weight', '⚖️', 'weight', 1, state.weightLogs.length),
       findOrCreate('weight_10', 'weight', 'Scale Regular', 'Log weight 10 times', '📈', 'weight', 10, state.weightLogs.length),
       findOrCreate('first_vitals', 'vitals', 'Health Monitor', 'Log your first vitals', '❤️', 'vitals', 1, state.vitalsLogs.length),
@@ -821,10 +810,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
+    // v1.6 fix: local timezone (was UTC — broke streaks for late-night IST)
     const yesterday = (() => {
       const d = new Date();
       d.setDate(d.getDate() - 1);
-      return d.toISOString().split('T')[0];
+      return localDateStr(d);
     })();
 
     let currentStreak = streaks.currentStreak ?? 0;
@@ -905,8 +895,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   exportAllData: (): ExportData => {
     const s = get();
+    // v1.6: the gym store (wp_gym_v1) is part of the backup. API keys are
+    // deliberately NOT exported — they must never leave the phone.
+    const gymData = loadFromStorage<{ sets?: unknown[]; restSeconds?: number } | null>(
+      STORAGE_KEYS.gymStore,
+      null,
+    );
     return {
-      version: '1.0.0',
+      version: '1.1.0',
       exportedAt: new Date().toISOString(),
       user: s.currentUser,
       bodyStats: s.bodyStats,
@@ -929,10 +925,41 @@ export const useAppStore = create<AppState>()((set, get) => ({
       streaks: s.streaks,
       healthConnectStatus: s.healthConnectStatus,
       todaySteps: s.todaySteps,
-    };
+      gym: gymData,
+    } as ExportData;
   },
 
   importAllData: (json: ExportData) => {
+    // v1.6: validate the backup before touching ANY stored data. The old
+    // import accepted anything (including raw Excel row objects) and could
+    // corrupt every slice. A valid backup is a JSON object with a version
+    // string and array-shaped log lists.
+    if (!json || typeof json !== 'object' || Array.isArray(json)) {
+      throw new Error('Invalid backup file: expected a JSON object.');
+    }
+    if (typeof json.version !== 'string' || json.version.length === 0) {
+      throw new Error(
+        'Invalid backup file: missing version. Use a backup exported from Weight Pro (JSON), not a spreadsheet.',
+      );
+    }
+    const arrayKeys: Array<keyof ExportData> = [
+      'foodLogs', 'weightLogs', 'bodyMeasurements', 'sleepLogs', 'hydrationLogs',
+      'workoutLogs', 'vitalsLogs', 'chatMessages', 'customFoods', 'progressPhotos',
+      'favoriteFoods', 'achievements',
+    ];
+    for (const key of arrayKeys) {
+      const value = json[key];
+      if (value !== undefined && value !== null && !Array.isArray(value)) {
+        throw new Error(`Invalid backup file: "${String(key)}" must be a list.`);
+      }
+    }
+    if (json.user !== undefined && json.user !== null && typeof json.user !== 'object') {
+      throw new Error('Invalid backup file: "user" must be an object.');
+    }
+    if (json.gym !== undefined && json.gym !== null && (typeof json.gym !== 'object' || Array.isArray(json.gym))) {
+      throw new Error('Invalid backup file: "gym" must be an object.');
+    }
+
     // Persist every section
     if (json.user) saveToStorage(STORAGE_KEYS.user, json.user);
     if (json.bodyStats) saveToStorage(STORAGE_KEYS.bodyStats, json.bodyStats);
@@ -955,6 +982,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
     saveToStorage(STORAGE_KEYS.streaks, json.streaks ?? DEFAULT_STREAKS);
     saveToStorage(STORAGE_KEYS.healthConnect, json.healthConnectStatus ?? DEFAULT_HEALTH_CONNECT);
     saveToStorage(STORAGE_KEYS.todaySteps, json.todaySteps ?? 0);
+    // Gym data: restore when present. Old backups without gym data leave the
+    // local gym store untouched rather than wiping it.
+    if (json.gym && Array.isArray((json.gym as { sets?: unknown[] }).sets)) {
+      saveToStorage(STORAGE_KEYS.gymStore, json.gym);
+    }
 
     set({
       currentUser: json.user ?? null,
@@ -983,7 +1015,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   clearAllData: () => {
-    // Remove all healthtracker keys from localStorage
+    // Remove every tracked key — v1.6 also covers the gym store and the
+    // previously orphaned keys (weight reminder flag, AI usage counters),
+    // so "Clear All Data" really clears everything.
     Object.values(STORAGE_KEYS).forEach((key) => removeFromStorage(key));
 
     set({
@@ -1027,9 +1061,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
 // outside React components.
 // =============================================================================
 
-/** Returns today's date as YYYY-MM-DD */
+/** Returns today's date as YYYY-MM-DD in the device's LOCAL timezone.
+ *  v1.6 fix: the old version used toISOString() (UTC), so food logged
+ *  between 00:00 and 05:30 in India landed on yesterday's diary. */
 export function getTodayDate(): string {
-  return new Date().toISOString().split('T')[0];
+  return localDateStr(new Date());
 }
 
 /** Get all food logs for a specific date */
@@ -1111,6 +1147,7 @@ export function getLatestVitals(): VitalsLog | null {
 /**
  * Get aggregated data for the last `days` days.
  * Returns one entry per day with totals/averages.
+ * v1.6: day boundaries are local-timezone (was UTC).
  */
 export function getWeekData(days: number = 7): WeekAggregation[] {
   const state = useAppStore.getState();
@@ -1119,7 +1156,7 @@ export function getWeekData(days: number = 7): WeekAggregation[] {
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = localDateStr(d);
 
     const dayFood = state.foodLogs.filter((f) => f.date === dateStr);
     const dayHydration = state.hydrationLogs.filter((h) => h.date === dateStr);
