@@ -17,7 +17,6 @@ export interface User {
   isOnboarded?: boolean;
 }
 
-// Body Stats
 export interface BodyStats {
   height: number; // cm
   heightUnit: 'cm' | 'ft';
@@ -30,7 +29,6 @@ export interface BodyStats {
   bodyType: 'Ectomorph' | 'Mesomorph' | 'Endomorph';
 }
 
-// Health Conditions
 export interface HealthConditions {
   diabetesType1: boolean;
   diabetesType2: boolean;
@@ -43,7 +41,6 @@ export interface HealthConditions {
   none: boolean;
 }
 
-// Lifestyle
 export interface Lifestyle {
   activityLevel: 'Sedentary' | 'Lightly Active' | 'Moderate' | 'Very Active' | 'Athlete';
   goal: 'Lose Weight' | 'Maintain' | 'Gain Muscle' | 'Improve Fitness' | 'Manage Health';
@@ -51,17 +48,15 @@ export interface Lifestyle {
   allergies: string[];
 }
 
-// Daily Goals
 export interface DailyGoals {
   calorieGoal: number;
   stepGoal: number;
   waterGoalMl: number;
   sleepGoalHours: number;
   workoutDaysPerWeek: number;
-  waterGoal?: number; // alias used by some components
+  waterGoal?: number;
 }
 
-// Preferences
 export interface Preferences {
   unitSystem: 'Metric' | 'Imperial';
   wakeUpTime: string;
@@ -70,11 +65,10 @@ export interface Preferences {
   theme: 'Light' | 'Dark' | 'Auto';
   fontSize: 'S' | 'M' | 'L' | 'XL';
   language: 'English' | 'Hindi';
-  dailyWeightPrompt: boolean;  // default true
-  weightReminderTime: string;  // default '08:00'
+  dailyWeightPrompt: boolean;
+  weightReminderTime: string;
 }
 
-// Food Item (from database)
 export interface FoodItem {
   id: string;
   name: string;
@@ -85,9 +79,14 @@ export interface FoodItem {
   fatPer100g: number;
   isPer100ml?: boolean;
   healthWarnings?: string[];
+  // Optional food-specific serving data (grams). See lib/serving-weights.ts.
+  pieceGrams?: number;
+  cupGrams?: number;
+  tbspGrams?: number;
+  density?: number;
+  pieceLabel?: string;
 }
 
-// Food Log Entry
 export interface FoodLogEntry {
   id: string;
   date: string; // YYYY-MM-DD
@@ -106,17 +105,15 @@ export interface FoodLogEntry {
   timestamp: string;
 }
 
-// Weight Log
 export interface WeightLog {
   id: string;
   date: string;
   weight: number; // kg
-  weightKg?: number; // alias used by store
+  weightKg?: number;
   bodyFat?: number;
   notes?: string;
 }
 
-// Body Measurements
 export interface BodyMeasurements {
   id: string;
   date: string;
@@ -128,7 +125,6 @@ export interface BodyMeasurements {
   neck?: number;
 }
 
-// Sleep Log
 export interface SleepLog {
   id: string;
   date: string;
@@ -142,16 +138,14 @@ export interface SleepLog {
   wakeTime: string;
 }
 
-// Hydration Log
 export interface HydrationLog {
   id: string;
   date: string;
   amountMl: number;
-  waterMl?: number; // alias used by store
+  waterMl?: number;
   timestamp: string;
 }
 
-// Activity/Workout Log
 export interface WorkoutLog {
   id: string;
   date: string;
@@ -164,7 +158,6 @@ export interface WorkoutLog {
   notes?: string;
 }
 
-// Vitals
 export interface VitalsLog {
   id: string;
   date: string;
@@ -183,7 +176,6 @@ export interface VitalsLog {
   floorsClimbed?: number;
 }
 
-// Daily Summary
 export interface DailySummary {
   date: string;
   caloriesEaten: number;
@@ -200,7 +192,6 @@ export interface DailySummary {
   weight?: number;
 }
 
-// Achievement
 export interface Achievement {
   id: string;
   type?: string;
@@ -214,7 +205,6 @@ export interface Achievement {
   category: 'logging' | 'steps' | 'water' | 'sleep' | 'weight' | 'streak' | 'food' | 'exercise' | 'hydration' | 'vitals' | 'general';
 }
 
-// Streak
 export interface StreakData {
   currentLoggingStreak?: number;
   longestLoggingStreak?: number;
@@ -225,7 +215,6 @@ export interface StreakData {
   currentSleepStreak?: number;
   longestSleepStreak?: number;
   lastUpdated?: string;
-  // Store uses these fields
   currentStreak?: number;
   longestStreak?: number;
   lastActiveDate?: string | null;
@@ -233,7 +222,6 @@ export interface StreakData {
   totalActiveDays?: number;
 }
 
-// AI Chat Message
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -241,7 +229,6 @@ export interface ChatMessage {
   timestamp: string;
 }
 
-// Progress Photo
 export interface ProgressPhoto {
   id: string;
   date: string;
@@ -250,7 +237,6 @@ export interface ProgressPhoto {
   notes?: string;
 }
 
-// Custom Food
 export interface CustomFood {
   id: string;
   name: string;
@@ -262,7 +248,6 @@ export interface CustomFood {
   addedAt: string;
 }
 
-// Health Connect Status
 export interface HealthConnectStatus {
   connected: boolean;
   lastSyncTime?: string;
@@ -273,7 +258,6 @@ export interface HealthConnectStatus {
   syncEnabled?: boolean;
 }
 
-// Weekly AI Report
 export interface WeeklyReport {
   id: string;
   weekStart: string;
@@ -291,7 +275,6 @@ export interface WeeklyReport {
   aiSummary: string;
 }
 
-// Notification Settings
 export interface NotificationSettings {
   breakfastReminder: boolean;
   lunchReminder: boolean;
@@ -304,7 +287,6 @@ export interface NotificationSettings {
   achievementAlerts: boolean;
 }
 
-// Day Nutrition Summary (for helper functions)
 export interface DayNutritionSummary {
   eaten: number;
   protein: number;
@@ -315,7 +297,6 @@ export interface DayNutritionSummary {
   sodium: number;
 }
 
-// Week Aggregation (for helper functions)
 export interface WeekAggregation {
   date: string;
   calories: number;
@@ -328,7 +309,6 @@ export interface WeekAggregation {
   weightKg: number | null;
 }
 
-// Export Data (for import/export)
 export interface ExportData {
   version: string;
   exportedAt: string;
@@ -353,17 +333,17 @@ export interface ExportData {
   streaks: StreakData;
   healthConnectStatus: HealthConnectStatus;
   todaySteps: number;
+  // Strength-training data (GymPage, localStorage key wp_gym_v1).
+  gym?: unknown;
 }
 
-// API Keys (stored locally, never sent to our server)
 export interface ApiKeys {
   geminiApiKey: string;
   groqApiKey: string;
-  glmApiKey: string; // GLM uses z-ai-web-dev-sdk, no key needed — 'built-in'
-  openRouterApiKey: string; // OpenRouter — 3rd AI provider
+  glmApiKey: string;
+  openRouterApiKey: string;
 }
 
-// Page type for navigation
 export type AppPage =
   | 'splash'
   | 'auth'
