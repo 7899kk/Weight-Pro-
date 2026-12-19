@@ -1,11 +1,17 @@
 package com.scorpioproductions.weightpro3;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.KeyEvent;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -13,6 +19,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import java.io.InputStream;
 
@@ -20,15 +27,23 @@ import java.io.InputStream;
  * Native shell for the WEIGHT PRO web app.
  * The static build in assets/ is served from a https origin so that
  * absolute asset paths, localStorage and service workers all work.
+ *
+ * The camera is handled on the native side:
+ *  - a "Camera" entry is always offered in the photo picker, because a plain
+ *    file chooser cannot start the camera (Log Food -> Gallery/Camera);
+ *  - the live barcode preview gets the CAMERA permission when Android asks.
  */
 public class MainActivity extends Activity {
 
     private static final String HOST = "weightpro.local";
     private static final String ASSET_ROOT = "app";
     private static final int REQ_FILE = 1001;
+    private static final int REQ_PERMISSIONS = 1002;
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
+    private WebChromeClient.FileChooserParams pendingParams;
+    private Uri pendingCameraUri;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -105,20 +120,40 @@ public class MainActivity extends Activity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = callback;
-                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
-                pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType("*/*");
-                try {
-                    startActivityForResult(Intent.createChooser(pick, "Select file"), REQ_FILE);
+                pendingParams = params;
+
+                // Writing the camera photo needs permission on Android 9 and older.
+                if (needsWritePermission() && !hasStoragePermission()) {
+                    requestPermissions(new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE },
+                            REQ_PERMISSIONS);
                     return true;
-                } catch (Exception e) {
-                    filePathCallback = null;
-                    return false;
                 }
+                return launchChooser(params);
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    boolean wantsVideo = false;
+                    for (String res : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                            wantsVideo = true;
+                        }
+                    }
+                    if (wantsVideo && hasPermission(Manifest.permission.CAMERA)) {
+                        request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+                    } else {
+                        request.deny();
+                    }
+                });
             }
         });
 
         setContentView(web);
+
+        if (!hasPermission(Manifest.permission.CAMERA)) {
+            requestPermissions(new String[] { Manifest.permission.CAMERA }, REQ_PERMISSIONS);
+        }
 
         if (state != null) {
             web.restoreState(state);
@@ -127,13 +162,109 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Opens the file chooser, and adds the camera when the page asks for an image. */
+    private boolean launchChooser(WebChromeClient.FileChooserParams params) {
+        try {
+            Intent content = params.createIntent();
+            Intent chooser = new Intent(Intent.ACTION_CHOOSER);
+            chooser.putExtra(Intent.EXTRA_INTENT, content);
+
+            // Always offer the camera for a photo picker: a plain file chooser
+            // cannot start the camera, and the Log Food page needs it.
+            Intent camera = null;
+            if (acceptsImage(params.getAcceptTypes())) {
+                camera = buildCameraIntent();
+            }
+            if (camera != null) {
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { camera });
+                chooser.putExtra(Intent.EXTRA_TITLE, "Camera or gallery");
+            }
+
+            startActivityForResult(chooser, REQ_FILE);
+            return true;
+        } catch (Exception e) {
+            if (filePathCallback != null) {
+                filePathCallback.onReceiveValue(null);
+                filePathCallback = null;
+            }
+            Toast.makeText(this, "Could not open the file chooser", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+    }
+
+    private Intent buildCameraIntent() {
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                    "weightpro_" + System.currentTimeMillis() + ".jpg");
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            if (Build.VERSION.SDK_INT >= 29) {
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/WEIGHT PRO");
+            }
+            pendingCameraUri = getContentResolver()
+                    .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (pendingCameraUri == null) {
+                return null;
+            }
+            Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            camera.putExtra(MediaStore.EXTRA_OUTPUT, pendingCameraUri);
+            camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return camera;
+        } catch (Exception e) {
+            pendingCameraUri = null;
+            return null;
+        }
+    }
+
+    private static boolean acceptsImage(String[] types) {
+        if (types == null || types.length == 0) {
+            return true;
+        }
+        for (String type : types) {
+            if (type == null || type.isEmpty() || "*/*".equals(type) || type.startsWith("image/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean needsWritePermission() {
+        return Build.VERSION.SDK_INT < 29;
+    }
+
+    private boolean hasStoragePermission() {
+        return hasPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+    }
+
+    private boolean hasPermission(String permission) {
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQ_PERMISSIONS) {
+            return;
+        }
+        // Continue the chooser after the permission answer.
+        if (filePathCallback != null && pendingParams != null) {
+            launchChooser(pendingParams);
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQ_FILE) {
             Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                result = new Uri[] { data.getData() };
+            Uri picked = data != null ? data.getData() : null;
+            if (resultCode == RESULT_OK && picked != null) {
+                result = new Uri[] { picked };
+            } else if (resultCode == RESULT_OK && pendingCameraUri != null) {
+                // Photo taken with the camera: the image went to our MediaStore entry.
+                result = new Uri[] { pendingCameraUri };
             }
+            pendingCameraUri = null;
+            pendingParams = null;
             if (filePathCallback != null) {
                 filePathCallback.onReceiveValue(result);
                 filePathCallback = null;
