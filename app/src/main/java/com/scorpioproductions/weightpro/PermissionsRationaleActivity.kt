@@ -47,7 +47,7 @@ private fun PrivacyRationaleScreen(onClose: () -> Unit) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        EdgeTopBar(title = "Health Connect Privacy", onBack = onClose)
+        EdgeTopBar(title = "Privacy & Health Info", onBack = onClose)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -56,16 +56,16 @@ private fun PrivacyRationaleScreen(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             EdgeCard {
-                Text("How Weight Pro uses Health Connect", style = MaterialTheme.typography.titleMedium)
+                Text("How Weight Pro uses your data", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Weight Pro stores your health records locally on your device. When you connect Health Connect, data is synced strictly between your phone's Health Connect vault and Weight Pro — never uploaded to our servers, sold, or used for advertising.",
+                    "Weight Pro stores your profile, food logs, workouts, progress photos, and vitals locally on your device. When you connect Health Connect, data syncs strictly between your phone's Health Connect vault and Weight Pro — never uploaded to our servers, sold, or used for advertising or analytics.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             EdgeCard {
-                Text("Data we read", style = MaterialTheme.typography.titleSmall)
+                Text("Health Connect data we read", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "• Steps & Active Calories Burned: to show your real daily activity and net energy balance.\n" +
@@ -78,7 +78,7 @@ private fun PrivacyRationaleScreen(onClose: () -> Unit) {
                 )
             }
             EdgeCard {
-                Text("Data we write", style = MaterialTheme.typography.titleSmall)
+                Text("Health Connect data we write", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "• Strength & Cardio Workouts plus Active Calories Burned (using deterministic record IDs to prevent duplicates).\n" +
@@ -89,10 +89,28 @@ private fun PrivacyRationaleScreen(onClose: () -> Unit) {
                 )
             }
             EdgeCard {
-                Text("Your control", style = MaterialTheme.typography.titleSmall)
+                Text("Optional AI & barcode lookups", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "You can revoke individual permissions or disconnect Health Connect at any time from Android Settings → Security & Privacy → Health Connect.",
+                    "AI Coach and food-photo estimation are completely optional and only send your prompt or selected photo directly over HTTPS to the provider whose API key you add (Gemini, Groq, OpenRouter, or GLM). Barcode scans query Open Food Facts over HTTPS. Your API keys stay only on this device and are excluded from backups.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            EdgeCard {
+                Text("Wellness & medical disclaimer", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Weight Pro is designed for general fitness and nutrition tracking only. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Calorie, macro, and AI estimates are approximate — always consult a qualified healthcare professional before making health or dietary changes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            EdgeCard {
+                Text("Your control & data deletion", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Delete your local account and all stored logs, photos, and API keys anytime via Settings → Clear All Data. You can also revoke Health Connect permissions anytime from Android Settings → Security & Privacy → Health Connect.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

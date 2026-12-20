@@ -1,5 +1,6 @@
 package com.scorpioproductions.weightpro.ui.screens
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,7 +31,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +65,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.scorpioproductions.weightpro.BuildConfig
+import com.scorpioproductions.weightpro.PermissionsRationaleActivity
 import com.scorpioproductions.weightpro.data.ApiKeys
 import com.scorpioproductions.weightpro.data.NetworkServices
 import com.scorpioproductions.weightpro.domain.AuthCrypto
@@ -112,10 +115,10 @@ fun AIChatScreen(
 
         if (!state.apiKeys.hasAnyKey()) {
             EdgeCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), padding = 14.dp) {
-                Text("Add your free AI key to chat", style = MaterialTheme.typography.titleSmall, color = AuroraSoftViolet)
+                Text("Add your AI API key to chat", style = MaterialTheme.typography.titleSmall, color = AuroraSoftViolet)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "No API key is baked into the APK. Paste a Groq, Gemini, OpenRouter, or GLM key in Settings → AI Keys. It stays strictly on this phone.",
+                    "No API key is baked into this app. Paste a Groq, Gemini, OpenRouter, or GLM key in Settings → AI Keys. It stays strictly on this phone.",
                     fontSize = 12.sp, color = EdgeTextMuted
                 )
                 Spacer(Modifier.height(8.dp))
@@ -227,7 +230,6 @@ fun SettingsScreen(
     var passInput by remember { mutableStateOf("") }
     var passError by remember { mutableStateOf<String?>(null) }
     var showClearConfirm by remember { mutableStateOf(false) }
-    var showDemoConfirm by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -364,16 +366,18 @@ fun SettingsScreen(
                 )
             }
 
-            // Backup, Demo Data & Restore
+            // Privacy, Backup & Restore
             EdgeCard(padding = 0.dp) {
                 PlanRow(
-                    icon = Icons.Filled.Science,
+                    icon = Icons.Filled.PrivacyTip,
                     tintColors = listOf(AuroraPrimary, AuroraSoftViolet),
-                    title = "Load 14-Day Demo Data",
-                    subtitle = "Populates meals, gym PRs, calories, sleep & vitals",
-                    rightLabel = "Load",
-                    onClick = { showDemoConfirm = true },
-                    testTag = "settings_load_demo_row"
+                    title = "Privacy Policy & Health Info",
+                    subtitle = "Data usage, deletion & medical disclaimer",
+                    rightLabel = "View",
+                    onClick = {
+                        context.startActivity(Intent(context, PermissionsRationaleActivity::class.java))
+                    },
+                    testTag = "settings_privacy_row"
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 PlanRow(
@@ -416,7 +420,7 @@ fun SettingsScreen(
             }
 
             Text(
-                "WEIGHT PRO v1.6.0 · Made by Karthik · Scorpio Productions",
+                "WEIGHT PRO v${BuildConfig.VERSION_NAME} · Made by Karthik · Scorpio Productions",
                 fontSize = 11.sp, color = EdgeTextMuted, modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Spacer(Modifier.height(110.dp))
@@ -527,20 +531,6 @@ fun SettingsScreen(
                 }
             },
             dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") } }
-        )
-    }
-
-    if (showDemoConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDemoConfirm = false },
-            title = { Text("Load 14-day demo data?") },
-            text = { Text("This replaces your current local logs with 14 days of realistic sample meals, weights, hydration, sleep, progressive gym workouts, cardio, and vitals so you can test every chart, calorie total, and PR.") },
-            confirmButton = {
-                TextButton(onClick = { showDemoConfirm = false; vm.loadDemoData() }) {
-                    Text("Load Demo Data")
-                }
-            },
-            dismissButton = { TextButton(onClick = { showDemoConfirm = false }) { Text("Cancel") } }
         )
     }
 }

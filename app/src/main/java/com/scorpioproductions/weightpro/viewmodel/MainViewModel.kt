@@ -24,7 +24,6 @@ import com.scorpioproductions.weightpro.data.FoodItem
 import com.scorpioproductions.weightpro.data.FoodLogEntry
 import com.scorpioproductions.weightpro.data.FoodPhotoEstimate
 import com.scorpioproductions.weightpro.data.GymStoreData
-import com.scorpioproductions.weightpro.data.DemoDataGenerator
 import com.scorpioproductions.weightpro.data.HealthConditions
 import com.scorpioproductions.weightpro.data.HealthConnectManager
 import com.scorpioproductions.weightpro.data.HealthConnectStatus
@@ -947,15 +946,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(hcSyncing = false, hcLastSyncMessage = result.message) }
             showMessage(result.message)
         }
-    }
-
-    // ---- Demo Data (only loaded when explicitly requested by user) ----
-    fun loadDemoData() {
-        val bundle = DemoDataGenerator.create(DateUtils.todayStr())
-        persist { bundle.snapshot }
-        persistGym { bundle.gym }
-        refreshAchievementsAndStreak()
-        showMessage("Loaded 14 days of demo data (meals, gym, cardio, sleep & vitals).")
     }
 
     fun updateHealthConnectNote(status: HealthConnectStatus) {

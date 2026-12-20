@@ -99,8 +99,7 @@ fun SplashScreen() {
 fun AuthScreen(
     hasExistingAccount: Boolean,
     onLogin: (email: String, password: String) -> String?,
-    onSignup: (name: String, email: String, password: String) -> String?,
-    onTryDemo: () -> Unit = {}
+    onSignup: (name: String, email: String, password: String) -> String?
 ) {
     var isSignUp by remember { mutableStateOf(!hasExistingAccount) }
     var name by remember { mutableStateOf("") }
@@ -190,14 +189,6 @@ fun AuthScreen(
                 },
                 testTag = "auth_submit_button"
             )
-        }
-        Spacer(Modifier.height(14.dp))
-        OutlinedButton(
-            onClick = onTryDemo,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("auth_demo_button")
-        ) {
-            Text("Try with 14-Day Demo Data", fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(14.dp))
         Text(

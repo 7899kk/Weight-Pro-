@@ -333,7 +333,7 @@ data class GymStoreData(
 
 @Serializable
 data class AppDataSnapshot(
-    val version: String = "1.6.0",
+    val version: String = "1.6.1",
     val exportedAt: String = "",
     val user: User? = null,
     val account: User? = null,
@@ -359,8 +359,7 @@ data class AppDataSnapshot(
     val healthConnectStatus: HealthConnectStatus = HealthConnectStatus(),
     val todaySteps: Int = 0,
     val theme: String = "dark", // "dark" | "light" | "system"
-    val gym: GymStoreData? = null,
-    val isDemoData: Boolean = false
+    val gym: GymStoreData? = null
 )
 
 // API keys are kept strictly separate so they are NEVER included in JSON backups!

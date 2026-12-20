@@ -328,7 +328,7 @@ fun HealthConnectScreen(
                 Text("Privacy & Deduplication", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Weight Pro uses deterministic record IDs when writing workouts and meals so syncing twice never creates duplicates. Steps are aggregated across your phone and watch automatically, and zero data ever leaves your device unless you choose to export a backup.",
+                    "Weight Pro uses deterministic record IDs when writing workouts and logs so syncing twice never creates duplicates. Steps are aggregated across your phone and watch automatically, and health records stay on your device unless you export a backup or explicitly send a prompt/photo using your own AI API key.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

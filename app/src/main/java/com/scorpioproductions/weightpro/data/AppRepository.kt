@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
+import com.scorpioproductions.weightpro.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -134,7 +135,7 @@ class AppRepository(private val context: Context) {
     /** Export backup JSON (keys excluded). */
     fun encodeBackup(snapshot: AppDataSnapshot, gym: GymStoreData): String {
         val withGym = snapshot.copy(
-            version = "1.6.0",
+            version = BuildConfig.VERSION_NAME,
             gym = gym
         )
         return prettyJson.encodeToString(withGym)

@@ -81,8 +81,7 @@ fun WeightProApp(vm: MainViewModel = viewModel()) {
             AuthScreen(
                 hasExistingAccount = state.data.account != null,
                 onLogin = { e, p -> vm.login(e, p) },
-                onSignup = { n, e, p -> vm.signup(n, e, p) },
-                onTryDemo = { vm.loadDemoData() }
+                onSignup = { n, e, p -> vm.signup(n, e, p) }
             )
             return@WeightProTheme
         }

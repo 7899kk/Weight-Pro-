@@ -185,7 +185,7 @@ fun EdgeHomeScreen(
             )
         }
 
-        // Status chips: Demo Data badge + 1-tap Health Connect pill
+        // Status chip: 1-tap Health Connect pill
         Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -217,22 +217,6 @@ fun EdgeHomeScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = if (state.hcConnected) RingSleep else MaterialTheme.colorScheme.primary
                 )
-            }
-            if (data.isDemoData) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(RingWeight.copy(alpha = 0.14f))
-                        .clickable { onNavigate("settings") }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        text = "Demo Data",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = RingWeight
-                    )
-                }
             }
         }
 
