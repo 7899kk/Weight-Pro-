@@ -111,6 +111,64 @@ const HEALTH_CONDITION_LIST: { key: keyof HealthConditions; label: string; desc:
   { key: 'heartCondition', label: 'Heart Condition', desc: 'Cardiovascular condition' },
 ];
 
+// ---------------------------------------------------------------------------
+// Age <-> date of birth helpers (local date, so the phone time zone is right)
+// ---------------------------------------------------------------------------
+
+function localIsoDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function dobFromAge(ageYears: number): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - ageYears);
+  return localIsoDate(d);
+}
+
+function ageFromDob(dob: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob);
+  if (!m) return null;
+  const today = new Date();
+  let years = today.getFullYear() - Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) {
+    years -= 1;
+  }
+  return years >= 1 && years <= 120 ? years : null;
+}
+
+// A safe plan: about 0.5 kg a week, and never under a BMI of about 18.
+function suggestPlan(
+  weightKg: number,
+  heightCm: number,
+  goal: string
+): { targetKg: number; date: string } | null {
+  if (!weightKg || weightKg <= 0) return null;
+
+  const bmi = heightCm > 0 ? weightKg / Math.pow(heightCm / 100, 2) : 0;
+  const healthyKg = heightCm > 0 ? 22 * Math.pow(heightCm / 100, 2) : weightKg;
+  const lowKg = heightCm > 0 ? 18.5 * Math.pow(heightCm / 100, 2) : 0;
+
+  let target = weightKg;
+  if (goal === 'Lose Weight') {
+    target = bmi > 25 ? Math.max(healthyKg, weightKg * 0.9) : weightKg * 0.95;
+  } else if (goal === 'Gain Muscle') {
+    target = Math.max(weightKg * 1.05, bmi < 18.5 ? healthyKg : 0);
+  } else if (goal === 'Improve Fitness' || goal === 'Manage Health') {
+    target = bmi > 25 ? Math.max(healthyKg, weightKg * 0.95) : weightKg;
+  }
+
+  if (lowKg > 0) target = Math.max(target, lowKg);
+  target = Math.round(target * 2) / 2;
+
+  const weeks = target === weightKg ? 12 : Math.max(4, Math.ceil(Math.abs(target - weightKg) / 0.5));
+  const d = new Date();
+  d.setDate(d.getDate() + weeks * 7);
+
+  return { targetKg: target, date: localIsoDate(d) };
+}
+
 export default function OnboardingPage() {
   const {
     currentUser,
@@ -201,6 +259,33 @@ export default function OnboardingPage() {
     dailyGoals?.workoutDaysPerWeek ?? 3
   );
   const [calorieFormula, setCalorieFormula] = useState<string>('');
+
+  // Target weight and date suggested from the current weight, height and goal
+  const weightKgNow =
+    weightUnit === 'kg' ? parseFloat(currentWeight) || 0 : lbsToKg(parseFloat(currentWeight) || 0);
+  const heightCmNow =
+    heightUnit === 'cm'
+      ? parseFloat(heightCm) || 0
+      : feetInchesToCm(parseFloat(heightFeet) || 0, parseFloat(heightInches) || 0);
+  const planSuggestion = suggestPlan(weightKgNow, heightCmNow, goal);
+  const suggestedShown = planSuggestion
+    ? weightUnit === 'kg'
+      ? planSuggestion.targetKg
+      : kgToLbs(planSuggestion.targetKg)
+    : 0;
+  const todayIso = localIsoDate(new Date());
+
+  // Fill the target weight and date once, so the user does not type them.
+  useEffect(() => {
+    if (currentStep !== 2 || !planSuggestion) return;
+    if (!targetWeight.trim()) {
+      setTargetWeight(String(Math.round(suggestedShown * 2) / 2));
+    }
+    if (!targetDate) {
+      setTargetDate(planSuggestion.date);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep, planSuggestion?.targetKg, planSuggestion?.date]);
 
   // Step 6 - Preferences
   const [unitSystem, setUnitSystem] = useState<Preferences['unitSystem']>(
@@ -433,7 +518,7 @@ export default function OnboardingPage() {
           currentWeight: weightKg,
           weightUnit,
           targetWeight: targetKg || weightKg,
-          targetDate,
+          targetDate: targetDate || planSuggestion?.date || '',
           bodyType,
         };
         setBodyStats(stats);
@@ -485,7 +570,7 @@ export default function OnboardingPage() {
     targetDate, bodyType, setBodyStats, conditions, setHealthConditions, activityLevel, goal,
     dietaryPreference, allergies, setLifestyle, calorieGoal, stepGoal, waterGoalMl,
     sleepGoalHours, workoutDaysPerWeek, setDailyGoals, unitSystem, wakeUpTime, sleepTime,
-    notifications, theme, fontSize, language, setPreferences,
+    notifications, theme, fontSize, language, setPreferences, planSuggestion,
   ]);
 
   const handleNextClick = useCallback(() => {
@@ -621,11 +706,20 @@ export default function OnboardingPage() {
                   type="number"
                   placeholder="Enter your age"
                   value={age}
-                  onChange={(e) => setAge(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setAge(next);
+                    const years = parseInt(next, 10);
+                    if (years >= 1 && years <= 120) setDateOfBirth(dobFromAge(years));
+                  }}
                   className="h-11"
                   min={1}
                   max={120}
+                  inputMode="numeric"
                 />
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  We fill your date of birth from this age. You can also pick the date below.
+                </p>
               </div>
 
               {/* Date of Birth */}
@@ -635,9 +729,21 @@ export default function OnboardingPage() {
                   id="onb-dob"
                   type="date"
                   value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  max={todayIso}
+                  min="1920-01-01"
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDateOfBirth(next);
+                    const years = ageFromDob(next);
+                    if (years) setAge(String(years));
+                  }}
                   className="h-11"
                 />
+                {dateOfBirth && ageFromDob(dateOfBirth) && (
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    Age from this date: {ageFromDob(dateOfBirth)} years
+                  </p>
+                )}
               </div>
 
               {/* Gender */}
@@ -805,10 +911,38 @@ export default function OnboardingPage() {
                 <Input
                   type="date"
                   value={targetDate}
+                  min={todayIso}
                   onChange={(e) => setTargetDate(e.target.value)}
                   className="h-11"
                 />
               </div>
+
+              {/* Suggested plan from the goal */}
+              {planSuggestion && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 dark:border-indigo-900/50 dark:bg-indigo-950/30">
+                  <div className="text-xs leading-snug text-gray-700 dark:text-gray-300">
+                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                      Suggested:
+                    </span>{' '}
+                    {Math.round(suggestedShown * 10) / 10} {weightUnit} by {planSuggestion.date}
+                    <span className="block text-[10px] text-gray-500 dark:text-gray-400">
+                      Safe pace of about 0.5 kg a week, based on your goal.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-8 shrink-0"
+                    onClick={() => {
+                      setTargetWeight(String(Math.round(suggestedShown * 2) / 2));
+                      setTargetDate(planSuggestion.date);
+                    }}
+                  >
+                    Use
+                  </Button>
+                </div>
+              )}
 
               {/* Body Type */}
               <div className="space-y-3">
