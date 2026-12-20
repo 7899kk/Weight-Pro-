@@ -1,0 +1,133 @@
+/* ============================================================
+   Edge dark finish — WEIGHT PRO
+   Dark canvas, flat cards and the home-screen pieces.
+   Layout ideas from the OpenStrap "edge" app; the code is ours.
+
+   Every rule uses the html.dark prefix so it beats the base theme
+   no matter which stylesheet loads last.
+   ============================================================ */
+
+html.dark {
+  --background: #0a0c10;
+  --foreground: #e9edf3;
+  --card: #12161d;
+  --card-foreground: #e9edf3;
+  --popover: #151a22;
+  --popover-foreground: #e9edf3;
+  --primary: #8b7cff;
+  --primary-foreground: #0a0c10;
+  --secondary: #1a1f27;
+  --secondary-foreground: #e9edf3;
+  --muted: #161b22;
+  --muted-foreground: #9aa4b6;
+  --accent: #1e242e;
+  --accent-foreground: #d8dee9;
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.09);
+  --ring: #8b7cff;
+  --color-gray-800: #161b22;
+  --color-gray-900: #0f1319;
+  --color-gray-950: #0a0c10;
+  color-scheme: dark;
+}
+
+/* Quiet backdrop: no bright aurora wash under the dark theme */
+html.dark body {
+  background-color: #0a0c10;
+  background-image:
+    radial-gradient(38rem 22rem at 12% -8%, rgba(139, 124, 255, 0.14), transparent 62%),
+    radial-gradient(34rem 20rem at 100% 0%, rgba(52, 211, 153, 0.10), transparent 60%);
+}
+
+html.dark header[class*="sticky"] {
+  background: rgba(10, 12, 16, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Cards: solid surface, hairline border, no glow edge */
+html.dark .card-aurora,
+html.dark [data-slot="card"] {
+  background: #12161d;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 24px -18px rgba(0, 0, 0, 0.9);
+}
+
+html.dark .card-aurora::before {
+  display: none;
+}
+
+html.dark .glass-pink {
+  background: rgba(18, 22, 29, 0.82);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: rgba(12, 16, 22, 0.9);
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Bottom bar: flat dark pill, soft violet active item */
+html.dark .wp-nav-inner {
+  background: rgba(15, 19, 25, 0.95);
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.95);
+}
+
+html.dark .wp-nav-item {
+  color: #7b8598;
+}
+
+html.dark .wp-nav-item.is-active {
+  color: #a99bff;
+  background: transparent;
+}
+
+html.dark .wp-nav-item.is-active::after {
+  background: #a99bff;
+  box-shadow: none;
+  width: 14px;
+  height: 3px;
+  bottom: 7px;
+}
+
+html.dark .wp-fab {
+  background: linear-gradient(135deg, #7c6cff, #a99bff);
+  box-shadow: 0 14px 28px -14px rgba(124, 108, 255, 0.8);
+}
+
+html.dark .wp-fab::before {
+  display: none;
+}
+
+/* ----- Edge home screen ----- */
+html.dark .edge-shell {
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+html.dark .edge-card {
+  background: #12161d;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 22px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+
+.edge-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d8dee9;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.edge-icon-btn:active {
+  transform: scale(0.94);
+  background: rgba(255, 255, 255, 0.1);
+}
