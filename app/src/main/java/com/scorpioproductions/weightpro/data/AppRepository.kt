@@ -154,14 +154,14 @@ class AppRepository(private val context: Context) {
         parsed
     }
 
-    /** Compress a picked photo to max 720px JPEG (EXIF-rotated) and save it inside app filesDir. */
+    /** Compress a picked photo to max 1280px JPEG (EXIF-rotated) for crisp display on high-DPI screens. */
     suspend fun compressAndSavePhoto(uri: Uri): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val bitmap = decodeOrientedBitmap(uri, 720)
+            val bitmap = decodeOrientedBitmap(uri, 1280)
                 ?: error("Could not decode the selected image.")
             val file = File(photosDir, "progress_${System.currentTimeMillis()}.jpg")
             FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 78, out)
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 86, out)
             }
             bitmap.recycle()
             file.absolutePath
@@ -198,7 +198,7 @@ class AppRepository(private val context: Context) {
     }
 
     /** Decode a saved progress photo (local file path or backup base64 data URL) on IO thread. */
-    suspend fun decodeStoredPhoto(path: String, maxDim: Int = 512): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun decodeStoredPhoto(path: String, maxDim: Int = 1024): Bitmap? = withContext(Dispatchers.IO) {
         runCatching {
             if (path.startsWith("data:image")) {
                 val base64 = path.substringAfter("base64,", "")

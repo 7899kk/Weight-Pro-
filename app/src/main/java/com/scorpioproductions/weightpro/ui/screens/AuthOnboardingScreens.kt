@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -139,7 +140,7 @@ fun AuthScreen(
         )
         Spacer(Modifier.height(24.dp))
 
-        EdgeCard(padding = 18.dp) {
+        EdgeCard(modifier = Modifier.widthIn(max = 520.dp), padding = 18.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -261,8 +262,10 @@ fun OnboardingScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Column(modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
         Text(
             text = "Hi ${userName.substringBefore(" ").ifBlank { "there" }}, let's personalize your plan",
             style = MaterialTheme.typography.headlineMedium,
@@ -470,6 +473,7 @@ fun OnboardingScreen(
                 modifier = Modifier.weight(1f),
                 testTag = "onboarding_next_button"
             )
+        }
         }
     }
 }

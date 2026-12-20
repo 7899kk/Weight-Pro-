@@ -5,6 +5,14 @@
     <!-- Health Connect SDK requires API 26; all calls in HealthConnectManager are safely guarded at runtime. -->
     <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
 
+    <!-- Native full-resolution scaling across phones, foldables, tablets, and 4K/8K displays -->
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -38,6 +46,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:resizeableActivity="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.WeightPro"

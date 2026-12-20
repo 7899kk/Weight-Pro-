@@ -462,8 +462,8 @@ fun FloatingBottomNav(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 560.dp),
+                .widthIn(max = 560.dp)
+                .fillMaxWidth(),
             shape = RoundedCornerShape(26.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
@@ -572,21 +572,25 @@ fun SimpleLineChart(
         return
     }
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
-    Canvas(modifier = modifier.fillMaxWidth().height(140.dp).padding(vertical = 8.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(150.dp).padding(vertical = 8.dp)) {
         val minV = clean.minOrNull() ?: 0.0
         val maxV = clean.maxOrNull() ?: 1.0
         val span = (maxV - minV).takeIf { it > 0.01 } ?: 1.0
         val stepX = if (clean.size > 1) size.width / (clean.size - 1) else 0f
+        val vPad = 8.dp.toPx()
+        val gridStroke = 0.75.dp.toPx()
+        val lineStroke = 2.5.dp.toPx()
+        val dotRadius = 3.5.dp.toPx()
 
         // Subtle horizontal guide lines
         listOf(0.2f, 0.5f, 0.8f).forEach { frac ->
             val y = size.height * frac
-            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5f)
+            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = gridStroke)
         }
 
         val points = clean.mapIndexed { i, v ->
             val x = if (clean.size > 1) i * stepX else size.width / 2f
-            val y = size.height - (((v - minV) / span).toFloat() * (size.height - 20f) + 10f)
+            val y = size.height - (((v - minV) / span).toFloat() * (size.height - vPad * 2f) + vPad)
             Offset(x, y)
         }
 
@@ -609,11 +613,11 @@ fun SimpleLineChart(
             drawPath(
                 path,
                 color = lineColor,
-                style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = lineStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
         }
         points.forEach { p ->
-            drawCircle(color = lineColor, radius = 6f, center = p)
+            drawCircle(color = lineColor, radius = dotRadius, center = p)
         }
     }
 }
@@ -629,19 +633,24 @@ fun SimpleBarChart(
     val emptyBarColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier.fillMaxWidth()) {
-        Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(132.dp)) {
             val count = values.size
             val slotW = size.width / count
-            val barW = (slotW * 0.56f).coerceAtMost(32f)
+            val maxBarW = 24.dp.toPx()
+            val topPad = 8.dp.toPx()
+            val minActiveH = 4.dp.toPx()
+            val minEmptyH = 2.dp.toPx()
+            val corner = 6.dp.toPx()
+            val barW = (slotW * 0.56f).coerceAtMost(maxBarW)
             values.forEachIndexed { i, (_, rawV) ->
                 val v = if (rawV.isFinite() && rawV > 0) rawV else 0.0
-                val h = ((v / maxVal).toFloat() * (size.height - 12f)).coerceAtLeast(if (v > 0) 6f else 3f)
+                val h = ((v / maxVal).toFloat() * (size.height - topPad)).coerceAtLeast(if (v > 0) minActiveH else minEmptyH)
                 val left = i * slotW + (slotW - barW) / 2f
                 drawRoundRect(
                     color = if (v > 0) barColor else emptyBarColor,
                     topLeft = Offset(left, size.height - h),
                     size = Size(barW, h),
-                    cornerRadius = CornerRadius(10f, 10f)
+                    cornerRadius = CornerRadius(corner, corner)
                 )
             }
         }

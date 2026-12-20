@@ -12,10 +12,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -148,16 +151,23 @@ fun WeightProApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = "dashboard",
-                enterTransition = { fadeIn(animationSpec = tween(140)) },
-                exitTransition = { fadeOut(animationSpec = tween(100)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(140)) },
-                popExitTransition = { fadeOut(animationSpec = tween(100)) }
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = 840.dp)
+                    .fillMaxWidth()
             ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = "dashboard",
+                    enterTransition = { fadeIn(animationSpec = tween(140)) },
+                    exitTransition = { fadeOut(animationSpec = tween(100)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(140)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(100)) }
+                ) {
                 composable("dashboard") { EdgeHomeScreen(state, navigateTop) }
                 composable("food_log") { FoodLogScreen(state, vm) }
                 composable("food_log_scan") { FoodLogScreen(state, vm, autoLaunchPhoto = true) }
@@ -210,6 +220,7 @@ fun WeightProApp(
                     .imePadding()
                     .padding(bottom = if (hideChrome) 76.dp else 90.dp)
             )
+            }
         }
     }
 }
