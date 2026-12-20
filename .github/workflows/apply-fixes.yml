@@ -1,0 +1,42 @@
+name: Apply page fixes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply the patches
+        run: |
+          set -e
+          for p in $(ls patches/*.patch | sort); do
+            echo "Now applying $p"
+            git apply --whitespace=nowarn "$p"
+          done
+
+      - name: Show the result hashes
+        run: |
+          set -e
+          echo "OnboardingPage $(git hash-object app/src/components/pages/OnboardingPage.tsx)"
+          echo "FoodLogPage    $(git hash-object app/src/components/pages/FoodLogPage.tsx)"
+          echo "WeightTrackerPage $(git hash-object app/src/components/pages/WeightTrackerPage.tsx)"
+
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "Weight Pro Bot"
+          git config user.email "bot@users.noreply.github.com"
+          rm -rf patches
+          rm .github/workflows/apply-fixes.yml
+          git add -A
+          git commit -m "Onboarding age and target plan, camera button, phone barcode, target date"
+          git push
