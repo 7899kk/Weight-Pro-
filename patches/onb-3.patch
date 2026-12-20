@@ -1,0 +1,44 @@
+diff --git a/app/src/components/pages/OnboardingPage.tsx b/app/src/components/pages/OnboardingPage.tsx
+index 681c045..8c8980f 100644
+--- a/app/src/components/pages/OnboardingPage.tsx
++++ b/app/src/components/pages/OnboardingPage.tsx
+@@ -805,11 +911,39 @@ export default function OnboardingPage() {
+                 <Input
+                   type="date"
+                   value={targetDate}
++                  min={todayIso}
+                   onChange={(e) => setTargetDate(e.target.value)}
+                   className="h-11"
+                 />
+               </div>
+ 
++              {/* Suggested plan from the goal */}
++              {planSuggestion && (
++                <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 dark:border-indigo-900/50 dark:bg-indigo-950/30">
++                  <div className="text-xs leading-snug text-gray-700 dark:text-gray-300">
++                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
++                      Suggested:
++                    </span>{' '}
++                    {Math.round(suggestedShown * 10) / 10} {weightUnit} by {planSuggestion.date}
++                    <span className="block text-[10px] text-gray-500 dark:text-gray-400">
++                      Safe pace of about 0.5 kg a week, based on your goal.
++                    </span>
++                  </div>
++                  <Button
++                    type="button"
++                    size="sm"
++                    variant="secondary"
++                    className="h-8 shrink-0"
++                    onClick={() => {
++                      setTargetWeight(String(Math.round(suggestedShown * 2) / 2));
++                      setTargetDate(planSuggestion.date);
++                    }}
++                  >
++                    Use
++                  </Button>
++                </div>
++              )}
++
+               {/* Body Type */}
+               <div className="space-y-3">
+                 <Label>Body Type</Label>
