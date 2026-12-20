@@ -1,0 +1,462 @@
+package com.scorpioproductions.weightpro.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.scorpioproductions.weightpro.data.FoodLogEntry
+import com.scorpioproductions.weightpro.domain.DateUtils
+import com.scorpioproductions.weightpro.ui.components.AuroraPrimaryButton
+import com.scorpioproductions.weightpro.ui.components.MacroDistributionBar
+import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
+import com.scorpioproductions.weightpro.ui.theme.RingWater
+import com.scorpioproductions.weightpro.ui.theme.RingWeight
+import com.scorpioproductions.weightpro.ui.theme.StatusError
+import com.scorpioproductions.weightpro.ui.theme.StatusSuccess
+import com.scorpioproductions.weightpro.ui.theme.StatusWarning
+import com.scorpioproductions.weightpro.viewmodel.AppUiState
+import java.util.UUID
+import kotlin.math.roundToInt
+
+private data class EditablePhotoItem(
+    val name: String,
+    val portionDescription: String,
+    val baseGrams: Double,
+    val gramsText: String,
+    val calPer100g: Double,
+    val pPer100g: Double,
+    val cPer100g: Double,
+    val fPer100g: Double,
+    val included: Boolean = true
+) {
+    fun currentGrams(): Double = gramsText.toDoubleOrNull()?.coerceIn(0.0, 3000.0) ?: 0.0
+    fun scaledCalories(): Double = (calPer100g * currentGrams() / 100.0).roundToInt().toDouble()
+    fun scaledProtein(): Double = ((pPer100g * currentGrams() / 100.0) * 10.0).roundToInt() / 10.0
+    fun scaledCarbs(): Double = ((cPer100g * currentGrams() / 100.0) * 10.0).roundToInt() / 10.0
+    fun scaledFat(): Double = ((fPer100g * currentGrams() / 100.0) * 10.0).roundToInt() / 10.0
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FoodPhotoDialog(
+    state: AppUiState,
+    meal: String,
+    onDismiss: () -> Unit,
+    onReanalyze: (hint: String) -> Unit,
+    onLogEntries: (List<FoodLogEntry>) -> Unit
+) {
+    val est = state.photoResult
+    var hintText by remember(state.photoPreviewUri) { mutableStateOf(state.photoUserHint) }
+    var multiplier by remember(est) { mutableDoubleStateOf(1.0) }
+
+    val editableItems = remember(est) {
+        mutableStateListOf<EditablePhotoItem>().apply {
+            est?.items?.forEach { item ->
+                val g = item.estimatedGrams.coerceAtLeast(1.0)
+                val f = 100.0 / g
+                add(
+                    EditablePhotoItem(
+                        name = item.name,
+                        portionDescription = item.portionDescription,
+                        baseGrams = g,
+                        gramsText = g.roundToInt().toString(),
+                        calPer100g = item.calories * f,
+                        pPer100g = item.protein * f,
+                        cPer100g = item.carbs * f,
+                        fPer100g = item.fat * f,
+                        included = true
+                    )
+                )
+            }
+        }
+    }
+
+    val activeItems = editableItems.filter { it.included && it.currentGrams() > 0.0 }
+    val totalCal = activeItems.sumOf { it.scaledCalories() }.roundToInt()
+    val totalP = ((activeItems.sumOf { it.scaledProtein() }) * 10.0).roundToInt() / 10.0
+    val totalC = ((activeItems.sumOf { it.scaledCarbs() }) * 10.0).roundToInt() / 10.0
+    val totalF = ((activeItems.sumOf { it.scaledFat() }) * 10.0).roundToInt() / 10.0
+    val totalG = activeItems.sumOf { it.currentGrams() }.roundToInt()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("AI Meal Scan", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Live EXIF-corrected preview thumbnail
+                state.photoPreviewBitmap?.let { bmp ->
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "Selected meal photo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(145.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                    )
+                }
+
+                // Loading state
+                if (state.photoLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                            .padding(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text("Analyzing plate items & hidden oil…", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text("Cross-checking macros against Atwater math", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+
+                // Error state
+                state.photoError?.let { err ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(StatusError.copy(alpha = 0.12f))
+                            .padding(12.dp)
+                    ) {
+                        Text(err, color = StatusError, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+
+                // Non-food warning
+                if (est != null && est.detectedNonFood) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(StatusWarning.copy(alpha = 0.14f))
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text("No food detected", fontWeight = FontWeight.SemiBold, color = StatusWarning, fontSize = 13.sp)
+                                Text(est.confidenceReason, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+
+                // Context hint & Re-analyze control (huge accuracy boost for Indian gravies & home vs restaurant)
+                if (!state.photoLoading) {
+                    OutlinedTextField(
+                        value = hintText,
+                        onValueChange = { hintText = it },
+                        label = { Text("Add meal hint (optional)") },
+                        placeholder = { Text("e.g. 2 rotis, homemade, 1 tsp ghee") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("photo_hint_input")
+                    )
+                    if (state.photoPreviewUri != null) {
+                        OutlinedButton(
+                            onClick = { onReanalyze(hintText) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (est == null) "Retry Analysis" else "Re-analyze With Hint", fontSize = 13.sp)
+                        }
+                    }
+                }
+
+                // Result summary & itemized editor
+                if (est != null && !est.detectedNonFood) {
+                    val confColor = when (est.confidence) {
+                        "high" -> StatusSuccess
+                        "low" -> StatusError
+                        else -> StatusWarning
+                    }
+
+                    // Dish title + confidence pill
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(est.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                buildString {
+                                    append(est.provider)
+                                    if (est.cookingMethod.isNotBlank()) append(" · ${est.cookingMethod}")
+                                    if (est.estimatedOilTbsp > 0) append(" · ~${est.estimatedOilTbsp} tbsp oil/ghee")
+                                },
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(confColor.copy(alpha = 0.16f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(est.confidence.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = confColor)
+                        }
+                    }
+
+                    if (est.confidenceReason.isNotBlank()) {
+                        Text(est.confidenceReason, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
+                    // Live reconciled summary box
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            .padding(12.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                Text(
+                                    "$totalCal kcal",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text("$totalG g total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            MacroDistributionBar(
+                                proteinG = totalP,
+                                carbsG = totalC,
+                                fatG = totalF,
+                                proteinColor = MaterialTheme.colorScheme.primary,
+                                carbsColor = RingWater,
+                                fatColor = RingWeight
+                            )
+                            Text(
+                                "Protein ${totalP}g · Carbs ${totalC}g · Fat ${totalF}g",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    if (est.macroAdjusted) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Info, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Calories reconciled with 4P + 4C + 9F macro math for consistency.",
+                                fontSize = 11.sp,
+                                color = StatusSuccess
+                            )
+                        }
+                    }
+
+                    // Portion multiplier chips
+                    Text("Scale entire plate", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0).forEach { m ->
+                            val label = if (m % 1.0 == 0.0) "${m.toInt()}×" else "${m}×"
+                            FilterChip(
+                                selected = multiplier == m,
+                                onClick = {
+                                    multiplier = m
+                                    for (i in editableItems.indices) {
+                                        val it = editableItems[i]
+                                        editableItems[i] = it.copy(gramsText = (it.baseGrams * m).roundToInt().coerceAtLeast(1).toString())
+                                    }
+                                },
+                                label = { Text(label, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                    // Editable itemized breakdown
+                    Text(
+                        "Detected items (${editableItems.size}) — adjust grams or uncheck",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    editableItems.forEachIndexed { idx, item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (item.included) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
+                                    else Color.Transparent
+                                )
+                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = item.included,
+                                onCheckedChange = { checked ->
+                                    editableItems[idx] = item.copy(included = checked)
+                                }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    item.name,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (item.included) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "${item.scaledCalories().roundToInt()} kcal · P ${item.scaledProtein()}g · C ${item.scaledCarbs()}g · F ${item.scaledFat()}g",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (item.portionDescription.isNotBlank()) {
+                                    Text(item.portionDescription, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            OutlinedTextField(
+                                value = item.gramsText,
+                                onValueChange = { txt ->
+                                    editableItems[idx] = item.copy(gramsText = txt.filter { ch -> ch.isDigit() || ch == '.' })
+                                },
+                                label = { Text("g", fontSize = 10.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.width(72.dp)
+                            )
+                        }
+                    }
+
+                    if (est.healthNotes.isNotBlank()) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = AuroraPrimary, modifier = Modifier.size(14.dp).padding(top = 2.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(est.healthNotes, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Text(
+                        "Photo estimates are approximate. Edit gram weights for best accuracy.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (est != null && !est.detectedNonFood && activeItems.isNotEmpty()) {
+                AuroraPrimaryButton(
+                    text = "Log to $meal ($totalCal kcal)",
+                    onClick = {
+                        val today = DateUtils.todayStr()
+                        val now = DateUtils.nowIso()
+                        val entries = activeItems.map { item ->
+                            FoodLogEntry(
+                                id = UUID.randomUUID().toString().take(12),
+                                date = today,
+                                meal = meal,
+                                foodId = "photo_${UUID.randomUUID().toString().take(8)}",
+                                foodName = item.name,
+                                quantity = item.currentGrams().roundToInt().toDouble(),
+                                unit = "g",
+                                calories = item.scaledCalories(),
+                                protein = item.scaledProtein(),
+                                carbs = item.scaledCarbs(),
+                                fat = item.scaledFat(),
+                                timestamp = now
+                            )
+                        }
+                        onLogEntries(entries)
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    testTag = "photo_log_confirm_button"
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}

@@ -1,36 +1,29 @@
-# WEIGHT PRO — build and release notes (v1.6.0)
+# Weight Pro — Native Android (Kotlin + Jetpack Compose)
 
-The APK is built **only** by GitHub Actions from files in this repository.
-No other platform builds it.
+A privacy-first, offline-capable health, calorie, Indian food, gym, and vitals tracker rewritten as a native Android application using Kotlin, Jetpack Compose, Material 3, and the Edge Dark + Aurora v3 (indigo → violet) design system.
 
-## Source layout
+## Features
 
-- `app/` — the Next.js web app (static export), Aurora v3 design.
-- `android/` — the native WebView shell (`MainActivity.java`), manifest, icons and the build scripts (`make-export.sh`, `build-apk.sh`, `gen-icons.mjs`).
-- `.github/workflows/build-apk.yml` — the only APK build path. It runs the unit checks, builds the static export, builds and signs the APK, checks that no API key is inside it, then publishes the release.
+- **Home (Edge Dark + Aurora v3):** Personalized greeting, Calories / Water / Sleep progress rings, Weight progress summary, 2×2 glanceable tiles, Today's Plan checklist, and streak counter.
+- **Account & Onboarding:** Local account setup and 4-step onboarding (profile, goals, activity level, daily targets).
+- **Food Log (387 Indian & everyday foods):** Instant search, category and favorites filters, meal tabs, food-specific Indian portion weights (idli, chapati, egg, cups, tbsp) with editable gram overrides, custom food creation, Open Food Facts barcode lookup, and AI food-photo estimation (editable before logging).
+- **Gym Tracker:** Log workouts (warm-up, working, drop, superset sets, RPE/RIR, bodyweight, previous session comparison, repeat/edit/delete sets), PPL / Upper-Lower / Full Body / custom routines, PRs & Stats (Epley e1RM, weekly volume, muscle heatmap, 8-week workout calendar), and Tools (plate calculator, clock-based rest timer with vibration, custom exercise creator).
+- **Health Tracking:** Weight tracker with US Navy body-fat estimate and compressed progress photos (Android Photo Picker), Hydration, Sleep (0–100 quality score), Vitals (ACC/AHA 2017 blood pressure categories, SpO2, glucose, respiratory rate, VO2Max), and Activity (steps and MET-based cardio).
+- **Insights:** Analytics charts, BMI calculator, and 18 achievements.
+- **Health Connect:** Honest availability status — never fabricates steps, sleep, heart rate, or vitals without a live Health Connect integration.
+- **AI Coach & BYO Keys:** Direct HTTPS calls to user-supplied API keys (Groq, Gemini, OpenRouter, Zhipu GLM) stored locally behind a privacy passcode gate in Settings. Zero keys are shipped in the repo or APK.
+- **Backup & Restore:** Full JSON export and restore (including Gym data, excluding API keys) via the Android Storage Access Framework, plus Clear All Data.
 
-## What changed in v1.6.0 (audit and fix release)
+## Technical Architecture
 
-- Package stays `com.scorpioproductions.weightpro3` (versionCode 9, versionName 1.6.0), so this update installs over 1.5.1 and keeps your data.
-- **No fake health data:** Health Connect never invents steps, sleep, heart rate or other values. Without a real Android Health Connect bridge the app says it is not available and syncs nothing.
-- **Health calculations:** BMI, BMR/TDEE, body fat, calories, water, sleep score, heart-rate zones and blood-pressure categories validate inputs and return safe values. Blood pressure uses ACC/AHA 2017 adult categories. Formulas are estimates, not medical measurements.
-- **Dates:** calendar days use the phone's local timezone (fixes the midnight-to-05:30 day shift in India).
-- **Food serving sizes:** pieces and cups use food-specific weights (idli 40 g, chapati 40 g, egg 50 g, cooked rice cup 160 g, milk cup 245 g). You can change the piece weight in the add-food sheet. Barcode labels like "1 bar (40 g)" use 40 g. AI photo estimates can be edited before logging.
-- **Gym:** routines (PPL, Upper/Lower, Full Body, custom), warm-up/working/drop/superset sets, RPE/RIR, bodyweight exercises, editable/deletable sets, repeat set, previous-session comparison, exercise history, personal records with e1RM, weekly volume by muscle, muscle heatmap, 8-week workout calendar, plate calculator, and a clock-based rest timer that survives backgrounding and vibrates at zero. Calories are labelled as MET-based estimates.
-- **Backup and restore:** full JSON backup includes Gym data. Restore is on the Export page. Clear All Data also removes Gym and AI usage data. Progress photos are compressed before saving.
-- Unit checks: `app/src/lib/__tests__/calculations.test.ts` runs on every build.
+- **UI:** Jetpack Compose + Material 3, bundled `Inter` and `Space Grotesk` fonts, custom adaptive launcher icon, edge-to-edge layout.
+- **Persistence:** Atomic on-device JSON storage (`weight_pro_data.json`, `wp_gym_v1.json`) and local `SharedPreferences` for API keys and rest timer state (`allowBackup="false"`).
+- **Networking:** HTTPS-only clients to `world.openfoodfacts.org`, `api.groq.com`, `generativelanguage.googleapis.com`, `openrouter.ai`, `open.bigmodel.cn`, and `api.z.ai`.
+- **Dates & Calculations:** Uses device-local timezone for calendar days and validates all health formula inputs (BMI, BMR/TDEE via Mifflin-St Jeor, US Navy body fat, MET/Keytel calories, water goal, sleep score, HR zones, ACC/AHA 2017 BP categories).
 
-## AI keys (no key in the repo or APK)
+## Known Limitations
 
-The APK has no server: `wp-ai-bridge.js` answers `/api/ai`, `/api/ai/glm`, `/api/food-photo` and `/api/barcode` on the phone. Add a free key in **Settings → AI** (passcode gate) → paste key → Save → Test. Prefixes: `gsk_` Groq, `AIza` Gemini, `sk-or-` OpenRouter, `id.secret` GLM/Zhipu. Keys stay on the phone.
-
-Known limit: the passcode is a privacy gate, not real authentication. A future release should move API keys to Android Keystore storage.
-
-## iPhone
-
-An APK is an Android package. An iPhone cannot install it.
-
-## Release
-
-Release **v1.6.0**, asset `WeightPro-1.6.0.apk` (private repo: sign in as 7899kk):
-https://github.com/7899kk/Weight-Pro-/releases/download/v1.6.0/WeightPro-1.6.0.apk
+- The Settings → AI passcode is a local privacy gate, not cryptographic authentication.
+- User-entered AI API keys are stored in app-private `SharedPreferences` rather than Android Keystore encryption.
+- Live camera barcode scanning and speech-to-text are omitted; barcodes can be typed manually and food/progress photos use the zero-permission Android Photo Picker.
+- Native Health Connect SDK syncing is not enabled; the screen transparently reports that no simulated data is generated.

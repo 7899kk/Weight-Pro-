@@ -1,0 +1,104 @@
+package com.scorpioproductions.weightpro
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.scorpioproductions.weightpro.ui.components.AuroraPrimaryButton
+import com.scorpioproductions.weightpro.ui.components.EdgeCard
+import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
+import com.scorpioproductions.weightpro.ui.theme.WeightProTheme
+
+/**
+ * Required by Android Health Connect to explain how Weight Pro reads, writes,
+ * and protects user health data. Shown from the Health Connect permissions screen.
+ */
+class PermissionsRationaleActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            WeightProTheme(darkTheme = true) {
+                PrivacyRationaleScreen(onClose = { finish() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacyRationaleScreen(onClose: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        EdgeTopBar(title = "Health Connect Privacy", onBack = onClose)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            EdgeCard {
+                Text("How Weight Pro uses Health Connect", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Weight Pro stores your health records locally on your device. When you connect Health Connect, data is synced strictly between your phone's Health Connect vault and Weight Pro — never uploaded to our servers, sold, or used for advertising.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            EdgeCard {
+                Text("Data we read", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "• Steps & Active Calories Burned: to show your real daily activity and net energy balance.\n" +
+                        "• Exercise Sessions: to avoid duplicate logs and keep cardio/gym totals accurate.\n" +
+                        "• Weight, Sleep, Heart Rate, Blood Pressure & SpO2: to display trends and readiness scores.\n" +
+                        "• Hydration: to keep daily water totals aligned across apps.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 20.sp
+                )
+            }
+            EdgeCard {
+                Text("Data we write", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "• Strength & Cardio Workouts plus Active Calories Burned (using deterministic record IDs to prevent duplicates).\n" +
+                        "• Weight, Hydration, Steps & Sleep logs that you enter in Weight Pro.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 20.sp
+                )
+            }
+            EdgeCard {
+                Text("Your control", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "You can revoke individual permissions or disconnect Health Connect at any time from Android Settings → Security & Privacy → Health Connect.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            AuroraPrimaryButton(text = "Done", onClick = onClose)
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
