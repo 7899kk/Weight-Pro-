@@ -32,8 +32,12 @@ class PermissionsRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val isDark = runCatching {
+            val file = java.io.File(filesDir, "weight_pro_data.json")
+            file.exists() && file.readText().contains("\"theme\":\"dark\"")
+        }.getOrDefault(false)
         setContent {
-            WeightProTheme(darkTheme = true) {
+            WeightProTheme(darkTheme = isDark) {
                 PrivacyRationaleScreen(onClose = { finish() })
             }
         }

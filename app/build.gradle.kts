@@ -12,8 +12,8 @@ android {
         applicationId = "com.aistudio.weightpro.wpkxmt"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.6.1"
+        versionCode = 12
+        versionName = "1.6.2"
 
         vectorDrawables {
             useSupportLibrary = true

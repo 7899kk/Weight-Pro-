@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,71 +85,96 @@ fun EdgeHomeScreen(
     onNavigate: (String) -> Unit
 ) {
     val data = state.data
-    val today = DateUtils.todayStr()
-    val firstName = (data.user?.name ?: "there").substringBefore(" ").ifBlank { "there" }
+    val today = remember { DateUtils.todayStr() }
+    val firstName = remember(data.user?.name) {
+        (data.user?.name ?: "there").substringBefore(" ").ifBlank { "there" }
+    }
 
-    val todaysFood = data.foodLogs.filter { it.date == today }
-    val eaten = todaysFood.sumOf { it.calories }.roundToInt()
-    val protein = todaysFood.sumOf { it.protein }
-    val carbs = todaysFood.sumOf { it.carbs }
-    val fat = todaysFood.sumOf { it.fat }
+    val todaysFood = remember(data.foodLogs, today) { data.foodLogs.filter { it.date == today } }
+    val eaten = remember(todaysFood) { todaysFood.sumOf { it.calories }.roundToInt() }
+    val protein = remember(todaysFood) { todaysFood.sumOf { it.protein } }
+    val carbs = remember(todaysFood) { todaysFood.sumOf { it.carbs } }
+    val fat = remember(todaysFood) { todaysFood.sumOf { it.fat } }
 
     val calorieGoal = data.dailyGoals?.calorieGoal ?: 2000
     val stepGoal = data.dailyGoals?.stepGoal ?: 8000
     val waterGoal = data.dailyGoals?.waterGoalMl ?: 2500
     val sleepGoal = data.dailyGoals?.sleepGoalHours ?: 8.0
 
-    val water = data.hydrationLogs.filter { it.date == today }.sumOf { it.amountMl }
-    val latestSleepToday = data.sleepLogs.lastOrNull { it.date == today }
+    val water = remember(data.hydrationLogs, today) { data.hydrationLogs.filter { it.date == today }.sumOf { it.amountMl } }
+    val latestSleepToday = remember(data.sleepLogs, today) { data.sleepLogs.lastOrNull { it.date == today } }
     val sleepHours = latestSleepToday?.totalHours ?: 0.0
     val latestSleepAny = data.sleepLogs.lastOrNull()
-    val gymBurn = data.workoutLogs.filter { it.date == today && it.type == "Strength Training" }.sumOf { it.caloriesBurned }
-    val cardioBurn = data.workoutLogs.filter { it.date == today && it.type != "Strength Training" }.sumOf { it.caloriesBurned }
-    val stepBurn = HealthCalculations.stepsToCalories(data.todaySteps, state.bodyWeightKg)
-    val balance = HealthCalculations.calculateDailyEnergyBalance(eaten, calorieGoal, gymBurn, cardioBurn, stepBurn)
-    val todayGymSets = state.gym.sets.filter { it.date == today }
-    val todayGymMins = todayGymSets.sumOf { if (it.minutes > 0) it.minutes else 3 }
+    val gymBurn = remember(data.workoutLogs, today) {
+        data.workoutLogs.filter { it.date == today && it.type == "Strength Training" }.sumOf { it.caloriesBurned }
+    }
+    val cardioBurn = remember(data.workoutLogs, today) {
+        data.workoutLogs.filter { it.date == today && it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+    }
+    val stepBurn = remember(data.todaySteps, state.bodyWeightKg) {
+        HealthCalculations.stepsToCalories(data.todaySteps, state.bodyWeightKg)
+    }
+    val balance = remember(eaten, calorieGoal, gymBurn, cardioBurn, stepBurn) {
+        HealthCalculations.calculateDailyEnergyBalance(eaten, calorieGoal, gymBurn, cardioBurn, stepBurn)
+    }
+    val todayGymSets = remember(state.gym.sets, today) { state.gym.sets.filter { it.date == today } }
+    val todayGymMins = remember(todayGymSets) { todayGymSets.sumOf { if (it.minutes > 0) it.minutes else 3 } }
     val restingHr = data.vitalsLogs.lastOrNull()?.heartRateResting
-    val last3Days = DateUtils.lastNDays(3, today).toSet()
-    val workoutsLast3 = data.workoutLogs.count { it.date in last3Days }
+    val workoutsLast3 = remember(data.workoutLogs, today) {
+        val last3Days = DateUtils.lastNDays(3, today).toSet()
+        data.workoutLogs.count { it.date in last3Days }
+    }
     val waterPct = if (waterGoal > 0) water.toFloat() / waterGoal.toFloat() else 0f
-    val readiness = HealthCalculations.calculateReadinessScore(
-        sleepQuality = latestSleepAny?.quality,
-        sleepHours = latestSleepAny?.totalHours,
-        waterPct = waterPct,
-        restingHr = restingHr,
-        workoutsLast3Days = workoutsLast3
-    )
+    val readiness = remember(latestSleepAny?.quality, latestSleepAny?.totalHours, waterPct, restingHr, workoutsLast3) {
+        HealthCalculations.calculateReadinessScore(
+            sleepQuality = latestSleepAny?.quality,
+            sleepHours = latestSleepAny?.totalHours,
+            waterPct = waterPct,
+            restingHr = restingHr,
+            workoutsLast3Days = workoutsLast3
+        )
+    }
 
-    val sortedWeights = data.weightLogs.sortedBy { it.date }
+    val sortedWeights = remember(data.weightLogs) { data.weightLogs.sortedBy { it.date } }
     val lastWeight = sortedWeights.lastOrNull()?.weight ?: data.bodyStats?.currentWeight ?: 0.0
     val startWeight = sortedWeights.firstOrNull()?.weight ?: lastWeight
     val targetWeight = data.bodyStats?.targetWeight ?: 0.0
-    val weightProgress = HealthCalculations.calculateWeightProgress(lastWeight, startWeight, targetWeight)
+    val weightProgress = remember(lastWeight, startWeight, targetWeight) {
+        HealthCalculations.calculateWeightProgress(lastWeight, startWeight, targetWeight)
+    }
     val kgToGo = max(0.0, abs(lastWeight - targetWeight))
 
     val stepsPct = if (stepGoal > 0) ((data.todaySteps.toDouble() / stepGoal) * 100.0).roundToInt().coerceAtMost(100) else 0
     val kcalLeft = balance.remainingVsGoalKcal
     val streak = data.streaks.currentStreak
 
-    val glowAlpha = if (state.isDarkTheme) 0.16f else 0.09f
+    val glowAlpha = if (state.isDarkTheme) 0.14f else 0.06f
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(AuroraPrimary.copy(alpha = glowAlpha), Color.Transparent),
-                    radius = 750f
-                )
-            )
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
     ) {
-        Spacer(Modifier.height(14.dp))
+        // Lightweight non-scrolling top accent wash avoids per-frame full-screen radial gradient overdraw.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(AuroraPrimary.copy(alpha = glowAlpha), Color.Transparent)
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(14.dp))
 
         // Header: greeting + AI + Settings
         Row(
@@ -558,6 +584,7 @@ fun EdgeHomeScreen(
             )
         }
         Spacer(Modifier.height(116.dp))
+        }
     }
 }
 

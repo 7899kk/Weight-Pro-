@@ -76,7 +76,6 @@ import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
 import com.scorpioproductions.weightpro.ui.components.PlanRow
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
-import com.scorpioproductions.weightpro.ui.theme.EdgeTextMuted
 import com.scorpioproductions.weightpro.ui.theme.RingSleep
 import com.scorpioproductions.weightpro.ui.theme.StatusError
 import com.scorpioproductions.weightpro.ui.theme.StatusSuccess
@@ -107,7 +106,7 @@ fun AIChatScreen(
             trailing = {
                 if (messages.isNotEmpty()) {
                     IconButton(onClick = { vm.clearChat() }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Clear chat", tint = EdgeTextMuted)
+                        Icon(Icons.Filled.Delete, contentDescription = "Clear chat", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -115,11 +114,11 @@ fun AIChatScreen(
 
         if (!state.apiKeys.hasAnyKey()) {
             EdgeCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), padding = 14.dp) {
-                Text("Add your AI API key to chat", style = MaterialTheme.typography.titleSmall, color = AuroraSoftViolet)
+                Text("Add your AI API key to chat", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "No API key is baked into this app. Paste a Groq, Gemini, OpenRouter, or GLM key in Settings → AI Keys. It stays strictly on this phone.",
-                    fontSize = 12.sp, color = EdgeTextMuted
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onOpenSettings) { Text("Open Settings → AI Keys") }
@@ -170,9 +169,9 @@ fun AIChatScreen(
             if (state.aiLoading) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AuroraSoftViolet)
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Thinking...", color = EdgeTextMuted, fontSize = 12.sp)
+                        Text("Thinking...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                 }
             }
@@ -336,8 +335,8 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("Dark Edge Theme", style = MaterialTheme.typography.titleSmall)
-                        Text("Aurora v3 indigo/violet accent", fontSize = 12.sp, color = EdgeTextMuted)
+                        Text("Dark Mode", style = MaterialTheme.typography.titleSmall)
+                        Text("Switch between light and dark themes", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(
                         checked = state.isDarkTheme,
@@ -421,7 +420,7 @@ fun SettingsScreen(
 
             Text(
                 "WEIGHT PRO v${BuildConfig.VERSION_NAME} · Made by Karthik · Scorpio Productions",
-                fontSize = 11.sp, color = EdgeTextMuted, modifier = Modifier.align(Alignment.CenterHorizontally)
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Spacer(Modifier.height(110.dp))
         }
@@ -433,7 +432,7 @@ fun SettingsScreen(
             title = { Text("Enter AI Keys Passcode") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Privacy gate to view or change keys stored on this phone.", fontSize = 12.sp, color = EdgeTextMuted)
+                    Text("Privacy gate to view or change keys stored on this phone.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
                         value = passInput, onValueChange = { passInput = it; passError = null },
                         label = { Text("Passcode") },
@@ -507,7 +506,7 @@ fun SettingsScreen(
                     testStatus?.let {
                         Text(it, fontSize = 12.sp, color = if (it.startsWith("✓")) StatusSuccess else StatusError)
                     }
-                    Text("Keys never leave your phone or appear in backups.", fontSize = 11.sp, color = EdgeTextMuted)
+                    Text("Keys never leave your phone or appear in backups.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {

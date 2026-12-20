@@ -117,28 +117,33 @@ fun FoodLogScreen(
         }
     }
 
-    val todaysLogs = state.data.foodLogs.filter { it.date == today }
-    val mealLogs = todaysLogs.filter { it.meal == selectedMeal }
-    val totalCal = todaysLogs.sumOf { it.calories }.roundToInt()
+    val todaysLogs = remember(state.data.foodLogs, today) {
+        state.data.foodLogs.filter { it.date == today }
+    }
+    val mealLogs = remember(todaysLogs, selectedMeal) {
+        todaysLogs.filter { it.meal == selectedMeal }
+    }
+    val totalCal = remember(todaysLogs) { todaysLogs.sumOf { it.calories }.roundToInt() }
     val calGoal = state.data.dailyGoals?.calorieGoal ?: 2000
     val remaining = max(0, calGoal - totalCal)
     val over = max(0, totalCal - calGoal)
-    val totalP = todaysLogs.sumOf { it.protein }
-    val totalC = todaysLogs.sumOf { it.carbs }
-    val totalF = todaysLogs.sumOf { it.fat }
+    val totalP = remember(todaysLogs) { todaysLogs.sumOf { it.protein } }
+    val totalC = remember(todaysLogs) { todaysLogs.sumOf { it.carbs } }
+    val totalF = remember(todaysLogs) { todaysLogs.sumOf { it.fat } }
 
+    val favoriteSet = remember(state.data.favoriteFoods) { state.data.favoriteFoods.toSet() }
     val allFoods = remember(state.foodDatabase, state.data.customFoods) {
         state.data.customFoods.map { it.toFoodItem() } + state.foodDatabase
     }
     val categories = remember(allFoods) {
         listOf("All", "Favorites") + allFoods.map { it.category }.distinct()
     }
-    val matchingFoods = remember(allFoods, search, selectedCategory, state.data.favoriteFoods) {
+    val matchingFoods = remember(allFoods, search, selectedCategory, favoriteSet) {
         val q = search.trim().lowercase()
         allFoods.filter { item ->
             val catOk = when (selectedCategory) {
                 "All" -> true
-                "Favorites" -> item.id in state.data.favoriteFoods
+                "Favorites" -> item.id in favoriteSet
                 else -> item.category == selectedCategory
             }
             val searchOk = q.isEmpty() || item.name.lowercase().contains(q) || item.category.lowercase().contains(q)
@@ -315,7 +320,7 @@ fun FoodLogScreen(
             }
 
             items(filteredFoods, key = { it.id }) { food ->
-                val isFav = food.id in state.data.favoriteFoods
+                val isFav = food.id in favoriteSet
                 EdgeCard(onClick = { foodToLog = food }, padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {

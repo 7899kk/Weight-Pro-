@@ -1,9 +1,15 @@
 package com.scorpioproductions.weightpro
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,14 +17,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,18 +59,45 @@ import com.scorpioproductions.weightpro.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         setContent {
-            WeightProApp()
+            WeightProApp(
+                onThemeChanged = { dark ->
+                    enableEdgeToEdge(
+                        statusBarStyle = if (dark) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (dark) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        }
+                    )
+                }
+            )
         }
     }
 }
 
 @Composable
-fun WeightProApp(vm: MainViewModel = viewModel()) {
+fun WeightProApp(
+    vm: MainViewModel = viewModel(),
+    onThemeChanged: (Boolean) -> Unit = {}
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val view = LocalView.current
+
+    DisposableEffect(state.isDarkTheme, view) {
+        onThemeChanged(state.isDarkTheme)
+        onDispose {}
+    }
 
     LaunchedEffect(state.toastMessage) {
         val msg = state.toastMessage
@@ -72,8 +108,8 @@ fun WeightProApp(vm: MainViewModel = viewModel()) {
     }
 
     WeightProTheme(darkTheme = state.isDarkTheme) {
-        if (!state.initialized || !state.splashDone) {
-            SplashScreen()
+        if (!state.initialized) {
+            SplashScreen(darkTheme = state.isDarkTheme)
             return@WeightProTheme
         }
 
@@ -101,14 +137,27 @@ fun WeightProApp(vm: MainViewModel = viewModel()) {
         val currentRoute = backStackEntry?.destination?.route ?: "dashboard"
         val hideChrome = currentRoute == "ai_chat"
 
-        val navigateTop: (String) -> Unit = { route ->
-            navController.navigate(route) {
-                launchSingleTop = true
+        val navigateTop: (String) -> Unit = remember(navController) {
+            { route: String ->
+                navController.navigate(route) {
+                    launchSingleTop = true
+                }
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            NavHost(navController = navController, startDestination = "dashboard") {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = "dashboard",
+                enterTransition = { fadeIn(animationSpec = tween(140)) },
+                exitTransition = { fadeOut(animationSpec = tween(100)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(140)) },
+                popExitTransition = { fadeOut(animationSpec = tween(100)) }
+            ) {
                 composable("dashboard") { EdgeHomeScreen(state, navigateTop) }
                 composable("food_log") { FoodLogScreen(state, vm) }
                 composable("food_log_scan") { FoodLogScreen(state, vm, autoLaunchPhoto = true) }

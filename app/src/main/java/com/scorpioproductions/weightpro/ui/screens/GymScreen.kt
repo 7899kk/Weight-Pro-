@@ -56,7 +56,6 @@ import com.scorpioproductions.weightpro.ui.components.EdgeCard
 import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
-import com.scorpioproductions.weightpro.ui.theme.EdgeTextMuted
 import com.scorpioproductions.weightpro.ui.theme.RingSleep
 import com.scorpioproductions.weightpro.ui.theme.RingWeight
 import com.scorpioproductions.weightpro.ui.theme.StatusError
@@ -135,7 +134,7 @@ fun GymScreen(
             title = "Gym Tracker",
             onBack = onBack,
             trailing = {
-                Text("Est. $todayGymCalories kcal", fontSize = 11.sp, color = EdgeTextMuted, modifier = Modifier.padding(end = 12.dp))
+                Text("Est. $todayGymCalories kcal", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
             }
         )
 
@@ -151,7 +150,7 @@ fun GymScreen(
                 EdgeCard(padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Column {
-                            Text("REST TIMER", style = MaterialTheme.typography.labelSmall, color = AuroraSoftViolet)
+                            Text("REST TIMER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             Text(
                                 "${state.restSecondsLeft / 60}:${"%02d".format(state.restSecondsLeft % 60)}",
                                 style = MaterialTheme.typography.headlineMedium, color = RingSleep
@@ -210,19 +209,19 @@ fun GymScreen(
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text("Burned", fontSize = 10.sp, color = EdgeTextMuted)
+                                Text("Burned", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("$todayGymCalories kcal", fontWeight = FontWeight.Bold, color = Color(0xFFFF8A4C), fontSize = 15.sp)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Duration", fontSize = 10.sp, color = EdgeTextMuted)
-                                Text("$todayGymMinutes min", fontWeight = FontWeight.Bold, color = AuroraSoftViolet, fontSize = 15.sp)
+                                Text("Duration", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("$todayGymMinutes min", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 15.sp)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Volume", fontSize = 10.sp, color = EdgeTextMuted)
+                                Text("Volume", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("%,d kg".format(todayGymVolume), fontWeight = FontWeight.Bold, color = RingSleep, fontSize = 15.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("Sets", fontSize = 10.sp, color = EdgeTextMuted)
+                                Text("Sets", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("${todaySets.size}", fontWeight = FontWeight.Bold, color = RingWeight, fontSize = 15.sp)
                             }
                         }
@@ -351,7 +350,7 @@ fun GymScreen(
                         Text(
                             "Est. +$previewCals kcal · ~$previewMins min (${"%.1f".format(previewMet)} MET × ${state.bodyWeightKg.roundToInt()} kg) · Syncs automatically to Activity & Home.",
                             fontSize = 11.sp,
-                            color = EdgeTextMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -359,11 +358,11 @@ fun GymScreen(
                         val vol = todaySets.filter { it.setType != "warmup" }.sumOf { (if (it.bodyweight) state.bodyWeightKg else it.weight) * it.reps }.roundToInt()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Today's sets (${todaySets.size})", style = MaterialTheme.typography.titleSmall)
-                            Text("Volume: $vol kg", fontSize = 12.sp, color = AuroraSoftViolet)
+                            Text("Volume: $vol kg", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                         }
                         Spacer(Modifier.height(8.dp))
                         if (todaySets.isEmpty()) {
-                            Text("No sets yet today.", color = EdgeTextMuted, style = MaterialTheme.typography.bodyMedium)
+                            Text("No sets yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                         } else {
                             todaySets.forEach { s ->
                                 Row(
@@ -376,7 +375,7 @@ fun GymScreen(
                                         val setCal = HealthCalculations.calculateStrengthSetCalories(state.bodyWeightKg, s.muscle, s.setType, s.reps, s.rpe, setMins)
                                         Text(
                                             "${if (s.bodyweight) "BW" else "${s.weight} kg"} × ${s.reps}${s.rpe?.let { " · RPE $it" } ?: ""} · ~$setCal kcal (${setMins}m)",
-                                            style = MaterialTheme.typography.labelMedium, color = EdgeTextMuted
+                                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Text(
@@ -431,7 +430,7 @@ fun GymScreen(
                             }
                             Spacer(Modifier.height(6.dp))
                             r.exercises.forEach { e ->
-                                Text("${e.name} — ${e.sets} × ${e.reps} (${e.muscle})", fontSize = 12.sp, color = EdgeTextMuted)
+                                Text("${e.name} — ${e.sets} × ${e.reps} (${e.muscle})", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -465,7 +464,7 @@ fun GymScreen(
                     EdgeCard {
                         Text("Personal Records (Epley e1RM)", style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(6.dp))
-                        if (prs.isEmpty()) Text("Log a working set to see PRs.", color = EdgeTextMuted, fontSize = 13.sp)
+                        if (prs.isEmpty()) Text("Log a working set to see PRs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                         prs.entries.sortedByDescending { it.value.second }.forEach { (name, pair) ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(name, fontSize = 13.sp)
@@ -473,7 +472,7 @@ fun GymScreen(
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text("e1RM = weight × (1 + reps ÷ 30). Estimate, not tested max.", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("e1RM = weight × (1 + reps ÷ 30). Estimate, not tested max.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     val weekStart = DateUtils.addDays(today, -6)
@@ -548,7 +547,7 @@ fun GymScreen(
                         if (plates != null) {
                             Text(
                                 "Per side: " + plates.platesPerSide.joinToString(", ") { (p, n) -> "${n}×${p}kg" }.ifBlank { "No plates needed" },
-                                color = AuroraSoftViolet, fontWeight = FontWeight.SemiBold
+                                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold
                             )
                             if (plates.leftoverPerSide > 0.01) {
                                 Text("Closest loadable: ${plates.loadableTotal} kg", fontSize = 12.sp, color = RingWeight)
@@ -562,7 +561,7 @@ fun GymScreen(
                         Text(
                             if (state.restEndEpochMs > 0) "${state.restSecondsLeft / 60}:${"%02d".format(state.restSecondsLeft % 60)}" else "Ready (${gym.restSeconds}s)",
                             style = MaterialTheme.typography.displayLarge,
-                            color = AuroraSoftViolet,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         )
                         Spacer(Modifier.height(8.dp))

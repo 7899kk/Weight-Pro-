@@ -172,7 +172,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun WeightProTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(

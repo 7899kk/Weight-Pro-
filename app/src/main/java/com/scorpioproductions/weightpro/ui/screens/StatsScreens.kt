@@ -42,7 +42,6 @@ import com.scorpioproductions.weightpro.ui.components.SimpleLineChart
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
 import com.scorpioproductions.weightpro.ui.theme.AuroraViolet
-import com.scorpioproductions.weightpro.ui.theme.EdgeTextMuted
 import com.scorpioproductions.weightpro.ui.theme.RingSleep
 import com.scorpioproductions.weightpro.ui.theme.RingWater
 import com.scorpioproductions.weightpro.ui.theme.RingWeight
@@ -101,22 +100,22 @@ fun AnalyticsScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text("Eaten", fontSize = 11.sp, color = EdgeTextMuted)
-                        Text("%,d kcal".format(balance.eatenKcal), fontWeight = FontWeight.SemiBold, color = AuroraSoftViolet)
+                        Text("Eaten", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("%,d kcal".format(balance.eatenKcal), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Active Burn", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("Active Burn", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%,d kcal".format(balance.totalActiveBurnKcal), fontWeight = FontWeight.SemiBold, color = RingSleep)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Net", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("Net", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("%,d kcal".format(balance.netKcal), fontWeight = FontWeight.SemiBold, color = RingWeight)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Gym: ${balance.gymBurnKcal} · Cardio: ${balance.cardioBurnKcal} · Steps: ${balance.stepBurnKcal} kcal",
-                    fontSize = 11.sp, color = EdgeTextMuted
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             EdgeCard {
@@ -192,10 +191,10 @@ fun BMIScreen(state: AppUiState, onBack: () -> Unit) {
             EdgeCard {
                 Text("Body Mass Index", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
-                Text(if (bmi > 0) "$bmi" else "—", style = MaterialTheme.typography.displayLarge, color = AuroraSoftViolet)
+                Text(if (bmi > 0) "$bmi" else "—", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
                 Text(cat, style = MaterialTheme.typography.titleMedium, color = RingSleep)
                 Spacer(Modifier.height(8.dp))
-                Text("Ideal healthy range for ${h.roundToInt()} cm: ${ideal.first}–${ideal.second} kg", color = EdgeTextMuted, fontSize = 13.sp)
+                Text("Ideal healthy range for ${h.roundToInt()} cm: ${ideal.first}–${ideal.second} kg", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
             EdgeCard {
                 Text("Energy Estimates (Mifflin-St Jeor)", style = MaterialTheme.typography.titleSmall)
@@ -205,7 +204,7 @@ fun BMIScreen(state: AppUiState, onBack: () -> Unit) {
                 InfoRow("30-day proj. (-500 kcal/day)", "$projLoss kg")
                 InfoRow("30-day proj. (+300 kcal/day)", "$projGain kg")
                 Spacer(Modifier.height(6.dp))
-                Text("These are statistical estimates for adults, not medical measurements.", fontSize = 11.sp, color = EdgeTextMuted)
+                Text("These are statistical estimates for adults, not medical measurements.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(110.dp))
         }
@@ -215,7 +214,7 @@ fun BMIScreen(state: AppUiState, onBack: () -> Unit) {
 @Composable
 private fun InfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = EdgeTextMuted, fontSize = 13.sp)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         Text(value, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
@@ -232,20 +231,20 @@ fun AchievementsScreen(state: AppUiState, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${state.data.streaks.currentStreak}", style = MaterialTheme.typography.headlineMedium, color = RingWeight)
-                        Text("Current Streak", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("Current Streak", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${state.data.streaks.longestStreak}", style = MaterialTheme.typography.headlineMedium, color = AuroraSoftViolet)
-                        Text("Best Streak", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("${state.data.streaks.longestStreak}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("Best Streak", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${state.data.streaks.totalActiveDays}", style = MaterialTheme.typography.headlineMedium, color = RingSleep)
-                        Text("Active Days", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("Active Days", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             if (state.data.achievements.isEmpty()) {
-                EdgeCard { Text("Start logging meals, water, sleep, or workouts to unlock achievements.", color = EdgeTextMuted) }
+                EdgeCard { Text("Start logging meals, water, sleep, or workouts to unlock achievements.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             state.data.achievements.forEach { a ->
                 EdgeCard(padding = 12.dp) {
@@ -254,7 +253,7 @@ fun AchievementsScreen(state: AppUiState, onBack: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a.title, style = MaterialTheme.typography.titleSmall, color = if (a.earnedAt != null) RingWeight else MaterialTheme.colorScheme.onSurface)
-                            Text(a.description, fontSize = 12.sp, color = EdgeTextMuted)
+                            Text(a.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
                             LinearProgressIndicator(
                                 progress = { (a.progress / 100f).coerceIn(0f, 1f) },
@@ -264,7 +263,7 @@ fun AchievementsScreen(state: AppUiState, onBack: () -> Unit) {
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text("${a.progress}%", fontSize = 12.sp, color = EdgeTextMuted)
+                        Text("${a.progress}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

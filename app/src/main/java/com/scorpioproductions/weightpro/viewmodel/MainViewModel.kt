@@ -45,13 +45,16 @@ import com.scorpioproductions.weightpro.domain.AuthCrypto
 import com.scorpioproductions.weightpro.domain.DateUtils
 import com.scorpioproductions.weightpro.domain.FoodPortions
 import com.scorpioproductions.weightpro.domain.HealthCalculations
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import java.util.UUID
 import kotlin.math.ceil
@@ -88,7 +91,7 @@ data class AppUiState(
 ) {
     val isAuthenticated: Boolean get() = data.user != null
     val onboardingComplete: Boolean get() = data.onboardingComplete
-    val isDarkTheme: Boolean get() = data.theme != "light"
+    val isDarkTheme: Boolean get() = data.theme == "dark"
     val bodyWeightKg: Double get() = data.bodyStats?.currentWeight?.takeIf { it > 0 } ?: 70.0
     val hcConnected: Boolean get() = hcGrantedPermissions.isNotEmpty()
 }
@@ -101,17 +104,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            val foods = repo.loadFoodDatabase()
-            val snapshot = repo.loadSnapshot()
-            val gym = repo.loadGymData()
-            val keys = repo.loadApiKeys()
-            val restEnd = repo.getRestEndEpochMs()
+            // Fast critical path: load only lightweight user snapshot, keys & timer first so the UI paints immediately.
+            val snapshotDeferred = async(Dispatchers.IO) { repo.loadSnapshot() }
+            val keysDeferred = async(Dispatchers.IO) { repo.loadApiKeys() }
+            val restEndDeferred = async(Dispatchers.IO) { repo.getRestEndEpochMs() }
+            val foodsDeferred = async(Dispatchers.IO) { repo.loadFoodDatabase() }
+            val gymDeferred = async(Dispatchers.IO) { repo.loadGymData() }
+
+            val snapshot = snapshotDeferred.await()
+            val keys = keysDeferred.await()
+            val restEnd = restEndDeferred.await()
             _state.update {
                 it.copy(
                     initialized = true,
+                    splashDone = true,
                     data = snapshot,
-                    gym = gym,
-                    foodDatabase = foods,
                     apiKeys = keys,
                     restEndEpochMs = if (restEnd > System.currentTimeMillis()) restEnd else 0L
                 )
@@ -119,11 +126,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (restEnd > System.currentTimeMillis()) {
                 startTimerTickLoop()
             }
-            refreshHealthConnectStatus()
-        }
-        viewModelScope.launch {
-            delay(1400)
-            _state.update { it.copy(splashDone = true) }
+
+            // Populate food database and gym logs asynchronously without blocking startup frame 0.
+            launch {
+                val gym = gymDeferred.await()
+                _state.update { it.copy(gym = gym) }
+            }
+            launch {
+                val foods = foodsDeferred.await()
+                _state.update { it.copy(foodDatabase = foods) }
+            }
+            // Defer Health Connect binder IPC until after initial screen draws smoothly.
+            launch {
+                delay(350)
+                refreshHealthConnectStatus()
+            }
         }
     }
 
@@ -851,10 +868,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshHealthConnectStatus() {
         val ctx = getApplication<Application>().applicationContext
-        val avail = HealthConnectManager.getAvailability(ctx)
-        _state.update { it.copy(hcAvailability = avail) }
-        if (avail == HealthConnectManager.Availability.AVAILABLE) {
-            viewModelScope.launch {
+        viewModelScope.launch {
+            val avail = withContext(Dispatchers.IO) { HealthConnectManager.getAvailability(ctx) }
+            _state.update { it.copy(hcAvailability = avail) }
+            if (avail == HealthConnectManager.Availability.AVAILABLE) {
                 val granted = HealthConnectManager.getGrantedPermissions(ctx)
                 _state.update { it.copy(hcGrantedPermissions = granted) }
                 if (granted.isNotEmpty() && !_state.value.data.healthConnectStatus.connected) {

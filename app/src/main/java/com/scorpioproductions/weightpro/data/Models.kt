@@ -333,7 +333,7 @@ data class GymStoreData(
 
 @Serializable
 data class AppDataSnapshot(
-    val version: String = "1.6.1",
+    val version: String = "1.6.2",
     val exportedAt: String = "",
     val user: User? = null,
     val account: User? = null,
@@ -358,7 +358,7 @@ data class AppDataSnapshot(
     val streaks: StreakData = StreakData(),
     val healthConnectStatus: HealthConnectStatus = HealthConnectStatus(),
     val todaySteps: Int = 0,
-    val theme: String = "dark", // "dark" | "light" | "system"
+    val theme: String = "light", // "light" | "dark"
     val gym: GymStoreData? = null
 )
 

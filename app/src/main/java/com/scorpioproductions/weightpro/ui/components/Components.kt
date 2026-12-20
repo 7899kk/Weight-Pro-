@@ -1,10 +1,8 @@
 package com.scorpioproductions.weightpro.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -99,7 +97,7 @@ fun EdgeCard(
             .then(if (onClick != null) Modifier.clip(shape).clickable(onClick = onClick) else Modifier),
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(padding), content = content)
@@ -120,7 +118,7 @@ fun AuroraRing(
     val target = if (max > 0f && value.isFinite()) (value / max).coerceIn(0f, 1f) else 0f
     val progress by animateFloatAsState(
         targetValue = target,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow),
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
         label = "ring"
     )
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
@@ -455,7 +453,6 @@ fun FloatingBottomNav(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val navBg = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -463,67 +460,68 @@ fun FloatingBottomNav(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 560.dp)
-                .shadow(elevation = 10.dp, shape = RoundedCornerShape(26.dp), ambientColor = AuroraPrimary.copy(alpha = 0.25f))
-                .clip(RoundedCornerShape(26.dp))
-                .background(navBg)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(26.dp))
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+                .widthIn(max = 560.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = 4.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
-            WEIGHT_PRO_TABS.forEach { tab ->
-                val active = currentRoute == tab.route
-                val tint by animateColorAsState(
-                    targetValue = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = tween(200),
-                    label = "navTint"
-                )
-                val pillWidth by animateDpAsState(
-                    targetValue = if (active) 18.dp else 0.dp,
-                    animationSpec = spring(dampingRatio = 0.7f),
-                    label = "navPill"
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            else Color.Transparent
-                        )
-                        .clickable { onNavigate(tab.route) }
-                        .testTag("nav_${tab.route}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = if (active) tab.selectedIcon else tab.unselectedIcon,
-                        contentDescription = tab.label,
-                        tint = tint,
-                        modifier = Modifier.size(21.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                WEIGHT_PRO_TABS.forEach { tab ->
+                    val active = currentRoute == tab.route
+                    val tint by animateColorAsState(
+                        targetValue = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = tween(140),
+                        label = "navTint"
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = tab.label,
-                        fontSize = 10.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        color = tint,
-                        maxLines = 1
-                    )
-                    if (active) {
-                        Spacer(Modifier.height(1.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(pillWidth)
-                                .height(2.5.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(tint)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                else Color.Transparent
+                            )
+                            .clickable { onNavigate(tab.route) }
+                            .testTag("nav_${tab.route}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = if (active) tab.selectedIcon else tab.unselectedIcon,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(21.dp)
                         )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = tab.label,
+                            fontSize = 10.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            color = tint,
+                            maxLines = 1
+                        )
+                        if (active) {
+                            Spacer(Modifier.height(1.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(18.dp)
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(tint)
+                            )
+                        }
                     }
                 }
             }
@@ -536,17 +534,23 @@ fun AIChatFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .size(56.dp)
-            .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = AuroraPrimary.copy(alpha = 0.4f))
-            .clip(RoundedCornerShape(20.dp))
-            .background(AuroraGradientBrush)
-            .clickable(onClick = onClick)
-            .testTag("ai_chat_fab"),
-        contentAlignment = Alignment.Center
+    Surface(
+        modifier = modifier.size(56.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
+        shadowElevation = 4.dp
     ) {
-        Icon(Icons.Filled.AutoAwesome, contentDescription = "AI Coach", tint = Color.White, modifier = Modifier.size(24.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(20.dp))
+                .background(AuroraGradientBrush)
+                .clickable(onClick = onClick)
+                .testTag("ai_chat_fab"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = "AI Coach", tint = Color.White, modifier = Modifier.size(24.dp))
+        }
     }
 }
 

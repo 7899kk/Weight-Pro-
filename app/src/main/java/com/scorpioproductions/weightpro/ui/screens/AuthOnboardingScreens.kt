@@ -58,17 +58,19 @@ import com.scorpioproductions.weightpro.ui.components.EdgeCard
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
 import com.scorpioproductions.weightpro.ui.theme.EdgeBg
-import com.scorpioproductions.weightpro.ui.theme.EdgeTextMuted
 import com.scorpioproductions.weightpro.ui.theme.StatusError
 
 @Composable
-fun SplashScreen() {
+fun SplashScreen(darkTheme: Boolean = false) {
+    val bgColors = if (darkTheme) {
+        listOf(EdgeBg, Color(0xFF13152A), EdgeBg)
+    } else {
+        listOf(MaterialTheme.colorScheme.background, Color(0xFFEEF2FF), MaterialTheme.colorScheme.background)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(EdgeBg, Color(0xFF13152A), EdgeBg))
-            ),
+            .background(Brush.verticalGradient(bgColors)),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -76,20 +78,20 @@ fun SplashScreen() {
                 painter = painterResource(R.drawable.ic_launcher_fg_img),
                 contentDescription = "Weight Pro Logo",
                 modifier = Modifier
-                    .size(110.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(24.dp))
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = "WEIGHT PRO",
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = 30.sp, letterSpacing = 1.5.sp),
-                color = Color.White
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, letterSpacing = 1.5.sp),
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Smart Calorie, Gym & Health Tracker",
                 style = MaterialTheme.typography.bodyMedium,
-                color = AuroraSoftViolet
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -133,7 +135,7 @@ fun AuthScreen(
         Text(
             text = "All data stays private on your phone. Salted SHA-256 protected.",
             style = MaterialTheme.typography.bodyMedium,
-            color = EdgeTextMuted
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(24.dp))
 
@@ -194,7 +196,7 @@ fun AuthScreen(
         Text(
             text = "Made by Karthik · Scorpio Productions",
             style = MaterialTheme.typography.labelMedium,
-            color = EdgeTextMuted
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -288,7 +290,7 @@ fun OnboardingScreen(
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Gender", style = MaterialTheme.typography.labelMedium, color = EdgeTextMuted)
+                Text("Gender", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Male", "Female", "Other").forEach { g ->
@@ -333,7 +335,7 @@ fun OnboardingScreen(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         "BMI: $bmi (${HealthCalculations.getBMICategory(bmi)})",
-                        color = AuroraSoftViolet,
+                        color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -342,7 +344,7 @@ fun OnboardingScreen(
             2 -> EdgeCard {
                 Text("Goal & lifestyle", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))
-                Text("Primary goal", style = MaterialTheme.typography.labelMedium, color = EdgeTextMuted)
+                Text("Primary goal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Lose Weight", "Maintain", "Gain Muscle", "Improve Fitness", "Manage Health").forEach { g ->
@@ -350,7 +352,7 @@ fun OnboardingScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Activity level", style = MaterialTheme.typography.labelMedium, color = EdgeTextMuted)
+                Text("Activity level", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Sedentary", "Lightly Active", "Moderate", "Very Active", "Athlete").forEach { a ->
@@ -358,7 +360,7 @@ fun OnboardingScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Diet preference", style = MaterialTheme.typography.labelMedium, color = EdgeTextMuted)
+                Text("Diet preference", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Vegetarian", "Vegan", "Non-Veg", "Eggetarian", "Keto", "Diabetic-friendly", "Low Sodium").forEach { d ->
@@ -370,7 +372,7 @@ fun OnboardingScreen(
             3 -> EdgeCard {
                 Text("Health conditions (optional)", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
-                Text("Helps personalize food warnings and AI tips.", style = MaterialTheme.typography.bodyMedium, color = EdgeTextMuted)
+                Text("Helps personalize food warnings and AI tips.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
@@ -415,7 +417,7 @@ fun OnboardingScreen(
                         .background(AuroraPrimary.copy(alpha = 0.14f)).padding(14.dp)
                 ) {
                     Column {
-                        Text("Your calculated daily targets", style = MaterialTheme.typography.titleSmall, color = AuroraSoftViolet)
+                        Text("Your calculated daily targets", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(4.dp))
                         Text("Calories: $estCalories kcal · BMR: $bmr · TDEE: $tdee", style = MaterialTheme.typography.bodyMedium)
                         Text("Water: ${(estWater / 1000.0).let { "%.1f".format(it) }} L · Sleep: 8 h · Steps: 8,000", style = MaterialTheme.typography.bodyMedium)

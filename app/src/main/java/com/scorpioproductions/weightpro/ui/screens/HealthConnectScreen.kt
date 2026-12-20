@@ -50,7 +50,6 @@ import com.scorpioproductions.weightpro.ui.components.EdgeCard
 import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
-import com.scorpioproductions.weightpro.ui.theme.EdgeTextMuted
 import com.scorpioproductions.weightpro.ui.theme.RingSleep
 import com.scorpioproductions.weightpro.ui.theme.StatusSuccess
 import com.scorpioproductions.weightpro.ui.theme.StatusWarning
@@ -220,7 +219,7 @@ fun HealthConnectScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = AuroraPrimary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Syncing steps, workouts, sleep & vitals...", fontSize = 12.sp, color = EdgeTextMuted)
+                        Text("Syncing steps, workouts, sleep & vitals...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
@@ -244,7 +243,7 @@ fun HealthConnectScreen(
                                 }
                             }
                             lastAt?.let {
-                                Text("Last sync: ${it.take(16).replace('T', ' ')}", fontSize = 11.sp, color = EdgeTextMuted)
+                                Text("Last sync: ${it.take(16).replace('T', ' ')}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

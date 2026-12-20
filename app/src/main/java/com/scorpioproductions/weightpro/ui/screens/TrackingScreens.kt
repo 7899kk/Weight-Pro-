@@ -71,7 +71,6 @@ import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
 import com.scorpioproductions.weightpro.ui.components.SimpleLineChart
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
-import com.scorpioproductions.weightpro.ui.theme.EdgeTextMuted
 import com.scorpioproductions.weightpro.ui.theme.RingSleep
 import com.scorpioproductions.weightpro.ui.theme.RingWater
 import com.scorpioproductions.weightpro.ui.theme.RingWeight
@@ -152,7 +151,7 @@ fun WeightTrackerScreen(
                 Text("Weight trend", style = MaterialTheme.typography.titleSmall)
                 SimpleLineChart(values = sorted.takeLast(14).map { it.weight }, lineColor = RingWeight)
                 val target = state.data.bodyStats?.targetWeight ?: 0.0
-                if (target > 0) Text("Target: ${"%.1f".format(target)} kg", fontSize = 12.sp, color = EdgeTextMuted)
+                if (target > 0) Text("Target: ${"%.1f".format(target)} kg", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             // US Navy Body Fat Estimator
@@ -173,7 +172,7 @@ fun WeightTrackerScreen(
                 else HealthCalculations.calculateBodyFatMale(waist, neck, heightCm)
                 if (bf > 0) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Estimated Body Fat (US Navy): $bf%", color = AuroraSoftViolet, fontWeight = FontWeight.SemiBold)
+                    Text("Estimated Body Fat (US Navy): $bf%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = {
@@ -250,7 +249,7 @@ fun WeightTrackerScreen(
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("${"%.1f".format(w.weight)} kg", fontWeight = FontWeight.SemiBold)
-                                Text(listOfNotNull(w.date, w.bodyFat?.let { "BF $it%" }, w.notes).joinToString(" · "), fontSize = 11.sp, color = EdgeTextMuted)
+                                Text(listOfNotNull(w.date, w.bodyFat?.let { "BF $it%" }, w.notes).joinToString(" · "), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { vm.removeWeightLog(w.id) }) {
                                 Icon(Icons.Filled.Delete, contentDescription = "Delete weight log", tint = StatusError, modifier = Modifier.size(18.dp))
@@ -286,7 +285,7 @@ fun HydrationScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.WaterDrop, contentDescription = null, tint = RingWater, modifier = Modifier.size(28.dp))
                             Text("${"%.2f".format(total / 1000.0)} L", style = MaterialTheme.typography.headlineMedium)
-                            Text("of ${"%.1f".format(goal / 1000.0)} L", fontSize = 12.sp, color = EdgeTextMuted)
+                            Text("of ${"%.1f".format(goal / 1000.0)} L", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -340,12 +339,12 @@ fun HydrationScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
             EdgeCard {
                 Text("Today's drinks (${logs.size})", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
-                if (logs.isEmpty()) Text("No water logged yet today.", color = EdgeTextMuted, fontSize = 13.sp)
+                if (logs.isEmpty()) Text("No water logged yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 logs.reversed().forEachIndexed { idx, log ->
                     if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${log.amountMl} ml", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(log.timestamp, fontSize = 12.sp, color = EdgeTextMuted)
+                        Text(log.timestamp, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         IconButton(onClick = { vm.removeWater(log.id) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = StatusError, modifier = Modifier.size(18.dp))
                         }
@@ -420,13 +419,13 @@ fun SleepScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
             EdgeCard {
                 Text("Recent Sleep Logs", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
-                if (state.data.sleepLogs.isEmpty()) Text("No sleep logs yet.", color = EdgeTextMuted, fontSize = 13.sp)
+                if (state.data.sleepLogs.isEmpty()) Text("No sleep logs yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 state.data.sleepLogs.reversed().take(14).forEachIndexed { idx, s ->
                     if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${"%.1f".format(s.totalHours)} hrs · Score ${s.quality}/100", fontWeight = FontWeight.SemiBold, color = RingSleep)
-                            Text("${s.date} · Deep ${s.deepHours}h · REM ${s.remHours}h (${s.bedtime}–${s.wakeTime})", fontSize = 11.sp, color = EdgeTextMuted)
+                            Text("${s.date} · Deep ${s.deepHours}h · REM ${s.remHours}h (${s.bedtime}–${s.wakeTime})", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { vm.removeSleepLog(s.id) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = StatusError, modifier = Modifier.size(18.dp))
@@ -523,14 +522,14 @@ fun VitalsScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
                         vm.showMessage("Enter at least one vital reading.")
                     }
                 })
-                Text("Estimates are for general information only, not medical diagnoses.", fontSize = 11.sp, color = EdgeTextMuted, modifier = Modifier.padding(top = 6.dp))
+                Text("Estimates are for general information only, not medical diagnoses.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
 
             state.data.vitalsLogs.reversed().take(15).forEach { v ->
                 EdgeCard(padding = 12.dp) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(v.date, fontSize = 11.sp, color = EdgeTextMuted)
+                            Text(v.date, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             v.heartRateResting?.let { Text("HR: $it bpm (${HealthCalculations.getHeartRateZone(it, maxHr)})") }
                             if (v.bpSystolic != null && v.bpDiastolic != null) {
                                 val cat = HealthCalculations.getBPCategory(v.bpSystolic, v.bpDiastolic)
@@ -592,21 +591,21 @@ fun ActivityScreen(
         ) {
             // Unified Active Energy Summary Card
             EdgeCard(padding = 16.dp) {
-                Text("TOTAL ACTIVE ENERGY TODAY", style = MaterialTheme.typography.labelSmall, color = EdgeTextMuted)
+                Text("TOTAL ACTIVE ENERGY TODAY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 Text("%,d kcal burned".format(totalActiveBurn), style = MaterialTheme.typography.headlineMedium, color = Color(0xFFFF8A4C))
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text("Gym", fontSize = 11.sp, color = EdgeTextMuted)
-                        Text("$gymBurnToday kcal", fontWeight = FontWeight.SemiBold, color = AuroraSoftViolet)
+                        Text("Gym", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$gymBurnToday kcal", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Cardio", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("Cardio", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("$cardioBurnToday kcal", fontWeight = FontWeight.SemiBold, color = RingSleep)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Steps", fontSize = 11.sp, color = EdgeTextMuted)
+                        Text("Steps", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("$stepCalories kcal", fontWeight = FontWeight.SemiBold, color = RingWeight)
                     }
                 }
@@ -624,9 +623,9 @@ fun ActivityScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Open Gym Tracker", style = MaterialTheme.typography.titleSmall)
-                        Text("Sets auto-calculate calories & sync right here", fontSize = 12.sp, color = EdgeTextMuted)
+                        Text("Sets auto-calculate calories & sync right here", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("Open →", color = AuroraSoftViolet, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("Open →", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
 
@@ -672,7 +671,7 @@ fun ActivityScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                Text("Estimated burn: $estBurn kcal ($selectedMet MET × ${state.bodyWeightKg.roundToInt()} kg × $mins min)", color = AuroraSoftViolet, fontSize = 12.sp)
+                Text("Estimated burn: $estBurn kcal ($selectedMet MET × ${state.bodyWeightKg.roundToInt()} kg × $mins min)", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 Spacer(Modifier.height(10.dp))
                 AuroraPrimaryButton("Log Workout", onClick = {
                     if (mins > 0) { vm.addWorkoutLog(selectedType, mins, selectedMet, notes); notes = "" }
@@ -682,13 +681,13 @@ fun ActivityScreen(
             EdgeCard {
                 Text("Today's Workouts (${todaysWorkouts.size})", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
-                if (todaysWorkouts.isEmpty()) Text("No workouts logged yet today.", color = EdgeTextMuted, fontSize = 13.sp)
+                if (todaysWorkouts.isEmpty()) Text("No workouts logged yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 todaysWorkouts.forEachIndexed { idx, w ->
                     if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${w.type} · ${w.durationMinutes} min", fontWeight = FontWeight.SemiBold)
-                            Text("${w.caloriesBurned} kcal est.${w.notes?.let { " · $it" } ?: ""}", fontSize = 11.sp, color = EdgeTextMuted)
+                            Text("${w.caloriesBurned} kcal est.${w.notes?.let { " · $it" } ?: ""}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { vm.removeWorkoutLog(w.id) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = StatusError, modifier = Modifier.size(18.dp))
