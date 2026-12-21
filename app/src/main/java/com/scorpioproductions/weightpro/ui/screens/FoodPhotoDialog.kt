@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scorpioproductions.weightpro.data.FoodLogEntry
+import com.scorpioproductions.weightpro.data.NetworkServices
 import com.scorpioproductions.weightpro.domain.DateUtils
 import com.scorpioproductions.weightpro.ui.components.AuroraPrimaryButton
 import com.scorpioproductions.weightpro.ui.components.MacroDistributionBar
@@ -96,7 +97,8 @@ fun FoodPhotoDialog(
     meal: String,
     onDismiss: () -> Unit,
     onReanalyze: (hint: String) -> Unit,
-    onLogEntries: (List<FoodLogEntry>) -> Unit
+    onLogEntries: (List<FoodLogEntry>) -> Unit,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val est = state.photoResult
     var hintText by remember(state.photoPreviewUri) { mutableStateOf(state.photoUserHint) }
@@ -148,6 +150,123 @@ fun FoodPhotoDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                // Free 6-member group credit plan strip (6 photo scans/day per member, Chat & Gym unlimited)
+                val quota = remember(state.apiKeys, state.imageScansTodayByProvider, state.providerRemainingToday) {
+                    NetworkServices.estimateImageQuota(
+                        state.apiKeys,
+                        state.imageScansTodayByProvider,
+                        state.providerRemainingToday
+                    )
+                }
+                val creditFraction = (quota.memberRemainingToday.toFloat() / quota.memberDailyLimit.coerceAtLeast(1)).coerceIn(0f, 1f)
+                val creditColor = when {
+                    quota.memberRemainingToday <= 0 -> StatusError
+                    quota.memberRemainingToday <= 1 -> StatusWarning
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(creditColor.copy(alpha = 0.09f))
+                        .border(1.dp, creditColor.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .testTag("photo_quota_banner")
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Photo Credits (Free Group Plan)",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                "${quota.memberRemainingToday}/${quota.memberDailyLimit} left today",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = creditColor
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(creditFraction)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(creditColor)
+                            )
+                        }
+                        Text(
+                            "Resets at midnight · ${quota.groupMemberCount} friends (${quota.groupDailyBudget}/day group) · AI Coach & Gym: Unlimited",
+                            fontSize = 9.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (quota.providers.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                quota.providers.forEach { pq ->
+                                    val prefix = if (pq.serverRemaining != null) "" else "~"
+                                    val liveTag = if (pq.serverRemaining != null) " (live)" else ""
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(MaterialTheme.colorScheme.surface)
+                                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            "${pq.label}: $prefix${pq.remainingToday} left$liveTag",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (pq.remainingToday > 0) MaterialTheme.colorScheme.onSurface else StatusError
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (quota.providers.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(StatusWarning.copy(alpha = 0.14f))
+                            .padding(10.dp)
+                            .testTag("photo_no_key_banner")
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "No vision API key configured. Add Gemini, Groq, GLM, or OpenRouter in Settings → AI Keys.",
+                                    fontSize = 11.sp,
+                                    color = StatusWarning
+                                )
+                            }
+                            if (onOpenSettings != null) {
+                                OutlinedButton(
+                                    onClick = onOpenSettings,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("photo_open_settings_button")
+                                ) {
+                                    Text("Open AI Keys", fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Live EXIF-corrected preview thumbnail
                 state.photoPreviewBitmap?.let { bmp ->
                     Image(
@@ -226,13 +345,22 @@ fun FoodPhotoDialog(
                         modifier = Modifier.fillMaxWidth().testTag("photo_hint_input")
                     )
                     if (state.photoPreviewUri != null) {
+                        val hasCredits = quota.memberRemainingToday > 0
                         OutlinedButton(
                             onClick = { onReanalyze(hintText) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            enabled = hasCredits,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("photo_reanalyze_button")
                         ) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (est == null) "Retry Analysis" else "Re-analyze With Hint", fontSize = 13.sp)
+                            Text(
+                                when {
+                                    !hasCredits -> "Daily 6/6 Limit Reached (Resets Midnight)"
+                                    est == null -> "Retry Analysis"
+                                    else -> "Re-analyze With Hint"
+                                },
+                                fontSize = 13.sp
+                            )
                         }
                     }
                 }

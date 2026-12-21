@@ -441,6 +441,29 @@ object HealthCalculations {
         return ReadinessScore(finalScore, label, reason)
     }
 
+    data class WeeklyBurnFrequencyPoint(
+        val date: String,
+        val label: String,
+        val caloriesBurned: Int,
+        val workoutCount: Int,
+        val isToday: Boolean = false
+    )
+
+    fun calculateWeeklyBurnFrequency(
+        dates: List<String>,
+        workoutCaloriesByDate: Map<String, Int>,
+        workoutCountByDate: Map<String, Int>,
+        today: String = DateUtils.todayStr()
+    ): List<WeeklyBurnFrequencyPoint> = dates.map { date ->
+        WeeklyBurnFrequencyPoint(
+            date = date,
+            label = DateUtils.shortWeekday(date),
+            caloriesBurned = (workoutCaloriesByDate[date] ?: 0).coerceAtLeast(0),
+            workoutCount = (workoutCountByDate[date] ?: 0).coerceAtLeast(0),
+            isToday = date == today
+        )
+    }
+
     fun kgToLbs(kg: Double): Double = round1(kg * 2.20462)
     fun lbsToKg(lbs: Double): Double = round1(lbs / 2.20462)
 }

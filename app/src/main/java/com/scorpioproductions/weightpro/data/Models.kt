@@ -15,6 +15,7 @@ data class User(
     val profilePhoto: String? = null,
     val securityQuestion: String? = null,
     val securityAnswer: String? = null,
+    val securityAnswerSalt: String? = null,
     val createdAt: String,
     val updatedAt: String? = null,
     val isOnboarded: Boolean = false
@@ -82,7 +83,7 @@ data class Preferences(
     val wakeUpTime: String = "06:30",
     val sleepTime: String = "22:30",
     val notifications: Boolean = true,
-    val theme: String = "Dark", // Light | Dark | Auto
+    val theme: String = "Light", // Light | Dark | Auto
     val language: String = "English", // English | Hindi
     val dailyWeightPrompt: Boolean = true,
     val weightReminderTime: String = "07:00"
@@ -249,7 +250,8 @@ data class ChatMessage(
     val id: String,
     val role: String, // "user" | "assistant"
     val content: String,
-    val timestamp: String
+    val timestamp: String,
+    val isError: Boolean = false
 )
 
 @Serializable
@@ -278,8 +280,10 @@ data class ApiKeys(
     val openRouterApiKey: String = ""
 ) {
     fun hasAnyKey(): Boolean =
-        geminiApiKey.isNotBlank() || groqApiKey.isNotBlank() ||
-            glmApiKey.isNotBlank() || openRouterApiKey.isNotBlank()
+        NetworkServices.sanitizeApiKey(geminiApiKey).isNotEmpty() ||
+            NetworkServices.sanitizeApiKey(groqApiKey).isNotEmpty() ||
+            NetworkServices.sanitizeApiKey(glmApiKey).isNotEmpty() ||
+            NetworkServices.sanitizeApiKey(openRouterApiKey).isNotEmpty()
 }
 
 // ---- Gym models ----
@@ -333,7 +337,7 @@ data class GymStoreData(
 
 @Serializable
 data class AppDataSnapshot(
-    val version: String = "1.6.2",
+    val version: String = "1.6.3",
     val exportedAt: String = "",
     val user: User? = null,
     val account: User? = null,
@@ -359,6 +363,7 @@ data class AppDataSnapshot(
     val healthConnectStatus: HealthConnectStatus = HealthConnectStatus(),
     val todaySteps: Int = 0,
     val theme: String = "light", // "light" | "dark"
+    val hasSeenIntro: Boolean = false,
     val gym: GymStoreData? = null
 )
 

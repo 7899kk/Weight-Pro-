@@ -131,4 +131,39 @@ class BackupAndPlayComplianceTest {
         assertTrue(items.any { it.label.contains("Sleep") })
         assertTrue(items.any { it.label.contains("Water") })
     }
+
+    @Test
+    fun `release update checker compares versions, ignores drafts, and restricts URLs`() {
+        val ns = com.scorpioproductions.weightpro.data.NetworkServices
+        assertTrue(ns.isNewerRelease("v1.6.4", "1.6.3", 0))
+        assertTrue(ns.isNewerRelease("v1.6.3-build.15", "1.6.3", 14))
+        assertFalse(ns.isNewerRelease("v1.6.3-build.14", "1.6.3", 14))
+        assertFalse("Play/local build (0) must not prompt on same-version CI tag", ns.isNewerRelease("v1.6.3-build.15", "1.6.3", 0))
+
+        assertEquals(
+            ns.GITHUB_RELEASES_URL,
+            ns.sanitizeGitHubReleaseUrl("https://evil.example.com/fake.apk")
+        )
+        val validUrl = "https://github.com/7899kk/Weight-Pro-/releases/tag/v1.6.4"
+        assertEquals(validUrl, ns.sanitizeGitHubReleaseUrl(validUrl))
+
+        val draftJson = """{"tag_name":"v2.0.0","draft":true,"html_url":"$validUrl"}"""
+        assertNull(ns.parseLatestReleaseJson(draftJson, "1.6.3", 10))
+
+        val okJson = """
+            {
+              "tag_name": "v1.6.3-build.20",
+              "draft": false,
+              "prerelease": false,
+              "html_url": "https://github.com/7899kk/Weight-Pro-/releases/tag/v1.6.3-build.20",
+              "body": "Bug fixes and improvements",
+              "assets": [
+                {"name": "WeightPro-v1.6.3-release.apk", "browser_download_url": "https://github.com/7899kk/Weight-Pro-/releases/download/v1.6.3-build.20/WeightPro-v1.6.3-release.apk"}
+              ]
+            }
+        """.trimIndent()
+        val parsed = ns.parseLatestReleaseJson(okJson, "1.6.3", 19)
+        assertTrue(parsed != null && parsed.versionLabel == "1.6.3-build.20")
+        assertTrue(parsed!!.apkAssetUrl?.startsWith("https://github.com/7899kk/Weight-Pro-/releases/download/") == true)
+    }
 }

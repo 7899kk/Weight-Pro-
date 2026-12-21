@@ -1,5 +1,6 @@
 package com.scorpioproductions.weightpro.data
 
+import com.scorpioproductions.weightpro.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -27,6 +28,7 @@ import kotlin.math.roundToInt
  *  - generativelanguage.googleapis.com
  *  - openrouter.ai
  *  - open.bigmodel.cn / api.z.ai (Zhipu GLM)
+ *  - api.github.com (read-only check for latest 7899kk/Weight-Pro- release tag; sends no user or health data)
  *
  * No API keys are hardcoded or shipped in the APK.
  */
@@ -35,6 +37,38 @@ object NetworkServices {
     private val glmHosts = listOf(
         "https://open.bigmodel.cn/api/paas/v4",
         "https://api.z.ai/api/paas/v4"
+    )
+    private val geminiChatModels = listOf(
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+        "gemini-1.5-flash"
+    )
+    private val groqChatModels = listOf(
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant"
+    )
+    private val groqVisionModels = listOf(
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "meta-llama/llama-4-maverick-17b-128e-instruct"
+    )
+    private val openRouterChatModels = listOf(
+        "openrouter/free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free",
+        "deepseek/deepseek-r1-0528:free"
+    )
+    private val openRouterVisionModels = listOf(
+        "openrouter/free",
+        "google/gemma-3-27b-it:free"
+    )
+    private val glmChatModels = listOf(
+        "glm-4-flash",
+        "glm-4.5-flash"
+    )
+    private val glmVisionModels = listOf(
+        "glm-4v-flash",
+        "glm-4v-plus"
     )
 
     private const val SYSTEM_PROMPT =
@@ -68,17 +102,132 @@ object NetworkServices {
 
     private fun r1(v: Double): Double = (v * 10.0).roundToInt() / 10.0
 
-    private fun httpRequest(
+    /** Strips accidental whitespace, newlines, zero-width chars, quotes, or case-insensitive "Bearer " prefix. */
+    internal fun sanitizeApiKey(raw: String): String = raw
+        .replace(Regex("[\\u200B-\\u200D\\uFEFF\\r\\n\\t]"), "")
+        .trim()
+        .trim('"', '\'')
+        .trim()
+        .replace(Regex("^(?i)bearer(\\s+|$)"), "")
+        .trim()
+        .trim('"', '\'')
+        .trim()
+
+    internal fun extractDataUrlMimeAndBase64(dataUrl: String): Pair<String, String> {
+        val clean = dataUrl.trim()
+        val mime = if (clean.startsWith("data:") && clean.contains(";base64,")) {
+            clean.substringAfter("data:").substringBefore(";base64,").trim().ifBlank { "image/jpeg" }
+        } else {
+            "image/jpeg"
+        }
+        val base64 = clean.substringAfter("base64,", clean)
+        return mime to base64
+    }
+
+    internal fun formatNetworkError(err: Throwable?): String {
+        val msg = err?.message.orEmpty()
+        return when {
+            err is java.net.SocketTimeoutException -> "Request timed out. Check your internet speed and try again."
+            err is java.net.UnknownHostException -> "No internet connection or DNS error."
+            msg.isNotBlank() -> msg
+            else -> "Network request failed."
+        }
+    }
+
+    data class HttpResponse(
+        val code: Int,
+        val body: String,
+        val rateLimitRemaining: Int? = null,
+        val rateLimitLimit: Int? = null
+    )
+
+    data class ProviderImageQuota(
+        val provider: String,
+        val label: String,
+        val estimatedDailyLimit: Int,
+        val usedToday: Int,
+        val serverRemaining: Int? = null
+    ) {
+        val remainingToday: Int
+            get() = serverRemaining ?: (estimatedDailyLimit - usedToday).coerceAtLeast(0)
+    }
+
+    /**
+     * Free group credit plan for 6 friends (no paid tiers or billing):
+     * - 6 image-to-calorie scans per member per day (36 scans/day across the group)
+     * - Auto-resets at local midnight
+     * - AI Coach chat, API key checks, and all Gym features are unlimited
+     */
+    const val GROUP_MEMBER_COUNT = 6
+    const val DAILY_IMAGE_CREDITS_PER_MEMBER = 6
+    const val DAILY_GROUP_IMAGE_BUDGET = GROUP_MEMBER_COUNT * DAILY_IMAGE_CREDITS_PER_MEMBER
+
+    data class ImageQuotaSummary(
+        val totalUsedToday: Int,
+        val totalEstimatedLimit: Int,
+        val totalRemainingToday: Int,
+        val providers: List<ProviderImageQuota>,
+        val hasServerExactCount: Boolean,
+        val memberDailyLimit: Int = DAILY_IMAGE_CREDITS_PER_MEMBER,
+        val memberUsedToday: Int = 0,
+        val memberRemainingToday: Int = DAILY_IMAGE_CREDITS_PER_MEMBER,
+        val groupMemberCount: Int = GROUP_MEMBER_COUNT,
+        val groupDailyBudget: Int = DAILY_GROUP_IMAGE_BUDGET
+    )
+
+    /**
+     * Conservative free-tier daily image scan estimates per vision-capable provider,
+     * paired with the app's free 6-member group cap (6 image scans/day per member).
+     */
+    fun estimateImageQuota(
+        keys: ApiKeys,
+        usedByProvider: Map<String, Int>,
+        serverRemaining: Map<String, Int> = emptyMap()
+    ): ImageQuotaSummary {
+        val list = mutableListOf<ProviderImageQuota>()
+        if (sanitizeApiKey(keys.geminiApiKey).isNotEmpty()) {
+            list += ProviderImageQuota("gemini", "Gemini", 20, usedByProvider["gemini"] ?: 0, serverRemaining["gemini"])
+        }
+        if (sanitizeApiKey(keys.groqApiKey).isNotEmpty()) {
+            list += ProviderImageQuota("groq", "Groq", 1000, usedByProvider["groq"] ?: 0, serverRemaining["groq"])
+        }
+        if (sanitizeApiKey(keys.glmApiKey).isNotEmpty()) {
+            list += ProviderImageQuota("glm", "GLM", 100, usedByProvider["glm"] ?: 0, serverRemaining["glm"])
+        }
+        if (sanitizeApiKey(keys.openRouterApiKey).isNotEmpty()) {
+            list += ProviderImageQuota("openrouter", "OpenRouter", 50, usedByProvider["openrouter"] ?: 0, serverRemaining["openrouter"])
+        }
+        val used = usedByProvider.values.sum()
+        val limit = list.sumOf { it.estimatedDailyLimit }
+        val remaining = list.sumOf { it.remainingToday }
+        val memberUsed = used.coerceAtLeast(0)
+        val memberRemaining = (DAILY_IMAGE_CREDITS_PER_MEMBER - memberUsed).coerceAtLeast(0)
+        return ImageQuotaSummary(
+            totalUsedToday = used,
+            totalEstimatedLimit = limit,
+            totalRemainingToday = remaining,
+            providers = list,
+            hasServerExactCount = list.any { it.serverRemaining != null },
+            memberDailyLimit = DAILY_IMAGE_CREDITS_PER_MEMBER,
+            memberUsedToday = memberUsed,
+            memberRemainingToday = memberRemaining,
+            groupMemberCount = GROUP_MEMBER_COUNT,
+            groupDailyBudget = DAILY_GROUP_IMAGE_BUDGET
+        )
+    }
+
+    private fun httpRequestWithHeaders(
         urlStr: String,
         method: String = "GET",
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
         timeoutMs: Int = 25_000
-    ): Pair<Int, String> {
+    ): HttpResponse {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
+            instanceFollowRedirects = true
             useCaches = false
             headers.forEach { (k, v) -> setRequestProperty(k, v) }
             if (body != null) {
@@ -93,21 +242,66 @@ object NetworkServices {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-            code to text
+            val rem = conn.getHeaderField("x-ratelimit-remaining-requests")
+                ?.toIntOrNull()
+                ?: conn.getHeaderField("X-RateLimit-Remaining-Requests")?.toIntOrNull()
+            val lim = conn.getHeaderField("x-ratelimit-limit-requests")
+                ?.toIntOrNull()
+                ?: conn.getHeaderField("X-RateLimit-Limit-Requests")?.toIntOrNull()
+            HttpResponse(code, text, rem, lim)
         } finally {
             conn.disconnect()
         }
     }
 
-    private fun extractErrorMessage(body: String, code: Int): String {
+    private fun httpRequest(
+        urlStr: String,
+        method: String = "GET",
+        headers: Map<String, String> = emptyMap(),
+        body: String? = null,
+        timeoutMs: Int = 25_000
+    ): Pair<Int, String> {
+        val resp = httpRequestWithHeaders(urlStr, method, headers, body, timeoutMs)
+        return resp.code to resp.body
+    }
+
+    // In-memory latest live remaining request counts from provider response headers (today only).
+    @Volatile
+    private var liveRemainingByProvider: MutableMap<String, Pair<String, Int>> = mutableMapOf()
+
+    private fun recordLiveRemaining(provider: String, remaining: Int?) {
+        if (remaining == null || remaining < 0) return
+        val today = com.scorpioproductions.weightpro.domain.DateUtils.todayStr()
+        liveRemainingByProvider[provider] = today to remaining
+    }
+
+    fun getLiveRemaining(provider: String): Int? {
+        val today = com.scorpioproductions.weightpro.domain.DateUtils.todayStr()
+        return liveRemainingByProvider[provider]?.takeIf { it.first == today }?.second
+    }
+
+    fun getAllLiveRemaining(): Map<String, Int> {
+        val today = com.scorpioproductions.weightpro.domain.DateUtils.todayStr()
+        return liveRemainingByProvider.filter { it.value.first == today }.mapValues { it.value.second }
+    }
+
+    internal fun extractErrorMessage(body: String, code: Int): String {
         val parsed = runCatching {
             val obj = json.parseToJsonElement(body).jsonObject
             obj["error"]?.let { err ->
-                if (err is JsonObject) err["message"]?.jsonPrimitive?.contentOrNull
-                else err.jsonPrimitive.contentOrNull
+                if (err is JsonObject) {
+                    err["message"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        ?: err["metadata"]?.let { it as? JsonObject }?.get("raw")?.jsonPrimitive?.contentOrNull
+                } else err.jsonPrimitive.contentOrNull
             } ?: obj["message"]?.jsonPrimitive?.contentOrNull
-        }.getOrNull()
-        return parsed?.takeIf { it.isNotBlank() } ?: "HTTP $code"
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+
+        return when (code) {
+            401 -> parsed ?: "Invalid API key (HTTP 401)."
+            403 -> parsed ?: "Access denied or billing/region restriction (HTTP 403)."
+            429 -> parsed ?: "Rate limit or quota reached (HTTP 429). Try again in a moment."
+            else -> parsed ?: "HTTP $code"
+        }
     }
 
     private fun extractOpenAiText(body: String): String? = runCatching {
@@ -115,21 +309,54 @@ object NetworkServices {
         val content = obj["choices"]?.jsonArray?.firstOrNull()?.jsonObject
             ?.get("message")?.jsonObject?.get("content")
         when (content) {
-            is JsonPrimitive -> content.contentOrNull
+            is JsonPrimitive -> content.contentOrNull?.takeIf { it.isNotBlank() }
             is JsonArray -> content.joinToString("") {
                 it.jsonObject["text"]?.jsonPrimitive?.contentOrNull ?: ""
-            }
+            }.takeIf { it.isNotBlank() }
             else -> null
         }
     }.getOrNull()
 
-    private fun extractGeminiText(body: String): String? = runCatching {
+    internal fun extractGeminiText(body: String): String? = runCatching {
         val obj = json.parseToJsonElement(body).jsonObject
         val parts = obj["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
             ?.get("content")?.jsonObject?.get("parts")?.jsonArray
-        parts?.joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.contentOrNull ?: "" }
-            ?.takeIf { it.isNotBlank() }
+        parts?.filterNot { part ->
+            (part as? JsonObject)?.get("thought").asBooleanSafe()
+        }?.joinToString("") {
+            (it as? JsonObject)?.get("text")?.jsonPrimitive?.contentOrNull ?: ""
+        }?.takeIf { it.isNotBlank() }
     }.getOrNull()
+
+    private fun extractGeminiBlockReason(body: String): String? = runCatching {
+        val obj = json.parseToJsonElement(body).jsonObject
+        obj["promptFeedback"]?.jsonObject?.get("blockReason")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?.let { "Response blocked ($it)" }
+            ?: obj["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
+                ?.get("finishReason")?.jsonPrimitive?.contentOrNull
+                ?.takeIf { it.isNotBlank() && it != "STOP" }
+                ?.let { "Incomplete response ($it)" }
+    }.getOrNull()
+
+    /** Ensures Gemini contents start with a user turn and strictly alternate user/model. */
+    internal fun sanitizeGeminiTurns(turns: List<ChatMessage>): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        for (msg in turns) {
+            if (msg.isError) continue
+            val text = msg.content.trim()
+            if (text.isEmpty()) continue
+            val role = if (msg.role == "assistant" || msg.role == "model") "model" else "user"
+            if (out.isEmpty() && role == "model") continue
+            if (out.isNotEmpty() && out.last().first == role) {
+                val prev = out.removeAt(out.lastIndex)
+                out.add(role to "${prev.second}\n\n$text")
+            } else {
+                out.add(role to text)
+            }
+        }
+        return out
+    }
 
     private fun extractJsonObject(raw: String): JsonObject? {
         val cleaned = raw.trim()
@@ -177,7 +404,7 @@ object NetworkServices {
                 urlStr = url,
                 headers = mapOf(
                     "Accept" to "application/json",
-                    "User-Agent" to "WEIGHT PRO-Android/1.6.0 (health-tracker-app)"
+                    "User-Agent" to "WEIGHT PRO-Android/${BuildConfig.VERSION_NAME} (health-tracker-app)"
                 ),
                 timeoutMs = 15_000
             )
@@ -226,33 +453,40 @@ object NetworkServices {
         history: List<ChatMessage>,
         userContext: String
     ): AiResult<String> = withContext(Dispatchers.IO) {
-        if (!keys.hasAnyKey()) {
+        val glmKey = sanitizeApiKey(keys.glmApiKey)
+        val groqKey = sanitizeApiKey(keys.groqApiKey)
+        val geminiKey = sanitizeApiKey(keys.geminiApiKey)
+        val openRouterKey = sanitizeApiKey(keys.openRouterApiKey)
+        if (glmKey.isEmpty() && groqKey.isEmpty() && geminiKey.isEmpty() && openRouterKey.isEmpty()) {
             return@withContext AiResult.Error(
                 message = "No AI key yet. Open Settings → AI Keys (passcode protected) and paste a free key from Groq (gsk_...), Gemini (AIza...), OpenRouter (sk-or-...), or GLM (id.secret).",
                 noKeys = true
             )
         }
         val sys = SYSTEM_PROMPT + "\n\nCURRENT USER CONTEXT:\n$userContext"
-        val turns = history.takeLast(10)
+        val turns = history.filter { !it.isError && it.content.isNotBlank() }.takeLast(10)
+        if (turns.isEmpty()) {
+            return@withContext AiResult.Error("Type a message first.")
+        }
         val errors = mutableListOf<String>()
 
-        if (keys.glmApiKey.isNotBlank()) {
-            val res = callGlm(keys.glmApiKey, sys, turns)
+        if (glmKey.isNotEmpty()) {
+            val res = callGlm(glmKey, sys, turns)
             if (res is AiResult.Success) return@withContext res
             if (res is AiResult.Error) errors.add("GLM: ${res.message}")
         }
-        if (keys.groqApiKey.isNotBlank()) {
-            val res = callGroq(keys.groqApiKey, sys, turns)
+        if (groqKey.isNotEmpty()) {
+            val res = callGroq(groqKey, sys, turns)
             if (res is AiResult.Success) return@withContext res
             if (res is AiResult.Error) errors.add("Groq: ${res.message}")
         }
-        if (keys.geminiApiKey.isNotBlank()) {
-            val res = callGemini(keys.geminiApiKey, sys, turns)
+        if (geminiKey.isNotEmpty()) {
+            val res = callGemini(geminiKey, sys, turns)
             if (res is AiResult.Success) return@withContext res
             if (res is AiResult.Error) errors.add("Gemini: ${res.message}")
         }
-        if (keys.openRouterApiKey.isNotBlank()) {
-            val res = callOpenRouter(keys.openRouterApiKey, sys, turns)
+        if (openRouterKey.isNotEmpty()) {
+            val res = callOpenRouter(openRouterKey, sys, turns)
             if (res is AiResult.Success) return@withContext res
             if (res is AiResult.Error) errors.add("OpenRouter: ${res.message}")
         }
@@ -265,12 +499,17 @@ object NetworkServices {
         imageDataUrl: String,
         userHint: String = ""
     ): AiResult<FoodPhotoEstimate> = withContext(Dispatchers.IO) {
-        if (!keys.hasAnyKey()) {
+        val geminiKey = sanitizeApiKey(keys.geminiApiKey)
+        val groqKey = sanitizeApiKey(keys.groqApiKey)
+        val glmKey = sanitizeApiKey(keys.glmApiKey)
+        val orKey = sanitizeApiKey(keys.openRouterApiKey)
+        if (geminiKey.isEmpty() && groqKey.isEmpty() && glmKey.isEmpty() && orKey.isEmpty()) {
             return@withContext AiResult.Error(
-                "No AI key configured. Add a Groq, Gemini, or GLM key in Settings → AI Keys to analyze food photos.",
+                "No AI key configured. Add a Gemini, Groq, GLM, or OpenRouter key in Settings → AI Keys to analyze food photos.",
                 noKeys = true
             )
         }
+        val (mimeType, base64Data) = extractDataUrlMimeAndBase64(imageDataUrl)
         val prompt = buildString {
             append(VISION_PROMPT)
             val cleanHint = userHint.trim()
@@ -282,89 +521,168 @@ object NetworkServices {
         val errors = mutableListOf<String>()
 
         // 1. Gemini Vision (strongest multi-item Indian plate recognition & native JSON mode)
-        if (keys.geminiApiKey.isNotBlank()) {
-            val base64 = imageDataUrl.substringAfter("base64,", imageDataUrl)
-            val res = runCatching {
-                val payload = buildJsonObject {
-                    put("contents", buildJsonArray {
-                        add(buildJsonObject {
-                            put("role", "user")
-                            put("parts", buildJsonArray {
-                                add(buildJsonObject { put("text", prompt) })
-                                add(buildJsonObject {
-                                    put("inline_data", buildJsonObject {
-                                        put("mime_type", "image/jpeg")
-                                        put("data", base64)
+        if (geminiKey.isNotEmpty()) {
+            for (model in geminiChatModels) {
+                val res = runCatching {
+                    val payload = buildJsonObject {
+                        put("contents", buildJsonArray {
+                            add(buildJsonObject {
+                                put("role", "user")
+                                put("parts", buildJsonArray {
+                                    add(buildJsonObject { put("text", prompt) })
+                                    add(buildJsonObject {
+                                        put("inline_data", buildJsonObject {
+                                            put("mime_type", mimeType)
+                                            put("data", base64Data)
+                                        })
                                     })
                                 })
                             })
                         })
-                    })
-                    put("generationConfig", buildJsonObject {
-                        put("temperature", 0.0)
-                        put("maxOutputTokens", 1600)
-                        put("responseMimeType", "application/json")
-                    })
-                }.toString()
-                val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
-                val (code, body) = httpRequest(
-                    url,
-                    method = "POST",
-                    headers = mapOf("x-goog-api-key" to keys.geminiApiKey.trim()),
-                    body = payload,
-                    timeoutMs = 35_000
-                )
-                if (code !in 200..299) error(extractErrorMessage(body, code))
-                parsePhotoEstimate(extractGeminiText(body) ?: error("Empty response"), "Gemini Vision")
+                        put("generationConfig", buildJsonObject {
+                            put("temperature", 0.0)
+                            put("maxOutputTokens", 1600)
+                            put("responseMimeType", "application/json")
+                            if (model.contains("2.5")) {
+                                put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
+                            }
+                        })
+                    }.toString()
+                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                    val resp = httpRequestWithHeaders(
+                        url,
+                        method = "POST",
+                        headers = mapOf("x-goog-api-key" to geminiKey),
+                        body = payload,
+                        timeoutMs = 35_000
+                    )
+                    recordLiveRemaining("gemini", resp.rateLimitRemaining)
+                    if (resp.code !in 200..299) {
+                        val err = extractErrorMessage(resp.body, resp.code)
+                        if (resp.code == 401 || resp.code == 403) return@runCatching null to (err to true)
+                        return@runCatching null to (err to false)
+                    }
+                    val text = extractGeminiText(resp.body) ?: error(extractGeminiBlockReason(resp.body) ?: "Empty response")
+                    parsePhotoEstimate(text, "Gemini Vision ($model)") to ("" to false)
+                }
+                val pair = res.getOrNull()
+                if (pair?.first != null) return@withContext AiResult.Success(pair.first!!, "gemini")
+                val errText = pair?.second?.first ?: formatNetworkError(res.exceptionOrNull())
+                val fatal = pair?.second?.second == true
+                errors.add("Gemini ($model): $errText")
+                if (fatal) break
             }
-            res.getOrNull()?.let { return@withContext AiResult.Success(it, "gemini") }
-            errors.add("Gemini: ${res.exceptionOrNull()?.message ?: "failed"}")
         }
 
-        // 2. Groq Vision (Llama 4 Scout)
-        if (keys.groqApiKey.isNotBlank()) {
-            val res = runCatching {
-                val payload = buildJsonObject {
-                    put("model", "meta-llama/llama-4-scout-17b-16e-instruct")
-                    put("temperature", 0.0)
-                    put("max_tokens", 1600)
-                    put("response_format", buildJsonObject { put("type", "json_object") })
-                    put("messages", buildJsonArray {
-                        add(buildJsonObject {
-                            put("role", "user")
-                            put("content", buildJsonArray {
+        // 2. Groq Vision (Llama 4 Scout / Maverick) — falls back cleanly if response_format is rejected
+        if (groqKey.isNotEmpty()) {
+            for (model in groqVisionModels) {
+                for (useJsonMode in listOf(true, false)) {
+                    val res = runCatching {
+                        val payload = buildJsonObject {
+                            put("model", model)
+                            put("temperature", 0.0)
+                            put("max_tokens", 1600)
+                            if (useJsonMode) {
+                                put("response_format", buildJsonObject { put("type", "json_object") })
+                            }
+                            put("messages", buildJsonArray {
                                 add(buildJsonObject {
-                                    put("type", "text")
-                                    put("text", prompt)
-                                })
-                                add(buildJsonObject {
-                                    put("type", "image_url")
-                                    put("image_url", buildJsonObject { put("url", imageDataUrl) })
+                                    put("role", "user")
+                                    put("content", buildJsonArray {
+                                        add(buildJsonObject {
+                                            put("type", "text")
+                                            put("text", prompt)
+                                        })
+                                        add(buildJsonObject {
+                                            put("type", "image_url")
+                                            put("image_url", buildJsonObject { put("url", imageDataUrl) })
+                                        })
+                                    })
                                 })
                             })
-                        })
-                    })
-                }.toString()
-                val (code, body) = httpRequest(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    method = "POST",
-                    headers = mapOf("Authorization" to "Bearer ${keys.groqApiKey.trim()}"),
-                    body = payload,
-                    timeoutMs = 35_000
-                )
-                if (code !in 200..299) error(extractErrorMessage(body, code))
-                parsePhotoEstimate(extractOpenAiText(body) ?: error("Empty response"), "Groq Vision")
+                        }.toString()
+                        val resp = httpRequestWithHeaders(
+                            "https://api.groq.com/openai/v1/chat/completions",
+                            method = "POST",
+                            headers = mapOf("Authorization" to "Bearer $groqKey"),
+                            body = payload,
+                            timeoutMs = 35_000
+                        )
+                        recordLiveRemaining("groq", resp.rateLimitRemaining)
+                        if (resp.code !in 200..299) {
+                            val err = extractErrorMessage(resp.body, resp.code)
+                            return@runCatching Triple(null as FoodPhotoEstimate?, err, resp.code)
+                        }
+                        Triple(
+                            parsePhotoEstimate(extractOpenAiText(resp.body) ?: error("Empty response"), "Groq Vision"),
+                            "",
+                            resp.code
+                        )
+                    }
+                    val triple = res.getOrNull()
+                    if (triple?.first != null) return@withContext AiResult.Success(triple.first!!, "groq")
+                    val errText = triple?.second ?: formatNetworkError(res.exceptionOrNull())
+                    val statusCode = triple?.third ?: 0
+                    if (statusCode == 401) {
+                        errors.add("Groq ($model): $errText")
+                        break
+                    }
+                    if (useJsonMode && statusCode == 400) {
+                        continue
+                    }
+                    errors.add("Groq ($model): $errText")
+                    break
+                }
+                if (errors.lastOrNull()?.contains("401") == true) break
             }
-            res.getOrNull()?.let { return@withContext AiResult.Success(it, "groq") }
-            errors.add("Groq: ${res.exceptionOrNull()?.message ?: "failed"}")
         }
 
-        // 3. GLM Vision (glm-4v-flash)
-        if (keys.glmApiKey.isNotBlank()) {
+        // 3. GLM Vision (glm-4v-flash -> glm-4v-plus fallback across both hosts)
+        if (glmKey.isNotEmpty()) {
             for (host in glmHosts) {
+                for (model in glmVisionModels) {
+                    val res = runCatching {
+                        val payload = buildJsonObject {
+                            put("model", model)
+                            put("temperature", 0.0)
+                            put("max_tokens", 1600)
+                            put("messages", buildJsonArray {
+                                add(buildJsonObject {
+                                    put("role", "user")
+                                    put("content", buildJsonArray {
+                                        add(buildJsonObject { put("type", "text"); put("text", prompt) })
+                                        add(buildJsonObject {
+                                            put("type", "image_url")
+                                            put("image_url", buildJsonObject { put("url", imageDataUrl) })
+                                        })
+                                    })
+                                })
+                            })
+                        }.toString()
+                        val resp = httpRequestWithHeaders(
+                            "$host/chat/completions",
+                            method = "POST",
+                            headers = mapOf("Authorization" to "Bearer $glmKey"),
+                            body = payload,
+                            timeoutMs = 35_000
+                        )
+                        recordLiveRemaining("glm", resp.rateLimitRemaining)
+                        if (resp.code !in 200..299) error(extractErrorMessage(resp.body, resp.code))
+                        parsePhotoEstimate(extractOpenAiText(resp.body) ?: error("Empty response"), "GLM Vision ($model)")
+                    }
+                    res.getOrNull()?.let { return@withContext AiResult.Success(it, "glm") }
+                    errors.add("GLM ($model): ${formatNetworkError(res.exceptionOrNull())}")
+                }
+            }
+        }
+
+        // 4. OpenRouter Vision fallback (free router / Gemma 3)
+        if (orKey.isNotEmpty()) {
+            for (model in openRouterVisionModels) {
                 val res = runCatching {
                     val payload = buildJsonObject {
-                        put("model", "glm-4v-flash")
+                        put("model", model)
                         put("temperature", 0.0)
                         put("max_tokens", 1600)
                         put("messages", buildJsonArray {
@@ -380,86 +698,61 @@ object NetworkServices {
                             })
                         })
                     }.toString()
-                    val (code, body) = httpRequest(
-                        "$host/chat/completions",
+                    val resp = httpRequestWithHeaders(
+                        "https://openrouter.ai/api/v1/chat/completions",
                         method = "POST",
-                        headers = mapOf("Authorization" to "Bearer ${keys.glmApiKey.trim()}"),
+                        headers = mapOf(
+                            "Authorization" to "Bearer $orKey",
+                            "HTTP-Referer" to "https://weight-pro.app",
+                            "X-Title" to "WEIGHT PRO"
+                        ),
                         body = payload,
                         timeoutMs = 35_000
                     )
-                    if (code !in 200..299) error(extractErrorMessage(body, code))
-                    parsePhotoEstimate(extractOpenAiText(body) ?: error("Empty response"), "GLM Vision")
+                    recordLiveRemaining("openrouter", resp.rateLimitRemaining)
+                    if (resp.code !in 200..299) {
+                        val err = extractErrorMessage(resp.body, resp.code)
+                        return@runCatching null to (err to (resp.code == 401))
+                    }
+                    parsePhotoEstimate(extractOpenAiText(resp.body) ?: error("Empty response"), "OpenRouter Vision") to ("" to false)
                 }
-                res.getOrNull()?.let { return@withContext AiResult.Success(it, "glm") }
-                errors.add("GLM: ${res.exceptionOrNull()?.message ?: "failed"}")
+                val pair = res.getOrNull()
+                if (pair?.first != null) return@withContext AiResult.Success(pair.first!!, "openrouter")
+                val errText = pair?.second?.first ?: formatNetworkError(res.exceptionOrNull())
+                val fatal = pair?.second?.second == true
+                errors.add("OpenRouter ($model): $errText")
+                if (fatal) break
             }
         }
         AiResult.Error("Could not analyze this photo (${errors.joinToString("; ")}). Try adding a clearer photo or short hint.")
     }
 
-    /** Test a provider API key from Settings -> AI Keys. */
+    /**
+     * Tests a provider API key with a real minimal chat completion using the exact
+     * same endpoint and model fallback chain as AI Coach (never just /models).
+     * Uses maxTokens=64 + thinkingBudget=0 on Gemini 2.5 so thinking tokens never truncate "OK".
+     */
     suspend fun testKey(provider: String, rawKey: String): AiResult<String> = withContext(Dispatchers.IO) {
-        val key = rawKey.trim()
+        val key = sanitizeApiKey(rawKey)
         if (key.isEmpty()) return@withContext AiResult.Error("Paste a key first.")
+        val pingTurn = listOf(ChatMessage("ping", "user", "Reply with exactly: OK", ""))
+        val sys = "Reply with OK only."
         when (provider) {
-            "groq" -> runCatching {
-                val (code, body) = httpRequest(
-                    "https://api.groq.com/openai/v1/models",
-                    headers = mapOf("Authorization" to "Bearer $key"),
-                    timeoutMs = 15_000
-                )
-                if (code in 200..299) AiResult.Success("Groq key verified!", "groq")
-                else AiResult.Error(extractErrorMessage(body, code))
-            }.getOrElse { AiResult.Error(it.message ?: "Connection failed") }
-
-            "gemini" -> runCatching {
-                val (code, body) = httpRequest(
-                    "https://generativelanguage.googleapis.com/v1beta/models",
-                    headers = mapOf("x-goog-api-key" to key),
-                    timeoutMs = 15_000
-                )
-                if (code in 200..299) AiResult.Success("Gemini key verified!", "gemini")
-                else AiResult.Error(extractErrorMessage(body, code))
-            }.getOrElse { AiResult.Error(it.message ?: "Connection failed") }
-
-            "openrouter" -> runCatching {
-                val (code, body) = httpRequest(
-                    "https://openrouter.ai/api/v1/key",
-                    headers = mapOf("Authorization" to "Bearer $key"),
-                    timeoutMs = 15_000
-                )
-                if (code in 200..299) AiResult.Success("OpenRouter key verified!", "openrouter")
-                else AiResult.Error(extractErrorMessage(body, code))
-            }.getOrElse { AiResult.Error(it.message ?: "Connection failed") }
-
-            "glm" -> {
-                var lastErr = "Connection failed"
-                for (host in glmHosts) {
-                    val res = runCatching {
-                        val payload = buildJsonObject {
-                            put("model", "glm-4-flash")
-                            put("max_tokens", 8)
-                            put("temperature", 0)
-                            put("messages", buildJsonArray {
-                                add(buildJsonObject {
-                                    put("role", "user")
-                                    put("content", "Reply with exactly: OK")
-                                })
-                            })
-                        }.toString()
-                        val (code, body) = httpRequest(
-                            "$host/chat/completions",
-                            method = "POST",
-                            headers = mapOf("Authorization" to "Bearer $key"),
-                            body = payload,
-                            timeoutMs = 15_000
-                        )
-                        if (code in 200..299) return@withContext AiResult.Success("GLM key verified!", "glm")
-                        lastErr = extractErrorMessage(body, code)
-                    }
-                    res.exceptionOrNull()?.message?.let { lastErr = it }
-                }
-                AiResult.Error(lastErr)
+            "groq" -> when (val res = callGroq(key, sys, pingTurn, maxTokens = 64, timeoutMs = 15_000)) {
+                is AiResult.Success -> AiResult.Success("Groq verified & ready (${res.provider})!", "groq")
+                is AiResult.Error -> res
+            }
+            "gemini" -> when (val res = callGemini(key, sys, pingTurn, maxTokens = 64, timeoutMs = 15_000)) {
+                is AiResult.Success -> AiResult.Success("Gemini verified & ready (${res.provider})!", "gemini")
+                is AiResult.Error -> res
+            }
+            "openrouter" -> when (val res = callOpenRouter(key, sys, pingTurn, maxTokens = 64, timeoutMs = 20_000)) {
+                is AiResult.Success -> AiResult.Success("OpenRouter verified & ready (${res.provider})!", "openrouter")
+                is AiResult.Error -> res
+            }
+            "glm" -> when (val res = callGlm(key, sys, pingTurn, maxTokens = 64, timeoutMs = 15_000)) {
+                is AiResult.Success -> AiResult.Success("GLM verified & ready (${res.provider})!", "glm")
+                is AiResult.Error -> res
             }
             else -> AiResult.Error("Unknown provider")
         }
@@ -479,7 +772,7 @@ object NetworkServices {
         return if (diffRatio > 0.22) macroKcal.roundToInt().toDouble() to true else calories.roundToInt().toDouble() to false
     }
 
-    private fun parsePhotoEstimate(raw: String, provider: String): FoodPhotoEstimate {
+    internal fun parsePhotoEstimate(raw: String, provider: String): FoodPhotoEstimate {
         val obj = extractJsonObject(raw) ?: error("Could not parse nutrition JSON")
         val nonFood = obj["detectedNonFood"].asBooleanSafe()
         if (nonFood) {
@@ -621,113 +914,328 @@ object NetworkServices {
         )
     }
 
-    private fun callGroq(key: String, sys: String, turns: List<ChatMessage>): AiResult<String> = runCatching {
-        val payload = buildJsonObject {
-            put("model", "llama-3.3-70b-versatile")
-            put("temperature", 0.7)
-            put("max_tokens", 1500)
-            put("messages", buildOpenAiMessages(sys, turns))
-        }.toString()
-        val (code, body) = httpRequest(
-            "https://api.groq.com/openai/v1/chat/completions",
-            method = "POST",
-            headers = mapOf("Authorization" to "Bearer $key"),
-            body = payload
-        )
-        if (code !in 200..299) return AiResult.Error(extractErrorMessage(body, code))
-        val text = extractOpenAiText(body) ?: return AiResult.Error("Empty response")
-        AiResult.Success(text, "Groq")
-    }.getOrElse { AiResult.Error(it.message ?: "Network error") }
-
-    private fun callOpenRouter(key: String, sys: String, turns: List<ChatMessage>): AiResult<String> = runCatching {
-        val payload = buildJsonObject {
-            put("model", "deepseek/deepseek-v4-flash:free")
-            put("temperature", 0.7)
-            put("max_tokens", 1500)
-            put("messages", buildOpenAiMessages(sys, turns))
-        }.toString()
-        val (code, body) = httpRequest(
-            "https://openrouter.ai/api/v1/chat/completions",
-            method = "POST",
-            headers = mapOf(
-                "Authorization" to "Bearer $key",
-                "HTTP-Referer" to "https://weight-pro.app",
-                "X-Title" to "WEIGHT PRO"
-            ),
-            body = payload
-        )
-        if (code !in 200..299) return AiResult.Error(extractErrorMessage(body, code))
-        val text = extractOpenAiText(body) ?: return AiResult.Error("Empty response")
-        AiResult.Success(text, "OpenRouter")
-    }.getOrElse { AiResult.Error(it.message ?: "Network error") }
-
-    private fun callGemini(key: String, sys: String, turns: List<ChatMessage>): AiResult<String> = runCatching {
-        val payload = buildJsonObject {
-            put("systemInstruction", buildJsonObject {
-                put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) })
-            })
-            put("contents", buildJsonArray {
-                turns.forEach { msg ->
-                    add(buildJsonObject {
-                        put("role", if (msg.role == "assistant") "model" else "user")
-                        put("parts", buildJsonArray { add(buildJsonObject { put("text", msg.content) }) })
-                    })
-                }
-            })
-            put("generationConfig", buildJsonObject {
-                put("temperature", 0.7)
-                put("maxOutputTokens", 1500)
-            })
-        }.toString()
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
-        val (code, body) = httpRequest(
-            url,
-            method = "POST",
-            headers = mapOf("x-goog-api-key" to key.trim()),
-            body = payload
-        )
-        if (code !in 200..299) return AiResult.Error(extractErrorMessage(body, code))
-        val text = extractGeminiText(body) ?: return AiResult.Error("Empty response")
-        AiResult.Success(text, "Gemini")
-    }.getOrElse { AiResult.Error(it.message ?: "Network error") }
-
-    private fun callGlm(key: String, sys: String, turns: List<ChatMessage>): AiResult<String> {
+    private fun callGroq(
+        rawKey: String,
+        sys: String,
+        turns: List<ChatMessage>,
+        maxTokens: Int = 1500,
+        timeoutMs: Int = 25_000
+    ): AiResult<String> {
+        val key = sanitizeApiKey(rawKey)
         var lastError = "Network error"
-        for (host in glmHosts) {
+        for (model in groqChatModels) {
             val res = runCatching {
                 val payload = buildJsonObject {
-                    put("model", "glm-4-flash")
-                    put("temperature", 0.7)
-                    put("max_tokens", 1500)
+                    put("model", model)
+                    put("temperature", if (maxTokens <= 64) 0.0 else 0.7)
+                    put("max_tokens", maxTokens)
                     put("messages", buildOpenAiMessages(sys, turns))
                 }.toString()
-                val (code, body) = httpRequest(
-                    "$host/chat/completions",
+                val resp = httpRequestWithHeaders(
+                    "https://api.groq.com/openai/v1/chat/completions",
                     method = "POST",
                     headers = mapOf("Authorization" to "Bearer $key"),
-                    body = payload
+                    body = payload,
+                    timeoutMs = timeoutMs
                 )
-                if (code !in 200..299) {
-                    lastError = extractErrorMessage(body, code)
-                    if (code == 401 || code == 404) return@runCatching null
-                    return AiResult.Error(lastError)
+                recordLiveRemaining("groq", resp.rateLimitRemaining)
+                if (resp.code !in 200..299) {
+                    val err = extractErrorMessage(resp.body, resp.code)
+                    if (resp.code == 401) return AiResult.Error(err)
+                    lastError = err
+                    return@runCatching null
                 }
-                val text = extractOpenAiText(body) ?: return AiResult.Error("Empty response")
-                AiResult.Success(text, "GLM")
+                val text = extractOpenAiText(resp.body)
+                if (text != null) AiResult.Success(text, model) else {
+                    lastError = "Empty response"
+                    null
+                }
             }
             res.getOrNull()?.let { return it }
-            res.exceptionOrNull()?.message?.let { lastError = it }
+            res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
         }
         return AiResult.Error(lastError)
     }
 
-    private fun buildOpenAiMessages(sys: String, turns: List<ChatMessage>): JsonArray = buildJsonArray {
+    private fun callOpenRouter(
+        rawKey: String,
+        sys: String,
+        turns: List<ChatMessage>,
+        maxTokens: Int = 1500,
+        timeoutMs: Int = 25_000
+    ): AiResult<String> {
+        val key = sanitizeApiKey(rawKey)
+        var lastError = "Network error"
+        for (model in openRouterChatModels) {
+            val res = runCatching {
+                val payload = buildJsonObject {
+                    put("model", model)
+                    put("temperature", if (maxTokens <= 64) 0.0 else 0.7)
+                    put("max_tokens", maxTokens)
+                    put("messages", buildOpenAiMessages(sys, turns))
+                }.toString()
+                val resp = httpRequestWithHeaders(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    method = "POST",
+                    headers = mapOf(
+                        "Authorization" to "Bearer $key",
+                        "HTTP-Referer" to "https://weight-pro.app",
+                        "X-Title" to "WEIGHT PRO"
+                    ),
+                    body = payload,
+                    timeoutMs = timeoutMs
+                )
+                recordLiveRemaining("openrouter", resp.rateLimitRemaining)
+                if (resp.code !in 200..299) {
+                    val err = extractErrorMessage(resp.body, resp.code)
+                    if (resp.code == 401 || resp.code == 402) return AiResult.Error(err)
+                    lastError = err
+                    return@runCatching null
+                }
+                val text = extractOpenAiText(resp.body)
+                if (text != null) AiResult.Success(text, model) else {
+                    lastError = "Empty response"
+                    null
+                }
+            }
+            res.getOrNull()?.let { return it }
+            res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
+        }
+        return AiResult.Error(lastError)
+    }
+
+    private fun callGemini(
+        rawKey: String,
+        sys: String,
+        turns: List<ChatMessage>,
+        maxTokens: Int = 1500,
+        timeoutMs: Int = 25_000
+    ): AiResult<String> {
+        val key = sanitizeApiKey(rawKey)
+        val cleanTurns = sanitizeGeminiTurns(turns)
+        if (cleanTurns.isEmpty()) return AiResult.Error("No valid user prompt to send.")
+        var lastError = "Network error"
+        for (model in geminiChatModels) {
+            val res = runCatching {
+                val payload = buildJsonObject {
+                    put("systemInstruction", buildJsonObject {
+                        put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) })
+                    })
+                    put("contents", buildJsonArray {
+                        cleanTurns.forEach { (role, content) ->
+                            add(buildJsonObject {
+                                put("role", role)
+                                put("parts", buildJsonArray { add(buildJsonObject { put("text", content) }) })
+                            })
+                        }
+                    })
+                    put("generationConfig", buildJsonObject {
+                        put("temperature", if (maxTokens <= 64) 0.0 else 0.7)
+                        put("maxOutputTokens", maxTokens)
+                        if (model.contains("2.5")) {
+                            put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
+                        }
+                    })
+                }.toString()
+                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                val resp = httpRequestWithHeaders(
+                    url,
+                    method = "POST",
+                    headers = mapOf("x-goog-api-key" to key),
+                    body = payload,
+                    timeoutMs = timeoutMs
+                )
+                recordLiveRemaining("gemini", resp.rateLimitRemaining)
+                if (resp.code !in 200..299) {
+                    val err = extractErrorMessage(resp.body, resp.code)
+                    if (resp.code == 401 || resp.code == 403) return AiResult.Error(err)
+                    lastError = err
+                    return@runCatching null
+                }
+                val text = extractGeminiText(resp.body)
+                if (text != null) AiResult.Success(text, model) else {
+                    lastError = extractGeminiBlockReason(resp.body) ?: "Empty response"
+                    null
+                }
+            }
+            res.getOrNull()?.let { return it }
+            res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
+        }
+        return AiResult.Error(lastError)
+    }
+
+    private fun callGlm(
+        rawKey: String,
+        sys: String,
+        turns: List<ChatMessage>,
+        maxTokens: Int = 1500,
+        timeoutMs: Int = 25_000
+    ): AiResult<String> {
+        val key = sanitizeApiKey(rawKey)
+        var lastError = "Network error"
+        for (host in glmHosts) {
+            for (model in glmChatModels) {
+                val res = runCatching {
+                    val payload = buildJsonObject {
+                        put("model", model)
+                        put("temperature", if (maxTokens <= 64) 0.0 else 0.7)
+                        put("max_tokens", maxTokens)
+                        put("messages", buildOpenAiMessages(sys, turns))
+                    }.toString()
+                    val resp = httpRequestWithHeaders(
+                        "$host/chat/completions",
+                        method = "POST",
+                        headers = mapOf("Authorization" to "Bearer $key"),
+                        body = payload,
+                        timeoutMs = timeoutMs
+                    )
+                    recordLiveRemaining("glm", resp.rateLimitRemaining)
+                    if (resp.code !in 200..299) {
+                        lastError = extractErrorMessage(resp.body, resp.code)
+                        return@runCatching null
+                    }
+                    val text = extractOpenAiText(resp.body)
+                    if (text != null) AiResult.Success(text, model) else {
+                        lastError = "Empty response"
+                        null
+                    }
+                }
+                res.getOrNull()?.let { return it }
+                res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
+            }
+        }
+        return AiResult.Error(lastError)
+    }
+
+    internal fun buildOpenAiMessages(sys: String, turns: List<ChatMessage>): JsonArray = buildJsonArray {
         add(buildJsonObject { put("role", "system"); put("content", sys) })
-        turns.forEach { msg ->
+        val merged = mutableListOf<Pair<String, String>>()
+        for (msg in turns) {
+            if (msg.isError) continue
+            val text = msg.content.trim()
+            if (text.isEmpty()) continue
+            val role = if (msg.role == "assistant" || msg.role == "model") "assistant" else "user"
+            if (merged.isEmpty() && role == "assistant") continue
+            if (merged.isNotEmpty() && merged.last().first == role) {
+                val prev = merged.removeAt(merged.lastIndex)
+                merged.add(role to "${prev.second}\n\n$text")
+            } else {
+                merged.add(role to text)
+            }
+        }
+        merged.forEach { (role, content) ->
             add(buildJsonObject {
-                put("role", if (msg.role == "assistant") "assistant" else "user")
-                put("content", msg.content)
+                put("role", role)
+                put("content", content)
             })
+        }
+    }
+
+    // ---- GitHub Release Update Checker (Play-Store-safe: metadata only, opens browser link) ----
+    private const val GITHUB_REPO = "7899kk/Weight-Pro-"
+    const val GITHUB_RELEASES_URL = "https://github.com/$GITHUB_REPO/releases"
+    private const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
+
+    data class AppUpdateInfo(
+        val tagName: String,
+        val versionLabel: String,
+        val releaseNotes: String,
+        val downloadUrl: String,
+        val apkAssetUrl: String? = null
+    )
+
+    internal data class ParsedVersion(
+        val major: Int,
+        val minor: Int,
+        val patch: Int,
+        val build: Int
+    )
+
+    internal fun parseReleaseTag(rawTag: String): ParsedVersion? {
+        val clean = rawTag.trim().removePrefix("v").removePrefix("V")
+        val regex = Regex("""^(\d+)\.(\d+)(?:\.(\d+))?(?:[-+._]?(?:build|b)?\.?(\d+))?""", RegexOption.IGNORE_CASE)
+        val m = regex.find(clean) ?: return null
+        val major = m.groupValues[1].toIntOrNull() ?: return null
+        val minor = m.groupValues[2].toIntOrNull() ?: return null
+        val patch = m.groupValues[3].toIntOrNull() ?: 0
+        val build = m.groupValues[4].toIntOrNull() ?: 0
+        return ParsedVersion(major, minor, patch, build)
+    }
+
+    internal fun isNewerRelease(
+        remoteTag: String,
+        currentVersionName: String,
+        currentBuildNumber: Int
+    ): Boolean {
+        val remote = parseReleaseTag(remoteTag) ?: return false
+        val current = parseReleaseTag(currentVersionName) ?: return false
+        if (remote.major != current.major) return remote.major > current.major
+        if (remote.minor != current.minor) return remote.minor > current.minor
+        if (remote.patch != current.patch) return remote.patch > current.patch
+        // Only compare CI build numbers when installed app came from a CI build (currentBuildNumber > 0)
+        // so Play Store / local builds don't prompt on same-version -build.N GitHub tags.
+        return currentBuildNumber > 0 && remote.build > currentBuildNumber
+    }
+
+    internal fun sanitizeGitHubReleaseUrl(rawUrl: String?): String {
+        val candidate = rawUrl?.trim().orEmpty()
+        return if (candidate.startsWith("https://github.com/$GITHUB_REPO/releases")) {
+            candidate
+        } else {
+            GITHUB_RELEASES_URL
+        }
+    }
+
+    internal fun parseLatestReleaseJson(
+        body: String,
+        currentVersionName: String,
+        currentBuildNumber: Int
+    ): AppUpdateInfo? = runCatching {
+        val obj = json.parseToJsonElement(body).jsonObject
+        if (obj["draft"]?.jsonPrimitive?.contentOrNull == "true") return@runCatching null
+        if (obj["prerelease"]?.jsonPrimitive?.contentOrNull == "true") return@runCatching null
+        val tag = obj["tag_name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: return@runCatching null
+        if (!isNewerRelease(tag, currentVersionName, currentBuildNumber)) return@runCatching null
+        val htmlUrl = sanitizeGitHubReleaseUrl(obj["html_url"]?.jsonPrimitive?.contentOrNull)
+        val notes = obj["body"]?.jsonPrimitive?.contentOrNull.orEmpty().trim().take(400)
+        val apkAsset = obj["assets"]?.jsonArray
+            ?.mapNotNull { it as? JsonObject }
+            ?.firstOrNull {
+                val name = it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                name.endsWith(".apk", ignoreCase = true)
+            }
+            ?.get("browser_download_url")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.startsWith("https://github.com/$GITHUB_REPO/releases/download/") }
+        AppUpdateInfo(
+            tagName = tag,
+            versionLabel = tag.removePrefix("v").removePrefix("V"),
+            releaseNotes = notes,
+            downloadUrl = htmlUrl,
+            apkAssetUrl = apkAsset
+        )
+    }.getOrNull()
+
+    suspend fun checkLatestGitHubRelease(
+        currentVersionName: String = BuildConfig.VERSION_NAME,
+        currentBuildNumber: Int = BuildConfig.BUILD_NUMBER
+    ): AiResult<AppUpdateInfo?> = withContext(Dispatchers.IO) {
+        runCatching {
+            val (code, body) = httpRequest(
+                GITHUB_LATEST_RELEASE_API,
+                method = "GET",
+                headers = mapOf(
+                    "Accept" to "application/vnd.github+json",
+                    "User-Agent" to "WeightPro-Android/${BuildConfig.VERSION_NAME}"
+                ),
+                timeoutMs = 10_000
+            )
+            if (code == 404) return@runCatching AiResult.Success(null, "GitHub")
+            if (code !in 200..299) return@runCatching AiResult.Error("Update check failed (HTTP $code)")
+            val info = parseLatestReleaseJson(body, currentVersionName, currentBuildNumber)
+            AiResult.Success(info, "GitHub")
+        }.getOrElse { e ->
+            AiResult.Error(e.message ?: "Could not reach GitHub")
         }
     }
 }

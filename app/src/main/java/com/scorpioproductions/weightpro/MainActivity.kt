@@ -48,6 +48,7 @@ import com.scorpioproductions.weightpro.ui.screens.AuthScreen
 import com.scorpioproductions.weightpro.ui.screens.BMIScreen
 import com.scorpioproductions.weightpro.ui.screens.EdgeHomeScreen
 import com.scorpioproductions.weightpro.ui.screens.FoodLogScreen
+import com.scorpioproductions.weightpro.ui.screens.IntroWritingScreen
 import com.scorpioproductions.weightpro.ui.screens.GymScreen
 import com.scorpioproductions.weightpro.ui.screens.HealthConnectScreen
 import com.scorpioproductions.weightpro.ui.screens.HydrationScreen
@@ -116,11 +117,21 @@ fun WeightProApp(
             return@WeightProTheme
         }
 
+        if (!state.introDoneThisSession) {
+            IntroWritingScreen(
+                darkTheme = state.isDarkTheme,
+                onFinished = { vm.markIntroSeen() }
+            )
+            return@WeightProTheme
+        }
+
         if (!state.isAuthenticated) {
             AuthScreen(
                 hasExistingAccount = state.data.account != null,
-                onLogin = { e, p -> vm.login(e, p) },
-                onSignup = { n, e, p -> vm.signup(n, e, p) }
+                hasSecurityQuestionConfigured = !state.data.account?.securityAnswer.isNullOrBlank(),
+                onLogin = { e, p, hero -> vm.login(e, p, hero) },
+                onSignup = { n, e, p, hero -> vm.signup(n, e, p, hero) },
+                onResetPassword = { e, hero, np -> vm.resetPasswordWithSecurityQuestion(e, hero, np) }
             )
             return@WeightProTheme
         }
@@ -140,10 +151,18 @@ fun WeightProApp(
         val currentRoute = backStackEntry?.destination?.route ?: "dashboard"
         val hideChrome = currentRoute == "ai_chat"
 
-        val navigateTop: (String) -> Unit = remember(navController) {
+        val navigateTop: (String) -> Unit = remember(navController, vm) {
             { route: String ->
-                navController.navigate(route) {
-                    launchSingleTop = true
+                if (route == "food_log_scan") {
+                    vm.requestPhotoScan()
+                    navController.navigate("food_log") {
+                        popUpTo("dashboard") { inclusive = false }
+                        launchSingleTop = true
+                    }
+                } else {
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                    }
                 }
             }
         }
@@ -168,9 +187,9 @@ fun WeightProApp(
                     popEnterTransition = { fadeIn(animationSpec = tween(140)) },
                     popExitTransition = { fadeOut(animationSpec = tween(100)) }
                 ) {
-                composable("dashboard") { EdgeHomeScreen(state, navigateTop) }
-                composable("food_log") { FoodLogScreen(state, vm) }
-                composable("food_log_scan") { FoodLogScreen(state, vm, autoLaunchPhoto = true) }
+                composable("dashboard") { EdgeHomeScreen(state, navigateTop, onDismissUpdate = { vm.dismissUpdateBanner() }) }
+                composable("food_log") { FoodLogScreen(state, vm, onOpenSettings = { navigateTop("settings") }) }
+                composable("food_log_scan") { FoodLogScreen(state, vm, autoLaunchPhoto = true, onOpenSettings = { navigateTop("settings") }) }
                 composable("activity") { ActivityScreen(state, vm, onOpenGym = { navigateTop("gym") }) }
                 composable("gym") { GymScreen(state, vm, onBack = { navController.popBackStack() }) }
                 composable("weight_tracker") { WeightTrackerScreen(state, vm, onBack = { navController.popBackStack() }) }
@@ -202,10 +221,15 @@ fun WeightProApp(
                 FloatingBottomNav(
                     currentRoute = if (currentRoute == "food_log_scan") "food_log" else currentRoute,
                     onNavigate = { route ->
-                        navController.navigate(route) {
-                            popUpTo("dashboard") { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        val active = if (currentRoute == "food_log_scan") "food_log" else currentRoute
+                        if (active == route) return@FloatingBottomNav
+                        if (route == "dashboard") {
+                            navController.popBackStack("dashboard", inclusive = false)
+                        } else {
+                            navController.navigate(route) {
+                                popUpTo("dashboard") { inclusive = false }
+                                launchSingleTop = true
+                            }
                         }
                     },
                     modifier = Modifier.align(Alignment.BottomCenter)

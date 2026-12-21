@@ -1,5 +1,7 @@
 package com.scorpioproductions.weightpro.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -35,11 +38,14 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,11 +54,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.scorpioproductions.weightpro.data.NetworkServices
 import com.scorpioproductions.weightpro.domain.DateUtils
 import com.scorpioproductions.weightpro.domain.HealthCalculations
 import com.scorpioproductions.weightpro.ui.components.AuroraRing
@@ -82,10 +90,12 @@ import kotlin.math.roundToInt
 @Composable
 fun EdgeHomeScreen(
     state: AppUiState,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onDismissUpdate: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val data = state.data
-    val today = remember { DateUtils.todayStr() }
+    val today = DateUtils.todayStr()
     val firstName = remember(data.user?.name) {
         (data.user?.name ?: "there").substringBefore(" ").ifBlank { "there" }
     }
@@ -209,6 +219,71 @@ fun EdgeHomeScreen(
                 onClick = { onNavigate("settings") },
                 testTag = "home_settings_button"
             )
+        }
+
+        // Non-intrusive GitHub release update banner (Play-Store-safe: opens verified browser link).
+        val availableUpdate = state.availableUpdate
+        if (availableUpdate != null && !state.updateBannerDismissed) {
+            Spacer(Modifier.height(10.dp))
+            EdgeCard(padding = 12.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().testTag("home_update_banner"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(AuroraPrimary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SystemUpdate,
+                            contentDescription = "Update available",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Update v${availableUpdate.versionLabel} ready",
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Tap Update to download & install over current app",
+                            fontSize = 11.sp,
+                            color = mutedColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(availableUpdate.downloadUrl)
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                            }
+                        },
+                        modifier = Modifier.testTag("home_update_button")
+                    ) {
+                        Text("Update", fontWeight = FontWeight.SemiBold)
+                    }
+                    IconButton(
+                        onClick = onDismissUpdate,
+                        modifier = Modifier.testTag("home_update_dismiss")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Dismiss update notice",
+                            tint = mutedColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
         }
 
         // Status chip: 1-tap Health Connect pill

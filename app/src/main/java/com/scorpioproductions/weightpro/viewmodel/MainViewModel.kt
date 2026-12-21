@@ -9,6 +9,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.scorpioproductions.weightpro.BuildConfig
 import com.scorpioproductions.weightpro.data.Achievement
 import com.scorpioproductions.weightpro.data.ApiKeys
 import com.scorpioproductions.weightpro.data.AppDataSnapshot
@@ -64,10 +65,13 @@ import kotlin.math.roundToInt
 data class AppUiState(
     val initialized: Boolean = false,
     val splashDone: Boolean = false,
+    val introDoneThisSession: Boolean = false,
     val data: AppDataSnapshot = AppDataSnapshot(),
     val gym: GymStoreData = GymStoreData(),
     val foodDatabase: List<FoodItem> = emptyList(),
     val apiKeys: ApiKeys = ApiKeys(),
+    val imageScansTodayByProvider: Map<String, Int> = emptyMap(),
+    val providerRemainingToday: Map<String, Int> = emptyMap(),
     val toastMessage: String? = null,
     // Rest timer (clock-based, survives backgrounding)
     val restEndEpochMs: Long = 0L,
@@ -83,15 +87,21 @@ data class AppUiState(
     val photoPreviewUri: Uri? = null,
     val photoPreviewBitmap: Bitmap? = null,
     val photoUserHint: String = "",
+    val pendingAutoLaunchPhoto: Boolean = false,
     // Health Connect live state
     val hcAvailability: HealthConnectManager.Availability = HealthConnectManager.Availability.UNAVAILABLE,
     val hcGrantedPermissions: Set<String> = emptySet(),
     val hcSyncing: Boolean = false,
-    val hcLastSyncMessage: String? = null
+    val hcLastSyncMessage: String? = null,
+    // Play-Store-safe GitHub release update check (opens browser link; never self-installs APKs)
+    val availableUpdate: NetworkServices.AppUpdateInfo? = null,
+    val updateChecking: Boolean = false,
+    val updateStatusMessage: String? = null,
+    val updateBannerDismissed: Boolean = false
 ) {
     val isAuthenticated: Boolean get() = data.user != null
     val onboardingComplete: Boolean get() = data.onboardingComplete
-    val isDarkTheme: Boolean get() = data.theme == "dark"
+    val isDarkTheme: Boolean get() = data.theme.equals("dark", ignoreCase = true)
     val bodyWeightKg: Double get() = data.bodyStats?.currentWeight?.takeIf { it > 0 } ?: 70.0
     val hcConnected: Boolean get() = hcGrantedPermissions.isNotEmpty()
 }
@@ -101,6 +111,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(AppUiState())
     val state: StateFlow<AppUiState> = _state.asStateFlow()
     private var restTimerJob: Job? = null
+    @Volatile private var latestSnapshot: AppDataSnapshot? = null
+    @Volatile private var latestGym: GymStoreData? = null
+    private var snapshotSaveJob: Job? = null
+    private var gymSaveJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -114,12 +128,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val snapshot = snapshotDeferred.await()
             val keys = keysDeferred.await()
             val restEnd = restEndDeferred.await()
+            val scansToday = withContext(Dispatchers.IO) { repo.loadDailyImageUsage(DateUtils.todayStr()) }
             _state.update {
                 it.copy(
                     initialized = true,
                     splashDone = true,
                     data = snapshot,
                     apiKeys = keys,
+                    imageScansTodayByProvider = scansToday,
+                    providerRemainingToday = NetworkServices.getAllLiveRemaining(),
                     restEndEpochMs = if (restEnd > System.currentTimeMillis()) restEnd else 0L
                 )
             }
@@ -141,6 +158,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 delay(350)
                 refreshHealthConnectStatus()
             }
+            // Silent, deferred release check on GitHub (never blocks startup or shows errors offline).
+            launch {
+                delay(1200)
+                checkForUpdates(manual = false)
+            }
         }
     }
 
@@ -155,64 +177,215 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun persist(transform: (AppDataSnapshot) -> AppDataSnapshot) {
-        var nextSnapshot: AppDataSnapshot? = null
         _state.update { cur ->
             val updated = transform(cur.data)
-            nextSnapshot = updated
+            latestSnapshot = updated
             cur.copy(data = updated)
         }
-        nextSnapshot?.let { snap ->
-            viewModelScope.launch {
-                val ok = repo.saveSnapshot(snap)
-                if (!ok) showMessage("Could not save data. Storage may be full.")
+        if (snapshotSaveJob?.isActive != true) {
+            snapshotSaveJob = viewModelScope.launch {
+                while (true) {
+                    val toWrite = latestSnapshot ?: break
+                    latestSnapshot = null
+                    val ok = repo.saveSnapshot(toWrite)
+                    if (!ok) showMessage("Could not save data. Storage may be full.")
+                    if (latestSnapshot == null) break
+                }
             }
         }
     }
 
     private fun persistGym(transform: (GymStoreData) -> GymStoreData) {
-        var nextGym: GymStoreData? = null
         _state.update { cur ->
             val updated = transform(cur.gym)
-            nextGym = updated
+            latestGym = updated
             cur.copy(gym = updated)
         }
-        nextGym?.let { g ->
-            viewModelScope.launch { repo.saveGymData(g) }
+        if (gymSaveJob?.isActive != true) {
+            gymSaveJob = viewModelScope.launch {
+                while (true) {
+                    val toWrite = latestGym ?: break
+                    latestGym = null
+                    repo.saveGymData(toWrite)
+                    if (latestGym == null) break
+                }
+            }
+        }
+    }
+
+    fun requestPhotoScan() {
+        _state.update { it.copy(pendingAutoLaunchPhoto = true) }
+    }
+
+    fun consumePhotoScanRequest() {
+        _state.update { it.copy(pendingAutoLaunchPhoto = false) }
+    }
+
+    // ---- GitHub Release Update Check ----
+    fun checkForUpdates(manual: Boolean = true) {
+        if (_state.value.updateChecking) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    updateChecking = true,
+                    updateStatusMessage = if (manual) "Checking GitHub releases..." else it.updateStatusMessage
+                )
+            }
+            val result = NetworkServices.checkLatestGitHubRelease()
+            _state.update { cur ->
+                when (result) {
+                    is NetworkServices.AiResult.Success -> {
+                        val update = result.data
+                        if (update != null) {
+                            cur.copy(
+                                updateChecking = false,
+                                availableUpdate = update,
+                                updateBannerDismissed = false,
+                                updateStatusMessage = "Update available: v${update.versionLabel}"
+                            )
+                        } else {
+                            cur.copy(
+                                updateChecking = false,
+                                availableUpdate = null,
+                                updateStatusMessage = if (manual) "You're on the latest version (v${BuildConfig.VERSION_NAME})." else null
+                            )
+                        }
+                    }
+                    is NetworkServices.AiResult.Error -> {
+                        cur.copy(
+                            updateChecking = false,
+                            updateStatusMessage = if (manual) result.message else null
+                        )
+                    }
+                }
+            }
+            if (manual) {
+                _state.value.updateStatusMessage?.let { showMessage(it) }
+            }
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        _state.update { it.copy(updateBannerDismissed = true) }
+    }
+
+    fun markIntroSeen() {
+        _state.update { it.copy(introDoneThisSession = true) }
+        if (!_state.value.data.hasSeenIntro) {
+            persist { it.copy(hasSeenIntro = true) }
         }
     }
 
     // ---- Auth ----
-    fun login(email: String, password: String): String? {
+    private fun normalizeSecurityAnswer(answer: String): String =
+        answer.trim().lowercase().replace(Regex("""\s+"""), " ")
+
+    fun login(email: String, password: String, favoriteHero: String = ""): String? {
         val cleanEmail = email.trim().lowercase()
         val stored = _state.value.data.user ?: _state.value.data.account
             ?: return "No account on this phone yet. Please sign up first."
         if (stored.email.trim().lowercase() != cleanEmail) {
-            return "No account with this email on this phone."
+            return "Invalid email, password, or security answer."
         }
         if (stored.passwordHash != null) {
-            val computed = AuthCrypto.hashPassword(password, stored.passwordSalt ?: "")
-            if (computed != stored.passwordHash) return "Wrong password. Please try again."
+            val ok = AuthCrypto.verifyHash(password, stored.passwordSalt ?: "", stored.passwordHash)
+            if (!ok) return "Invalid email, password, or security answer."
         }
-        persist { it.copy(user = stored, account = stored) }
+        val cleanAnswer = normalizeSecurityAnswer(favoriteHero)
+        if (cleanAnswer.isBlank()) {
+            return "Please answer the security question (Favorite hero)."
+        }
+        val updatedUser = if (!stored.securityAnswer.isNullOrBlank()) {
+            val answerOk = if (!stored.securityAnswerSalt.isNullOrBlank()) {
+                AuthCrypto.verifyHash(cleanAnswer, stored.securityAnswerSalt, stored.securityAnswer)
+            } else {
+                // Legacy plaintext fallback upgrades to salted hash on successful match
+                normalizeSecurityAnswer(stored.securityAnswer) == cleanAnswer
+            }
+            if (!answerOk) return "Invalid email, password, or security answer."
+            if (stored.securityAnswerSalt.isNullOrBlank()) {
+                val answerSalt = AuthCrypto.randomSalt()
+                stored.copy(
+                    securityQuestion = AuthCrypto.FAVORITE_HERO_QUESTION,
+                    securityAnswer = AuthCrypto.hashPassword(cleanAnswer, answerSalt),
+                    securityAnswerSalt = answerSalt,
+                    updatedAt = DateUtils.nowIso()
+                )
+            } else stored
+        } else {
+            // Existing account without a security question yet: enroll it securely on sign in
+            val answerSalt = AuthCrypto.randomSalt()
+            stored.copy(
+                securityQuestion = AuthCrypto.FAVORITE_HERO_QUESTION,
+                securityAnswer = AuthCrypto.hashPassword(cleanAnswer, answerSalt),
+                securityAnswerSalt = answerSalt,
+                updatedAt = DateUtils.nowIso()
+            )
+        }
+        persist { it.copy(user = updatedUser, account = updatedUser) }
         return null
     }
 
-    fun signup(name: String, email: String, password: String): String? {
+    fun signup(name: String, email: String, password: String, favoriteHero: String = ""): String? {
         val cleanName = name.trim()
         val cleanEmail = email.trim().lowercase()
+        val cleanAnswer = normalizeSecurityAnswer(favoriteHero)
         if (cleanName.isBlank()) return "Enter your name."
         if (!cleanEmail.contains("@") || !cleanEmail.contains(".")) return "Enter a valid email address."
         if (password.length < 6) return "Password must be at least 6 characters."
-        val salt = AuthCrypto.randomSalt()
+        if (cleanAnswer.length < 2) return "Enter your favorite hero (at least 2 characters)."
+        val passSalt = AuthCrypto.randomSalt()
+        val answerSalt = AuthCrypto.randomSalt()
         val user = User(
             id = uid(),
             email = cleanEmail,
-            passwordHash = AuthCrypto.hashPassword(password, salt),
-            passwordSalt = salt,
+            passwordHash = AuthCrypto.hashPassword(password, passSalt),
+            passwordSalt = passSalt,
             name = cleanName,
+            securityQuestion = AuthCrypto.FAVORITE_HERO_QUESTION,
+            securityAnswer = AuthCrypto.hashPassword(cleanAnswer, answerSalt),
+            securityAnswerSalt = answerSalt,
             createdAt = DateUtils.nowIso()
         )
         persist { it.copy(user = user, account = user, onboardingComplete = false) }
+        return null
+    }
+
+    fun resetPasswordWithSecurityQuestion(
+        email: String,
+        favoriteHero: String,
+        newPassword: String
+    ): String? {
+        val cleanEmail = email.trim().lowercase()
+        val cleanAnswer = normalizeSecurityAnswer(favoriteHero)
+        val stored = _state.value.data.user ?: _state.value.data.account
+            ?: return "No account on this phone yet. Please sign up first."
+        if (stored.email.trim().lowercase() != cleanEmail) {
+            return "Email or favorite hero answer did not match."
+        }
+        if (stored.securityAnswer.isNullOrBlank()) {
+            return "No security answer is saved for this account yet. Sign in with your password first."
+        }
+        val answerOk = if (!stored.securityAnswerSalt.isNullOrBlank()) {
+            AuthCrypto.verifyHash(cleanAnswer, stored.securityAnswerSalt, stored.securityAnswer)
+        } else {
+            normalizeSecurityAnswer(stored.securityAnswer) == cleanAnswer
+        }
+        if (!answerOk) return "Email or favorite hero answer did not match."
+        if (newPassword.length < 6) return "New password must be at least 6 characters."
+
+        val newPassSalt = AuthCrypto.randomSalt()
+        val newAnswerSalt = AuthCrypto.randomSalt()
+        val updated = stored.copy(
+            passwordHash = AuthCrypto.hashPassword(newPassword, newPassSalt),
+            passwordSalt = newPassSalt,
+            securityQuestion = AuthCrypto.FAVORITE_HERO_QUESTION,
+            securityAnswer = AuthCrypto.hashPassword(cleanAnswer, newAnswerSalt),
+            securityAnswerSalt = newAnswerSalt,
+            updatedAt = DateUtils.nowIso()
+        )
+        persist { it.copy(user = updated, account = updated) }
+        showMessage("Password reset successfully.")
         return null
     }
 
@@ -405,30 +578,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(barcodeError = null, barcodeResult = null, barcodeLoading = false) }
     }
 
-    // ---- AI Food Photo Analysis ----
+    // ---- AI Food Photo Analysis (Free Group Plan: 6 photo credits/day per member) ----
     fun analyzeFoodPhoto(uri: Uri, userHint: String = "") {
         viewModelScope.launch {
+            val today = DateUtils.todayStr()
+            // Always reload today's counter so leaving the app open past midnight resets credits cleanly.
+            val currentUsage = withContext(Dispatchers.IO) { repo.loadDailyImageUsage(today) }
+            val usedTodayCount = currentUsage.values.sum()
+            val preview = repo.decodePreviewBitmap(uri, 512)
+            _state.update {
+                it.copy(
+                    photoPreviewUri = uri,
+                    photoPreviewBitmap = preview,
+                    photoUserHint = userHint,
+                    imageScansTodayByProvider = currentUsage,
+                    providerRemainingToday = NetworkServices.getAllLiveRemaining()
+                )
+            }
+            if (usedTodayCount >= NetworkServices.DAILY_IMAGE_CREDITS_PER_MEMBER) {
+                _state.update {
+                    it.copy(
+                        photoLoading = false,
+                        photoResult = null,
+                        photoError = "Daily limit reached (${NetworkServices.DAILY_IMAGE_CREDITS_PER_MEMBER}/${NetworkServices.DAILY_IMAGE_CREDITS_PER_MEMBER} photo scans used today). Resets at midnight · AI Coach & Gym remain unlimited!"
+                    )
+                }
+                return@launch
+            }
+
             _state.update {
                 it.copy(
                     photoLoading = true,
                     photoError = null,
-                    photoResult = null,
-                    photoPreviewUri = uri,
-                    photoUserHint = userHint
+                    photoResult = null
                 )
             }
-            val preview = repo.decodePreviewBitmap(uri, 512)
-            _state.update { it.copy(photoPreviewBitmap = preview) }
 
             val dataUrl = repo.compressUriToBase64DataUrl(uri, 1024).getOrElse {
                 _state.update { st -> st.copy(photoLoading = false, photoError = "Could not read that image.") }
                 return@launch
             }
             when (val res = NetworkServices.analyzeFoodPhoto(_state.value.apiKeys, dataUrl, userHint)) {
-                is NetworkServices.AiResult.Success ->
-                    _state.update { it.copy(photoLoading = false, photoResult = res.data) }
+                is NetworkServices.AiResult.Success -> {
+                    val chargeCredit = !res.data.detectedNonFood && res.provider.isNotBlank()
+                    val usedToday = if (chargeCredit) {
+                        withContext(Dispatchers.IO) {
+                            repo.incrementDailyImageUsage(today, res.provider)
+                        }
+                    } else currentUsage
+                    _state.update {
+                        it.copy(
+                            photoLoading = false,
+                            photoResult = res.data,
+                            imageScansTodayByProvider = usedToday,
+                            providerRemainingToday = NetworkServices.getAllLiveRemaining()
+                        )
+                    }
+                }
                 is NetworkServices.AiResult.Error ->
-                    _state.update { it.copy(photoLoading = false, photoError = res.message) }
+                    _state.update {
+                        it.copy(
+                            photoLoading = false,
+                            photoError = res.message,
+                            providerRemainingToday = NetworkServices.getAllLiveRemaining()
+                        )
+                    }
             }
         }
     }
@@ -454,24 +668,101 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun decodeStoredPhoto(path: String): Bitmap? = repo.decodeStoredPhoto(path)
 
     // ---- Weight & Measurements & Photos ----
-    fun addWeightLog(weightKg: Double, bodyFat: Double? = null, notes: String? = null, date: String = DateUtils.todayStr()) {
-        if (!weightKg.isFinite() || weightKg < 2 || weightKg > 500) return
-        val log = WeightLog(id = uid(), date = date, weight = weightKg, bodyFat = bodyFat, notes = notes?.takeIf { it.isNotBlank() })
+    private fun latestWeightKg(logs: List<WeightLog>, fallback: Double): Double {
+        if (logs.isEmpty()) return fallback
+        return logs.sortedBy { it.date }.last().weight
+    }
+
+    fun setWeightUnit(unit: String) {
+        val normalized = if (unit.equals("lbs", ignoreCase = true)) "lbs" else "kg"
         persist { cur ->
-            val bs = (cur.bodyStats ?: BodyStats()).copy(currentWeight = weightKg)
-            cur.copy(weightLogs = cur.weightLogs + log, bodyStats = bs)
+            val bs = (cur.bodyStats ?: BodyStats()).copy(weightUnit = normalized)
+            cur.copy(bodyStats = bs)
         }
-        // Keep today's gym calories accurate with the updated body weight
-        if (_state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
+    }
+
+    fun addWeightLog(weightKg: Double, bodyFat: Double? = null, notes: String? = null, date: String = DateUtils.todayStr()) {
+        if (!weightKg.isFinite() || weightKg < 2.0 || weightKg > 500.0) return
+        val cleanBf = bodyFat?.takeIf { it.isFinite() && it in 1.0..75.0 }
+        val cleanDate = date.trim().ifBlank { DateUtils.todayStr() }
+        val previousCurrent = _state.value.bodyWeightKg
+        val log = WeightLog(
+            id = uid(),
+            date = cleanDate,
+            weight = (weightKg * 10.0).roundToInt() / 10.0,
+            bodyFat = cleanBf?.let { (it * 10.0).roundToInt() / 10.0 },
+            notes = notes?.trim()?.takeIf { it.isNotBlank() }
+        )
+        var updatedCurrent = previousCurrent
+        persist { cur ->
+            val updatedLogs = (cur.weightLogs + log).sortedBy { it.date }
+            updatedCurrent = latestWeightKg(updatedLogs, log.weight)
+            val bs = (cur.bodyStats ?: BodyStats()).copy(currentWeight = updatedCurrent)
+            cur.copy(weightLogs = updatedLogs, bodyStats = bs)
+        }
+        if (updatedCurrent != previousCurrent && _state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
             syncDailyGymWorkout(_state.value.gym.sets, DateUtils.todayStr())
         }
         autoPushIfEnabled { ctx -> HealthConnectManager.pushWeight(ctx, log) }
         refreshAchievementsAndStreak()
-        showMessage("Logged ${"%.1f".format(weightKg)} kg")
+        val unit = _state.value.data.bodyStats?.weightUnit ?: "kg"
+        val display = if (unit == "lbs") "${"%.1f".format(HealthCalculations.kgToLbs(log.weight))} lbs" else "${"%.1f".format(log.weight)} kg"
+        showMessage("Logged $display")
+    }
+
+    fun updateWeightLog(
+        id: String,
+        weightKg: Double,
+        bodyFat: Double? = null,
+        notes: String? = null,
+        date: String = DateUtils.todayStr()
+    ) {
+        if (!weightKg.isFinite() || weightKg < 2.0 || weightKg > 500.0) return
+        val cleanBf = bodyFat?.takeIf { it.isFinite() && it in 1.0..75.0 }
+        val cleanDate = date.trim().ifBlank { DateUtils.todayStr() }
+        val previousCurrent = _state.value.bodyWeightKg
+        var editedLog: WeightLog? = null
+        var updatedCurrent = previousCurrent
+        persist { cur ->
+            val updatedLogs = cur.weightLogs.map { entry ->
+                if (entry.id == id) {
+                    val updated = entry.copy(
+                        date = cleanDate,
+                        weight = (weightKg * 10.0).roundToInt() / 10.0,
+                        bodyFat = cleanBf?.let { (it * 10.0).roundToInt() / 10.0 },
+                        notes = notes?.trim()?.takeIf { it.isNotBlank() }
+                    )
+                    editedLog = updated
+                    updated
+                } else entry
+            }.sortedBy { it.date }
+            updatedCurrent = latestWeightKg(updatedLogs, previousCurrent)
+            val bs = (cur.bodyStats ?: BodyStats()).copy(currentWeight = updatedCurrent)
+            cur.copy(weightLogs = updatedLogs, bodyStats = bs)
+        }
+        if (updatedCurrent != previousCurrent && _state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
+            syncDailyGymWorkout(_state.value.gym.sets, DateUtils.todayStr())
+        }
+        editedLog?.let { log ->
+            autoPushIfEnabled { ctx -> HealthConnectManager.pushWeight(ctx, log) }
+            showMessage("Weight entry updated.")
+        }
     }
 
     fun removeWeightLog(id: String) {
-        persist { it.copy(weightLogs = it.weightLogs.filterNot { w -> w.id == id }) }
+        val previousCurrent = _state.value.bodyWeightKg
+        var updatedCurrent = previousCurrent
+        persist { cur ->
+            val remaining = cur.weightLogs.filterNot { w -> w.id == id }
+            updatedCurrent = latestWeightKg(remaining, cur.bodyStats?.currentWeight ?: 70.0)
+            val bs = (cur.bodyStats ?: BodyStats()).copy(currentWeight = updatedCurrent)
+            cur.copy(weightLogs = remaining, bodyStats = bs)
+        }
+        if (updatedCurrent != previousCurrent && _state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
+            syncDailyGymWorkout(_state.value.gym.sets, DateUtils.todayStr())
+        }
+        refreshAchievementsAndStreak()
+        showMessage("Weight entry removed.")
     }
 
     fun addBodyMeasurements(m: BodyMeasurements) {
@@ -587,16 +878,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---- Gym ----
+    private fun effectiveRpe(rpe: Double?, rir: Int?): Double? =
+        rpe ?: rir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+
     private fun syncDailyGymWorkout(sets: List<StrengthSet>, targetDate: String = DateUtils.todayStr()) {
         val daySets = sets.filter { it.date == targetDate }
         val working = daySets.filter { it.setType != "warmup" }
         val bodyWeight = _state.value.bodyWeightKg
         val totalMinutes = daySets.sumOf {
-            if (it.minutes > 0) it.minutes else HealthCalculations.estimateStrengthSetMinutes(it.setType, it.reps, it.rpe)
+            val effRpe = effectiveRpe(it.rpe, it.rir)
+            if (it.minutes > 0) it.minutes else HealthCalculations.estimateStrengthSetMinutes(it.setType, it.reps, effRpe)
         }
         val totalCals = daySets.sumOf {
-            val mins = if (it.minutes > 0) it.minutes else HealthCalculations.estimateStrengthSetMinutes(it.setType, it.reps, it.rpe)
-            HealthCalculations.calculateStrengthSetCalories(bodyWeight, it.muscle, it.setType, it.reps, it.rpe, mins)
+            val effRpe = effectiveRpe(it.rpe, it.rir)
+            val mins = if (it.minutes > 0) it.minutes else HealthCalculations.estimateStrengthSetMinutes(it.setType, it.reps, effRpe)
+            HealthCalculations.calculateStrengthSetCalories(bodyWeight, it.muscle, it.setType, it.reps, effRpe, mins)
         }
         val names = working.ifEmpty { daySets }.map { it.exercise }.distinct().joinToString(", ")
 
@@ -636,11 +932,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val today = DateUtils.todayStr()
         val existingSet = editId?.let { id -> _state.value.gym.sets.firstOrNull { it.id == id } }
         val targetDate = existingSet?.date ?: today
-        val mins = HealthCalculations.estimateStrengthSetMinutes(setType, reps, rpe)
-        val cals = HealthCalculations.calculateStrengthSetCalories(_state.value.bodyWeightKg, muscle, setType, reps, rpe, mins)
+        val effRpe = effectiveRpe(rpe, rir)
+        val mins = HealthCalculations.estimateStrengthSetMinutes(setType, reps, effRpe)
+        val cals = HealthCalculations.calculateStrengthSetCalories(_state.value.bodyWeightKg, muscle, setType, reps, effRpe, mins)
         val currentSets = _state.value.gym.sets
-        val beforeBest = currentSets.filter { it.exercise == exercise && it.setType != "warmup" && it.id != editId }
-            .maxOfOrNull { HealthCalculations.e1rm(it.weight, it.reps) } ?: 0.0
+        val previousForEx = currentSets.filter { it.exercise == exercise && it.setType != "warmup" && it.id != editId }
+        val beforeBest = if (bodyweight) {
+            previousForEx.maxOfOrNull { it.reps.toDouble() } ?: 0.0
+        } else {
+            previousForEx.maxOfOrNull { HealthCalculations.e1rm(it.weight, it.reps) } ?: 0.0
+        }
 
         val updated = if (editId != null) {
             currentSets.map { s ->
@@ -664,10 +965,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (editId == null && (setType == "working" || setType == "superset")) {
             startRestTimer(_state.value.gym.restSeconds)
         }
-        val after = HealthCalculations.e1rm(if (bodyweight) 0.0 else weight, reps)
+        val after = if (bodyweight) reps.toDouble() else HealthCalculations.e1rm(weight, reps)
         val sessionBurn = updated.filter { it.date == targetDate }.sumOf { it.calories }
         return when {
             editId != null -> "Set updated · Session burn: $sessionBurn kcal est."
+            setType != "warmup" && beforeBest > 0 && after > beforeBest && bodyweight ->
+                "New PR for $exercise! $reps reps BW · +$cals kcal"
             setType != "warmup" && beforeBest > 0 && after > beforeBest ->
                 "New PR for $exercise! e1RM $after kg · +$cals kcal"
             else -> "Set saved (+$cals kcal) · Session total: $sessionBurn kcal"
@@ -676,8 +979,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun repeatGymSet(set: StrengthSet) {
         val today = DateUtils.todayStr()
-        val mins = HealthCalculations.estimateStrengthSetMinutes(set.setType, set.reps, set.rpe)
-        val cals = HealthCalculations.calculateStrengthSetCalories(_state.value.bodyWeightKg, set.muscle, set.setType, set.reps, set.rpe, mins)
+        val effRpe = effectiveRpe(set.rpe, set.rir)
+        val mins = HealthCalculations.estimateStrengthSetMinutes(set.setType, set.reps, effRpe)
+        val cals = HealthCalculations.calculateStrengthSetCalories(_state.value.bodyWeightKg, set.muscle, set.setType, set.reps, effRpe, mins)
         val copy = set.copy(id = uid(), date = today, minutes = mins, calories = cals, timestamp = DateUtils.nowIso())
         val updated = _state.value.gym.sets + copy
         persistGym { it.copy(sets = updated) }
@@ -695,8 +999,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (previousSets.isEmpty()) return "No sets found in previous workout."
         val bw = _state.value.bodyWeightKg
         val cloned = previousSets.mapIndexed { idx, s ->
-            val mins = HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, s.rpe)
-            val cals = HealthCalculations.calculateStrengthSetCalories(bw, s.muscle, s.setType, s.reps, s.rpe, mins)
+            val effRpe = effectiveRpe(s.rpe, s.rir)
+            val mins = HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, effRpe)
+            val cals = HealthCalculations.calculateStrengthSetCalories(bw, s.muscle, s.setType, s.reps, effRpe, mins)
             s.copy(
                 id = uid(),
                 date = today,
@@ -732,9 +1037,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         persistGym { it.copy(routines = it.routines.filterNot { r -> r.id == id }) }
     }
 
-    fun addCustomExercise(name: String, muscle: String) {
+    fun addCustomExercise(name: String, muscle: String, bodyweight: Boolean = false) {
         if (name.isBlank()) return
-        persistGym { it.copy(customExercises = it.customExercises + ExerciseDef(name.trim(), muscle)) }
+        persistGym { it.copy(customExercises = it.customExercises + ExerciseDef(name.trim(), muscle, bodyweight)) }
         showMessage("Added $name ($muscle)")
     }
 
@@ -795,32 +1100,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---- AI Chat & Keys ----
-    fun saveApiKeys(keys: ApiKeys) {
-        repo.saveApiKeys(keys)
-        _state.update { it.copy(apiKeys = keys) }
-        showMessage("API keys saved locally on device.")
+    fun saveApiKeys(keys: ApiKeys, silent: Boolean = false) {
+        val clean = ApiKeys(
+            geminiApiKey = NetworkServices.sanitizeApiKey(keys.geminiApiKey),
+            groqApiKey = NetworkServices.sanitizeApiKey(keys.groqApiKey),
+            glmApiKey = NetworkServices.sanitizeApiKey(keys.glmApiKey),
+            openRouterApiKey = NetworkServices.sanitizeApiKey(keys.openRouterApiKey)
+        )
+        repo.saveApiKeys(clean)
+        _state.update { it.copy(apiKeys = clean) }
+        if (!silent) showMessage("API keys saved locally on device.")
     }
 
-    suspend fun testApiKey(provider: String, key: String): NetworkServices.AiResult<String> =
-        NetworkServices.testKey(provider, key)
+    suspend fun testApiKey(provider: String, key: String): NetworkServices.AiResult<String> {
+        val res = NetworkServices.testKey(provider, NetworkServices.sanitizeApiKey(key))
+        _state.update { it.copy(providerRemainingToday = NetworkServices.getAllLiveRemaining()) }
+        return res
+    }
 
     fun sendChatMessage(text: String) {
         val clean = text.trim()
         if (clean.isEmpty() || _state.value.aiLoading) return
-        val userMsg = ChatMessage(uid(), "user", clean, DateUtils.nowIso())
+        val userMsg = ChatMessage(uid(), "user", clean, DateUtils.nowIso(), isError = false)
         val updatedHistory = _state.value.data.chatMessages + userMsg
         persist { it.copy(chatMessages = updatedHistory) }
         _state.update { it.copy(aiLoading = true) }
 
         val ctx = buildUserContextString()
+        val apiHistory = updatedHistory.filterNot { it.isError }
         viewModelScope.launch {
-            when (val res = NetworkServices.chat(_state.value.apiKeys, updatedHistory, ctx)) {
+            when (val res = NetworkServices.chat(_state.value.apiKeys, apiHistory, ctx)) {
                 is NetworkServices.AiResult.Success -> {
-                    val reply = ChatMessage(uid(), "assistant", res.data, DateUtils.nowIso())
+                    val reply = ChatMessage(uid(), "assistant", res.data, DateUtils.nowIso(), isError = false)
                     persist { it.copy(chatMessages = it.chatMessages + reply) }
                 }
                 is NetworkServices.AiResult.Error -> {
-                    val reply = ChatMessage(uid(), "assistant", res.message, DateUtils.nowIso())
+                    val reply = ChatMessage(uid(), "assistant", res.message, DateUtils.nowIso(), isError = true)
                     persist { it.copy(chatMessages = it.chatMessages + reply) }
                 }
             }
@@ -843,6 +1158,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val bs = s.bodyStats
         val bmi = if (bs != null) HealthCalculations.calculateBMI(bs.currentWeight, bs.height) else 0.0
         val conds = s.healthConditions?.summaryList()?.joinToString(", ").orEmpty().ifBlank { "None" }
+        val favIds = s.favoriteFoods.toSet()
+        val favNames = if (favIds.isNotEmpty()) {
+            val allFoods = s.customFoods.map { it.id to it.name } + _state.value.foodDatabase.map { it.id to it.name }
+            allFoods.filter { it.first in favIds }.map { it.second }.distinct().take(10).joinToString(", ")
+        } else ""
+        val gymTodaySets = _state.value.gym.sets.filter { it.date == today }
+        val gymSummary = if (gymTodaySets.isNotEmpty()) {
+            val working = gymTodaySets.count { it.setType != "warmup" }
+            val muscles = gymTodaySets.map { it.muscle }.distinct().joinToString(", ")
+            val burn = gymTodaySets.sumOf { it.calories }
+            "$working working sets (${gymTodaySets.size} total) · $muscles · ~$burn kcal est."
+        } else "None logged yet"
         return """
             - Name: ${s.user?.name ?: "User"}
             - Age: ${s.user?.age ?: "N/A"}, Gender: ${s.user?.gender ?: "N/A"}
@@ -850,6 +1177,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             - BMI: $bmi (${HealthCalculations.getBMICategory(bmi)})
             - Activity: ${s.lifestyle?.activityLevel ?: "N/A"}, Goal: ${s.lifestyle?.goal ?: "N/A"}, Diet: ${s.lifestyle?.dietaryPreference ?: "N/A"}
             - Conditions: $conds
+            - Favorite Foods: ${favNames.ifBlank { "None saved yet" }}
+            - Today's Gym Session: $gymSummary
             - Daily Calorie Goal: ${s.dailyGoals?.calorieGoal ?: 2000} kcal, Eaten today: $eaten kcal
             - Active Energy Burned: ${workoutBurn + stepBurn} kcal (Workouts: $workoutBurn, Steps: $stepBurn)
             - Net Calories: ${eaten - workoutBurn - stepBurn} kcal
@@ -999,6 +1328,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             AppUiState(
                 initialized = true,
                 splashDone = true,
+                introDoneThisSession = true,
                 foodDatabase = it.foodDatabase
             )
         }
@@ -1061,6 +1391,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             build("photo_progress", "Progress Snapped", "Save your first progress photo", "📸", "general", 1, s.progressPhotos.size)
         )
 
-        persist { it.copy(streaks = updatedStreaks, achievements = newAchievements) }
+        if (updatedStreaks != s.streaks || newAchievements != s.achievements) {
+            persist { it.copy(streaks = updatedStreaks, achievements = newAchievements) }
+        }
     }
 }

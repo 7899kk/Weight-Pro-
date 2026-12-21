@@ -98,13 +98,15 @@ fun GymScreen(
     }
     val todayGymCalories = remember(todaySets, state.bodyWeightKg) {
         todaySets.sumOf { s ->
-            val mins = if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, s.rpe)
-            HealthCalculations.calculateStrengthSetCalories(state.bodyWeightKg, s.muscle, s.setType, s.reps, s.rpe, mins)
+            val effRpe = s.rpe ?: s.rir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+            val mins = if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, effRpe)
+            HealthCalculations.calculateStrengthSetCalories(state.bodyWeightKg, s.muscle, s.setType, s.reps, effRpe, mins)
         }
     }
     val todayGymMinutes = remember(todaySets) {
         todaySets.sumOf { s ->
-            if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, s.rpe)
+            val effRpe = s.rpe ?: s.rir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+            if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, effRpe)
         }
     }
     val todayGymVolume = remember(todaySets, state.bodyWeightKg) {
@@ -122,9 +124,10 @@ fun GymScreen(
         val map = mutableMapOf<String, Pair<StrengthSet, Double>>()
         for (s in gym.sets) {
             if (s.setType == "warmup") continue
-            val e = HealthCalculations.e1rm(s.weight, s.reps)
+            val isBw = s.bodyweight || s.weight <= 0.0
+            val score = if (isBw) s.reps.toDouble() else HealthCalculations.e1rm(s.weight, s.reps)
             val cur = map[s.exercise]
-            if (cur == null || e > cur.second) map[s.exercise] = s to e
+            if (cur == null || score > cur.second) map[s.exercise] = s to score
         }
         map
     }
@@ -242,7 +245,10 @@ fun GymScreen(
                                 r.exercises.forEach { re ->
                                     FilterChip(
                                         selected = exercise == re.name,
-                                        onClick = { exercise = re.name },
+                                        onClick = {
+                                            exercise = re.name
+                                            bodyweight = allExercises.firstOrNull { it.name == re.name }?.bodyweight ?: false
+                                        },
                                         label = { Text("${re.name} · ${re.sets}×${re.reps}", fontSize = 11.sp) }
                                     )
                                 }
@@ -263,7 +269,7 @@ fun GymScreen(
                             filtered.take(18).forEach { def ->
                                 FilterChip(
                                     selected = exercise == def.name,
-                                    onClick = { exercise = def.name; if (def.bodyweight) bodyweight = true },
+                                    onClick = { exercise = def.name; bodyweight = def.bodyweight },
                                     label = { Text(def.name, fontSize = 11.sp) }
                                 )
                             }
@@ -273,8 +279,9 @@ fun GymScreen(
                             Text("Muscle: ${currentDef?.muscle ?: "Other"}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             prevSet?.let { Text("Last: ${if (it.bodyweight) "BW" else "${it.weight}kg"}×${it.reps}", fontSize = 11.sp, color = RingSleep) }
                             prs[exercise]?.let {
+                                val isBw = it.first.bodyweight || it.first.weight <= 0.0
                                 Text(
-                                    if (it.first.bodyweight) "PR: ${it.first.reps} reps BW" else "PR: ${it.second}kg",
+                                    if (isBw) "PR: ${it.first.reps} reps BW" else "PR: ${it.second} kg",
                                     fontSize = 11.sp,
                                     color = RingWeight
                                 )
@@ -297,7 +304,14 @@ fun GymScreen(
                                         .clickable { setType = t },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(t.replaceFirstChar { it.uppercase() }, fontSize = 11.sp, color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        t.replaceFirstChar { it.uppercase() },
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 2.dp)
+                                    )
                                 }
                             }
                         }
@@ -327,14 +341,62 @@ fun GymScreen(
                             Text("Bodyweight exercise", style = MaterialTheme.typography.bodyMedium)
                         }
                         val previewReps = repsText.toIntOrNull()?.coerceIn(1, 500) ?: 10
-                        val previewRpe = rpeText.toDoubleOrNull()
-                        val previewMins = HealthCalculations.estimateStrengthSetMinutes(setType, previewReps, previewRpe)
-                        val previewMet = HealthCalculations.estimateStrengthSetMET(currentDef?.muscle ?: "Other", setType, previewRpe)
+                        val previewRpe = rpeText.toDoubleOrNull()?.takeIf { it in 1.0..10.0 }
+                        val previewRir = rirText.toIntOrNull()?.takeIf { it in 0..10 }
+                        val effectiveRpe = previewRpe ?: previewRir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+                        val previewMins = HealthCalculations.estimateStrengthSetMinutes(setType, previewReps, effectiveRpe)
+                        val previewMet = HealthCalculations.estimateStrengthSetMET(currentDef?.muscle ?: "Other", setType, effectiveRpe)
                         val previewCals = HealthCalculations.calculateStrengthSetCalories(
-                            state.bodyWeightKg, currentDef?.muscle ?: "Other", setType, previewReps, previewRpe, previewMins
+                            state.bodyWeightKg, currentDef?.muscle ?: "Other", setType, previewReps, effectiveRpe, previewMins
                         )
+                        val previewLoadKg = if (bodyweight) state.bodyWeightKg else (weightText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0)
+                        val previewVolume = (previewLoadKg * previewReps).roundToInt()
+                        val previewE1rm = if (!bodyweight && previewLoadKg > 0.0) HealthCalculations.e1rm(previewLoadKg, previewReps) else 0.0
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.09f))
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .testTag("gym_live_preview")
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("LIVE SET ESTIMATE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    if (previewRpe == null && previewRir != null) {
+                                        Text("RIR $previewRir → RPE ${effectiveRpe?.roundToInt()}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column {
+                                        Text("Calories", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("+$previewCals kcal", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFFF8A4C))
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Time / MET", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("~${previewMins}m · ${"%.1f".format(previewMet)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Volume", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("%,d kg".format(previewVolume), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = RingSleep)
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(if (bodyweight) "Load" else "Est. 1RM", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            if (bodyweight) "BW" else if (previewE1rm > 0.0) "$previewE1rm kg" else "—",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            color = RingWeight
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         AuroraPrimaryButton(
-                            text = if (editId != null) "Save Changes" else "+ Add Set (~$previewCals kcal)",
+                            text = if (editId != null) "Save Changes (~$previewCals kcal)" else "+ Add Set (~$previewCals kcal)",
                             onClick = {
                                 val r = repsText.toIntOrNull()
                                 if (r == null || r !in 1..500) { statusMsg = "Enter reps (1–500)."; return@AuroraPrimaryButton }
@@ -348,7 +410,7 @@ fun GymScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Est. +$previewCals kcal · ~$previewMins min (${"%.1f".format(previewMet)} MET × ${state.bodyWeightKg.roundToInt()} kg) · Syncs automatically to Activity & Home.",
+                            "Auto-calculated using ${state.bodyWeightKg.roundToInt()} kg body weight · Syncs automatically to Activity & Home.",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -371,16 +433,20 @@ fun GymScreen(
                                 ) {
                                     Column(Modifier.weight(1f)) {
                                         Text("${s.exercise} · ${s.setType.uppercase()}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        val setMins = if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, s.rpe)
-                                        val setCal = HealthCalculations.calculateStrengthSetCalories(state.bodyWeightKg, s.muscle, s.setType, s.reps, s.rpe, setMins)
+                                        val effRpe = s.rpe ?: s.rir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+                                        val setMins = if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, effRpe)
+                                        val setCal = HealthCalculations.calculateStrengthSetCalories(state.bodyWeightKg, s.muscle, s.setType, s.reps, effRpe, setMins)
                                         Text(
-                                            "${if (s.bodyweight) "BW" else "${s.weight} kg"} × ${s.reps}${s.rpe?.let { " · RPE $it" } ?: ""} · ~$setCal kcal (${setMins}m)",
+                                            "${if (s.bodyweight) "BW" else "${s.weight} kg"} × ${s.reps}${s.rpe?.let { " · RPE $it" } ?: s.rir?.let { " · RIR $it" } ?: ""} · ~$setCal kcal (${setMins}m)",
                                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Text(
                                         "Rep", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.minimumInteractiveComponentSize().clickable { vm.repeatGymSet(s) }.padding(10.dp)
+                                        modifier = Modifier.minimumInteractiveComponentSize().clickable {
+                                            vm.repeatGymSet(s)
+                                            statusMsg = "Repeated ${s.exercise} set."
+                                        }.padding(10.dp)
                                     )
                                     Text(
                                         "Edit", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -415,7 +481,10 @@ fun GymScreen(
                                         "Start", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.minimumInteractiveComponentSize().clickable {
                                             activeRoutine = r
-                                            r.exercises.firstOrNull()?.name?.let { exercise = it }
+                                            r.exercises.firstOrNull()?.name?.let { firstName ->
+                                                exercise = firstName
+                                                bodyweight = allExercises.firstOrNull { it.name == firstName }?.bodyweight ?: false
+                                            }
                                             tab = "log"
                                             statusMsg = "Routine started: ${r.name}"
                                         }.padding(10.dp)
@@ -465,14 +534,22 @@ fun GymScreen(
                         Text("Personal Records (Epley e1RM)", style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(6.dp))
                         if (prs.isEmpty()) Text("Log a working set to see PRs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                        prs.entries.sortedByDescending { it.value.second }.forEach { (name, pair) ->
+                        prs.entries.sortedWith(
+                            compareBy<Map.Entry<String, Pair<StrengthSet, Double>>> { it.value.first.bodyweight || it.value.first.weight <= 0.0 }
+                                .thenByDescending { it.value.second }
+                        ).forEach { (name, pair) ->
+                            val isBw = pair.first.bodyweight || pair.first.weight <= 0.0
                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(name, fontSize = 13.sp)
-                                Text("${pair.second} kg (${pair.first.weight}×${pair.first.reps})", color = RingWeight, fontSize = 12.sp)
+                                Text(
+                                    if (isBw) "${pair.first.reps} reps (BW PR)" else "${pair.second} kg (${pair.first.weight}×${pair.first.reps})",
+                                    color = RingWeight,
+                                    fontSize = 12.sp
+                                )
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text("e1RM = weight × (1 + reps ÷ 30). Estimate, not tested max.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Weighted: Epley e1RM = weight × (1 + reps ÷ 30). Bodyweight: best reps.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     val weekStart = DateUtils.addDays(today, -6)
@@ -579,6 +656,7 @@ fun GymScreen(
 
                     var exName by remember { mutableStateOf("") }
                     var exMuscle by remember { mutableStateOf("Chest") }
+                    var exBodyweight by remember { mutableStateOf(false) }
                     EdgeCard {
                         Text("Add Custom Exercise", style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(8.dp))
@@ -589,9 +667,17 @@ fun GymScreen(
                                 FilterChip(selected = exMuscle == m, onClick = { exMuscle = m }, label = { Text(m, fontSize = 11.sp) })
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = exBodyweight, onCheckedChange = { exBodyweight = it })
+                            Text("Bodyweight exercise", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Spacer(Modifier.height(4.dp))
                         AuroraPrimaryButton("Add Exercise", onClick = {
-                            if (exName.isNotBlank()) { vm.addCustomExercise(exName, exMuscle); exName = "" }
+                            if (exName.isNotBlank()) {
+                                vm.addCustomExercise(exName, exMuscle, exBodyweight)
+                                exName = ""
+                                exBodyweight = false
+                            }
                         })
                     }
                 }

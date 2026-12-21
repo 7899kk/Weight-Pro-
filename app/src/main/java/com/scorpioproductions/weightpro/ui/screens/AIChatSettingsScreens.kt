@@ -1,19 +1,24 @@
 package com.scorpioproductions.weightpro.ui.screens
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,9 +37,13 @@ import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +72,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scorpioproductions.weightpro.BuildConfig
@@ -79,6 +89,7 @@ import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
 import com.scorpioproductions.weightpro.ui.theme.RingSleep
 import com.scorpioproductions.weightpro.ui.theme.StatusError
 import com.scorpioproductions.weightpro.ui.theme.StatusSuccess
+import com.scorpioproductions.weightpro.ui.theme.StatusWarning
 import com.scorpioproductions.weightpro.viewmodel.AppUiState
 import com.scorpioproductions.weightpro.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
@@ -98,6 +109,7 @@ fun AIChatScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
             .imePadding()
     ) {
         EdgeTopBar(
@@ -111,6 +123,23 @@ fun AIChatScreen(
                 }
             }
         )
+
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(50))
+                .padding(horizontal = 12.dp, vertical = 5.dp)
+                .testTag("ai_chat_plan_badge")
+        ) {
+            Text(
+                "Free Group Plan · AI Coach & Gym Unlimited · Photos: 6/day",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
 
         if (!state.apiKeys.hasAnyKey()) {
             EdgeCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), padding = 14.dp) {
@@ -159,10 +188,24 @@ fun AIChatScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(18.dp))
-                            .background(if (isUser) AuroraPrimary else MaterialTheme.colorScheme.surface)
+                            .background(
+                                when {
+                                    isUser -> AuroraPrimary
+                                    msg.isError -> StatusError.copy(alpha = 0.14f)
+                                    else -> MaterialTheme.colorScheme.surface
+                                }
+                            )
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text(msg.content, color = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            msg.content,
+                            color = when {
+                                isUser -> Color.White
+                                msg.isError -> StatusError
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }
@@ -193,16 +236,21 @@ fun AIChatScreen(
             Spacer(Modifier.width(8.dp))
             IconButton(
                 onClick = { if (input.isNotBlank()) { vm.sendChatMessage(input); input = "" } },
-                enabled = !state.aiLoading,
+                enabled = !state.aiLoading && input.isNotBlank(),
                 modifier = Modifier.testTag("ai_chat_send")
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = AuroraSoftViolet)
+                Icon(
+                    Icons.AutoMirrored.Filled.Send,
+                    contentDescription = "Send",
+                    tint = if (!state.aiLoading && input.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 }
 
 // ---------------- SETTINGS & PROFILE ----------------
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: AppUiState,
@@ -409,6 +457,36 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 PlanRow(
+                    icon = Icons.Filled.SystemUpdate,
+                    tintColors = listOf(AuroraPrimary, AuroraSoftViolet),
+                    title = "App Updates",
+                    subtitle = when {
+                        state.updateChecking -> "Checking GitHub releases..."
+                        state.availableUpdate != null -> "New version v${state.availableUpdate.versionLabel} available"
+                        state.updateStatusMessage != null -> state.updateStatusMessage
+                        BuildConfig.BUILD_NUMBER > 0 -> "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD_NUMBER}) · GitHub releases"
+                        else -> "v${BuildConfig.VERSION_NAME} · Check for newer release"
+                    },
+                    rightLabel = when {
+                        state.updateChecking -> "..."
+                        state.availableUpdate != null -> "Download"
+                        else -> "Check"
+                    },
+                    onClick = {
+                        val upd = state.availableUpdate
+                        if (upd != null) {
+                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(upd.downloadUrl)
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
+                            }
+                        } else {
+                            vm.checkForUpdates(manual = true)
+                        }
+                    },
+                    testTag = "settings_check_updates_row"
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                PlanRow(
                     icon = Icons.AutoMirrored.Filled.Logout,
                     tintColors = listOf(Color(0xFF475569), Color(0xFF64748B)),
                     title = "Sign Out",
@@ -418,8 +496,13 @@ fun SettingsScreen(
                 )
             }
 
+            val versionFooter = if (BuildConfig.BUILD_NUMBER > 0) {
+                "WEIGHT PRO v${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD_NUMBER}) · Made By Karthik · Scorpio Productions"
+            } else {
+                "WEIGHT PRO v${BuildConfig.VERSION_NAME} · Made By Karthik · Scorpio Productions"
+            }
             Text(
-                "WEIGHT PRO v${BuildConfig.VERSION_NAME} · Made by Karthik · Scorpio Productions",
+                versionFooter,
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Spacer(Modifier.height(110.dp))
@@ -461,61 +544,214 @@ fun SettingsScreen(
         var glm by remember { mutableStateOf(state.apiKeys.glmApiKey) }
         var openRouter by remember { mutableStateOf(state.apiKeys.openRouterApiKey) }
         var testStatus by remember { mutableStateOf<String?>(null) }
+        var testingProvider by remember { mutableStateOf<String?>(null) }
+
+        fun runKeyTest(provider: String, label: String, rawKey: String) {
+            if (testingProvider != null) return
+            scope.launch {
+                testingProvider = provider
+                testStatus = "Testing $label with a real request..."
+                val sanitized = NetworkServices.sanitizeApiKey(rawKey)
+                val res = vm.testApiKey(provider, sanitized)
+                testingProvider = null
+                testStatus = when (res) {
+                    is NetworkServices.AiResult.Success -> {
+                        val updated = when (provider) {
+                            "groq" -> ApiKeys(
+                                NetworkServices.sanitizeApiKey(gemini),
+                                sanitized,
+                                NetworkServices.sanitizeApiKey(glm),
+                                NetworkServices.sanitizeApiKey(openRouter)
+                            )
+                            "gemini" -> ApiKeys(
+                                sanitized,
+                                NetworkServices.sanitizeApiKey(groq),
+                                NetworkServices.sanitizeApiKey(glm),
+                                NetworkServices.sanitizeApiKey(openRouter)
+                            )
+                            "glm" -> ApiKeys(
+                                NetworkServices.sanitizeApiKey(gemini),
+                                NetworkServices.sanitizeApiKey(groq),
+                                sanitized,
+                                NetworkServices.sanitizeApiKey(openRouter)
+                            )
+                            "openrouter" -> ApiKeys(
+                                NetworkServices.sanitizeApiKey(gemini),
+                                NetworkServices.sanitizeApiKey(groq),
+                                NetworkServices.sanitizeApiKey(glm),
+                                sanitized
+                            )
+                            else -> ApiKeys(
+                                NetworkServices.sanitizeApiKey(gemini),
+                                NetworkServices.sanitizeApiKey(groq),
+                                NetworkServices.sanitizeApiKey(glm),
+                                NetworkServices.sanitizeApiKey(openRouter)
+                            )
+                        }
+                        when (provider) {
+                            "groq" -> groq = sanitized
+                            "gemini" -> gemini = sanitized
+                            "glm" -> glm = sanitized
+                            "openrouter" -> openRouter = sanitized
+                        }
+                        vm.saveApiKeys(updated, silent = true)
+                        "✓ ${res.data} Saved automatically."
+                    }
+                    is NetworkServices.AiResult.Error -> "✗ $label: ${res.message}"
+                }
+            }
+        }
+
+        val draftKeys = remember(gemini, groq, glm, openRouter) {
+            ApiKeys(
+                geminiApiKey = NetworkServices.sanitizeApiKey(gemini),
+                groqApiKey = NetworkServices.sanitizeApiKey(groq),
+                glmApiKey = NetworkServices.sanitizeApiKey(glm),
+                openRouterApiKey = NetworkServices.sanitizeApiKey(openRouter)
+            )
+        }
+        val quota = remember(draftKeys, state.imageScansTodayByProvider, state.providerRemainingToday) {
+            NetworkServices.estimateImageQuota(
+                draftKeys,
+                state.imageScansTodayByProvider,
+                state.providerRemainingToday
+            )
+        }
 
         AlertDialog(
-            onDismissRequest = { showKeysDialog = false },
-            title = { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Key, null, tint = AuroraSoftViolet); Spacer(Modifier.width(8.dp)); Text("AI Provider Keys") } },
+            onDismissRequest = { if (testingProvider == null) showKeysDialog = false },
+            title = { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Key, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(8.dp)); Text("AI Provider Keys") } },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    KeyField("Groq (gsk_...)", groq, { groq = it }) {
-                        scope.launch {
-                            testStatus = "Testing Groq..."
-                            testStatus = when (val r = vm.testApiKey("groq", groq)) {
-                                is NetworkServices.AiResult.Success -> "✓ ${r.data}"
-                                is NetworkServices.AiResult.Error -> "✗ Groq: ${r.message}"
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    // Free 6-member group plan + live daily image scan quota summary
+                    val memberColor = when {
+                        quota.memberRemainingToday <= 0 -> StatusError
+                        quota.memberRemainingToday <= 1 -> StatusWarning
+                        else -> MaterialTheme.colorScheme.primary
+                    }
+                    val memberFraction = (quota.memberRemainingToday.toFloat() / quota.memberDailyLimit.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (quota.providers.isEmpty()) StatusWarning.copy(alpha = 0.12f)
+                                else memberColor.copy(alpha = 0.09f)
+                            )
+                            .border(
+                                1.dp,
+                                if (quota.providers.isEmpty()) StatusWarning.copy(alpha = 0.35f)
+                                else memberColor.copy(alpha = 0.28f),
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(10.dp)
+                            .testTag("settings_image_quota_card")
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Free Group Plan (${quota.groupMemberCount} members)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    "${quota.memberRemainingToday}/${quota.memberDailyLimit} left",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = memberColor
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(memberFraction)
+                                        .height(5.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(memberColor)
+                                )
+                            }
+                            Text(
+                                "${quota.memberDailyLimit} photo scans/day each (${quota.groupDailyBudget}/day group) · Resets midnight\nAI Coach chat, Key tests & Gym: Unlimited (free)",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (quota.providers.isEmpty()) {
+                                Text("Add a Gemini, Groq, GLM, or OpenRouter key below to enable meal photo scans.", fontSize = 11.sp, color = StatusWarning)
+                            } else {
+                                val leftStr = if (quota.hasServerExactCount) "${quota.totalRemainingToday} left today" else "~${quota.totalRemainingToday} left today"
+                                Text(
+                                    "Key capacity: ~${quota.totalEstimatedLimit}/day · ${quota.totalUsedToday} used · $leftStr",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (quota.totalRemainingToday > 0) MaterialTheme.colorScheme.primary else StatusError
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    quota.providers.forEach { pq ->
+                                        val prefix = if (pq.serverRemaining != null) "" else "~"
+                                        val suffix = if (pq.serverRemaining != null) " live" else "/${pq.estimatedDailyLimit}"
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(MaterialTheme.colorScheme.surface)
+                                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                "${pq.label}: $prefix${pq.remainingToday} left$suffix",
+                                                fontSize = 10.sp,
+                                                color = if (pq.remainingToday > 0) MaterialTheme.colorScheme.onSurface else StatusError
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                    KeyField("Gemini (AIza...)", gemini, { gemini = it }) {
-                        scope.launch {
-                            testStatus = "Testing Gemini..."
-                            testStatus = when (val r = vm.testApiKey("gemini", gemini)) {
-                                is NetworkServices.AiResult.Success -> "✓ ${r.data}"
-                                is NetworkServices.AiResult.Error -> "✗ Gemini: ${r.message}"
-                            }
-                        }
+
+                    KeyField("Groq (gsk_...)", groq, { groq = it }, isTesting = testingProvider == "groq", anyTesting = testingProvider != null) {
+                        runKeyTest("groq", "Groq", groq)
                     }
-                    KeyField("GLM / Zhipu (id.secret)", glm, { glm = it }) {
-                        scope.launch {
-                            testStatus = "Testing GLM..."
-                            testStatus = when (val r = vm.testApiKey("glm", glm)) {
-                                is NetworkServices.AiResult.Success -> "✓ ${r.data}"
-                                is NetworkServices.AiResult.Error -> "✗ GLM: ${r.message}"
-                            }
-                        }
+                    KeyField("Gemini (AIza...)", gemini, { gemini = it }, isTesting = testingProvider == "gemini", anyTesting = testingProvider != null) {
+                        runKeyTest("gemini", "Gemini", gemini)
                     }
-                    KeyField("OpenRouter (sk-or-...)", openRouter, { openRouter = it }) {
-                        scope.launch {
-                            testStatus = "Testing OpenRouter..."
-                            testStatus = when (val r = vm.testApiKey("openrouter", openRouter)) {
-                                is NetworkServices.AiResult.Success -> "✓ ${r.data}"
-                                is NetworkServices.AiResult.Error -> "✗ OpenRouter: ${r.message}"
-                            }
-                        }
+                    KeyField("GLM / Zhipu (id.secret)", glm, { glm = it }, isTesting = testingProvider == "glm", anyTesting = testingProvider != null) {
+                        runKeyTest("glm", "GLM", glm)
+                    }
+                    KeyField("OpenRouter (sk-or-...)", openRouter, { openRouter = it }, isTesting = testingProvider == "openrouter", anyTesting = testingProvider != null) {
+                        runKeyTest("openrouter", "OpenRouter", openRouter)
                     }
                     testStatus?.let {
-                        Text(it, fontSize = 12.sp, color = if (it.startsWith("✓")) StatusSuccess else StatusError)
+                        Text(
+                            it,
+                            fontSize = 12.sp,
+                            color = when {
+                                it.startsWith("✓") -> StatusSuccess
+                                it.startsWith("Testing") -> MaterialTheme.colorScheme.primary
+                                else -> StatusError
+                            }
+                        )
                     }
-                    Text("Keys never leave your phone or appear in backups.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Test runs a real quick check and saves verified keys on this phone. Spaces, quotes & 'Bearer ' prefixes are cleaned automatically. Keys never appear in backups.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.saveApiKeys(ApiKeys(gemini.trim(), groq.trim(), glm.trim(), openRouter.trim()))
-                    showKeysDialog = false
-                }) { Text("Save") }
+                TextButton(
+                    enabled = testingProvider == null,
+                    onClick = {
+                        vm.saveApiKeys(draftKeys)
+                        showKeysDialog = false
+                    }
+                ) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { showKeysDialog = false }) { Text("Close") } }
+            dismissButton = {
+                TextButton(enabled = testingProvider == null, onClick = { showKeysDialog = false }) { Text("Close") }
+            }
         )
     }
 
@@ -535,20 +771,44 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun KeyField(label: String, value: String, onChange: (String) -> Unit, onTest: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun KeyField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    isTesting: Boolean,
+    anyTesting: Boolean,
+    onTest: () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-            value = value, onValueChange = onChange,
-            label = { Text(label, fontSize = 11.sp) },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true, modifier = Modifier.weight(1f)
+            value = value,
+            onValueChange = onChange,
+            label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        contentDescription = if (visible) "Hide key" else "Show key",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            },
+            singleLine = true,
+            modifier = Modifier.weight(1f)
         )
-        Text(
-            "Test",
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            modifier = Modifier.minimumInteractiveComponentSize().clickable(onClick = onTest).padding(10.dp)
-        )
+        FilledTonalButton(
+            onClick = onTest,
+            enabled = !anyTesting && value.isNotBlank(),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.width(74.dp).height(48.dp)
+        ) {
+            if (isTesting) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                Text("Test", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
     }
 }

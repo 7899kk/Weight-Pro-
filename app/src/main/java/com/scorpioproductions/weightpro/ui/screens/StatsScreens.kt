@@ -39,6 +39,7 @@ import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
 import com.scorpioproductions.weightpro.ui.components.PlanRow
 import com.scorpioproductions.weightpro.ui.components.SimpleBarChart
 import com.scorpioproductions.weightpro.ui.components.SimpleLineChart
+import com.scorpioproductions.weightpro.ui.components.WeeklyBurnFrequencyLineChart
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
 import com.scorpioproductions.weightpro.ui.theme.AuroraViolet
@@ -74,10 +75,26 @@ fun AnalyticsScreen(
             .sumOf { (if (it.bodyweight) state.bodyWeightKg else it.weight) * it.reps }
         d.takeLast(2) to vol
     }
+    val burnByDate = days7.associateWith { d ->
+        val loggedBurn = state.data.workoutLogs.filter { it.date == d }.sumOf { it.caloriesBurned }
+        if (loggedBurn > 0) loggedBurn
+        else state.gym.sets.filter { it.date == d }.sumOf { it.calories }
+    }
+    val workoutCountByDate = days7.associateWith { d ->
+        val loggedCount = state.data.workoutLogs.count { it.date == d }
+        if (loggedCount > 0) loggedCount
+        else if (state.gym.sets.any { it.date == d }) 1 else 0
+    }
+    val weeklyBurnFrequency = HealthCalculations.calculateWeeklyBurnFrequency(
+        dates = days7,
+        workoutCaloriesByDate = burnByDate,
+        workoutCountByDate = workoutCountByDate,
+        today = DateUtils.todayStr()
+    )
     val avgCal = calBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
     val avgProtein = proteinBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
     val avgWater = waterBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
-    val totalBurn7 = burnBars.sumOf { it.second }.roundToInt()
+    val totalBurn7 = weeklyBurnFrequency.sumOf { it.caloriesBurned }
     val totalVol7 = volumeBars.sumOf { it.second }.roundToInt()
 
     val today = DateUtils.todayStr()
@@ -116,6 +133,15 @@ fun AnalyticsScreen(
                 Text(
                     "Gym: ${balance.gymBurnKcal} · Cardio: ${balance.cardioBurnKcal} · Steps: ${balance.stepBurnKcal} kcal",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            EdgeCard {
+                Text("Weekly Burn & Workout Frequency", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(10.dp))
+                WeeklyBurnFrequencyLineChart(
+                    points = weeklyBurnFrequency,
+                    burnColor = Color(0xFFFF8A4C),
+                    frequencyColor = AuroraPrimary
                 )
             }
             EdgeCard {

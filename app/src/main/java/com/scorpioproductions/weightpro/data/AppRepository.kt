@@ -112,11 +112,39 @@ class AppRepository(private val context: Context) {
 
     fun saveApiKeys(keys: ApiKeys) {
         keysPrefs.edit()
-            .putString("gemini", keys.geminiApiKey.trim())
-            .putString("groq", keys.groqApiKey.trim())
-            .putString("glm", keys.glmApiKey.trim())
-            .putString("openrouter", keys.openRouterApiKey.trim())
+            .putString("gemini", NetworkServices.sanitizeApiKey(keys.geminiApiKey))
+            .putString("groq", NetworkServices.sanitizeApiKey(keys.groqApiKey))
+            .putString("glm", NetworkServices.sanitizeApiKey(keys.glmApiKey))
+            .putString("openrouter", NetworkServices.sanitizeApiKey(keys.openRouterApiKey))
             .apply()
+    }
+
+    private val quotaPrefs by lazy {
+        context.getSharedPreferences("wp_image_quota", Context.MODE_PRIVATE)
+    }
+
+    fun loadDailyImageUsage(today: String): Map<String, Int> {
+        val storedDate = quotaPrefs.getString("date", "") ?: ""
+        if (storedDate != today) return emptyMap()
+        return buildMap {
+            listOf("gemini", "groq", "glm", "openrouter").forEach { p ->
+                val count = quotaPrefs.getInt("used_$p", 0)
+                if (count > 0) put(p, count)
+            }
+        }
+    }
+
+    fun incrementDailyImageUsage(today: String, provider: String): Map<String, Int> {
+        val normalized = provider.trim().lowercase()
+        val storedDate = quotaPrefs.getString("date", "") ?: ""
+        val editor = quotaPrefs.edit()
+        if (storedDate != today) {
+            editor.clear()
+            editor.putString("date", today)
+        }
+        val prev = if (storedDate == today) quotaPrefs.getInt("used_$normalized", 0) else 0
+        editor.putInt("used_$normalized", prev + 1).apply()
+        return loadDailyImageUsage(today)
     }
 
     fun getRestEndEpochMs(): Long = timerPrefs.getLong("rest_end_ms", 0L)
@@ -130,6 +158,7 @@ class AppRepository(private val context: Context) {
         runCatching { photosDir.listFiles()?.forEach { it.delete() } }
         keysPrefs.edit().clear().apply()
         timerPrefs.edit().clear().apply()
+        quotaPrefs.edit().clear().apply()
     }
 
     /** Export backup JSON (keys excluded). */

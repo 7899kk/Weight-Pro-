@@ -2,10 +2,10 @@ name: Build Android APK & Play Bundle
 
 on:
   push:
-    branches: [main, master]
-    tags: ['v*']
+    branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [main, master]
+    branches: [ main, master ]
   workflow_dispatch:
     inputs:
       create_release:
@@ -14,11 +14,12 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: 'Optional tag name'
+        description: 'Optional tag name (defaults to v<versionName>-build.<run_number>)'
         required: false
         type: string
         default: ''
 
+# Strict least-privilege default; jobs only request what they need.
 permissions: {}
 
 jobs:
@@ -27,17 +28,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
 
@@ -45,7 +53,7 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Build release APK & Play Store AAB
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+        run: ./gradlew :app:assembleRelease :app:bundleRelease -PciBuildNumber=${{ github.run_number }} --no-daemon
 
       - name: Prepare Android 9+ compatible signed APK & AAB
         id: sign
@@ -56,50 +64,117 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          OUT="$RUNNER_TEMP/out"
-          mkdir -p "$OUT"
-          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+
+          OUT_DIR="$RUNNER_TEMP/out"
+          mkdir -p "$OUT_DIR"
+
+          BUILD_TOOLS="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+
           VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
-          APK_IN="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
-          AAB_IN="app/build/outputs/bundle/release/app-release.aab"
-          if [ -z "${APK_IN:-}" ] || [ ! -f "$APK_IN" ]; then
-            echo "::error::Release APK not found"
+          UNSIGNED_APK="$(find app/build/outputs/apk/release -name '*unsigned*.apk' -o -name 'app-release.apk' | head -n 1)"
+          UNSIGNED_AAB="app/build/outputs/bundle/release/app-release.aab"
+
+          if [ -z "${UNSIGNED_APK:-}" ] || [ ! -f "$UNSIGNED_APK" ]; then
+            echo "::error::Release APK not found under app/build/outputs/apk/release"
             exit 1
           fi
 
-          ALIGNED="$RUNNER_TEMP/aligned.apk"
-          "$BT/zipalign" -p -f 4 "$APK_IN" "$ALIGNED"
-          KS="$RUNNER_TEMP/upload.jks"
+          # Ensure 4-byte zipalign and 4KB page alignment for .so libraries (Android 9+ & extractNativeLibs=false).
+          ALIGNED_APK="$RUNNER_TEMP/aligned-release.apk"
+          "$ZIPALIGN" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
 
           if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
-            echo "Signing with repository release keystore..."
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS"
-            APK="$OUT/WeightPro-v$VERSION_NAME-release.apk"
-            "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$ALIGNED"
-            AAB="$OUT/WeightPro-v$VERSION_NAME-release.aab"
-            cp "$AAB_IN" "$AAB"
-            jarsigner -keystore "$KS" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$KEY_ALIAS"
+            echo "Signing with repository release keystore (v1 + v2 + v3)..."
+            KS_FILE="$RUNNER_TEMP/release-upload.jks"
+            trap 'rm -f "$KS_FILE"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS_FILE"
+
+            FINAL_APK="$OUT_DIR/WeightPro-v${VERSION_NAME}-release.apk"
+            "$APKSIGNER" sign \
+              --ks "$KS_FILE" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --key-pass "env:KEY_PASSWORD" \
+              --min-sdk-version 21 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$FINAL_APK" \
+              "$ALIGNED_APK"
+
+            FINAL_AAB="$OUT_DIR/WeightPro-v${VERSION_NAME}-release.aab"
+            cp "$UNSIGNED_AAB" "$FINAL_AAB"
+            jarsigner \
+              -keystore "$KS_FILE" \
+              -storepass:env KEYSTORE_PASSWORD \
+              -keypass:env KEY_PASSWORD \
+              -sigalg SHA256withRSA \
+              -digestalg SHA-256 \
+              "$FINAL_AAB" \
+              "$KEY_ALIAS"
+
+            rm -f "$KS_FILE"
             echo "signed_mode=release" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Release signing secrets are not configured. Building a debug-signed APK (v1+v2+v3) for testing only."
-            if [ -f debug.keystore ]; then
-              cp debug.keystore "$KS"
+            echo "::warning::Release signing secrets are not configured. Building a debug-signed APK (v1+v2+v3) for testing only. Uninstall older differently-signed builds before installing, and configure KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD for permanent updates and Play Store publishing."
+            FALLBACK_KS="$RUNNER_TEMP/fallback-debug.keystore"
+            trap 'rm -f "$FALLBACK_KS"' EXIT
+            if [ -f "debug.keystore" ]; then
+              cp "debug.keystore" "$FALLBACK_KS"
+            elif [ -f "debug.keystore.base64" ]; then
+              tr -d '\r\n ' < "debug.keystore.base64" | base64 --decode > "$FALLBACK_KS"
             else
-              keytool -genkeypair -v -keystore "$KS" -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+              keytool -genkeypair -v \
+                -keystore "$FALLBACK_KS" \
+                -alias androiddebugkey \
+                -storepass android \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
             fi
-            APK="$OUT/WeightPro-v$VERSION_NAME-installable-debug.apk"
-            "$BT/apksigner" sign --ks "$KS" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$ALIGNED"
-            AAB="$OUT/WeightPro-v$VERSION_NAME-unsigned.aab"
-            cp "$AAB_IN" "$AAB"
+
+            FINAL_APK="$OUT_DIR/WeightPro-v${VERSION_NAME}-installable-debug.apk"
+            "$APKSIGNER" sign \
+              --ks "$FALLBACK_KS" \
+              --ks-key-alias androiddebugkey \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --min-sdk-version 21 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$FINAL_APK" \
+              "$ALIGNED_APK"
+
+            FINAL_AAB="$OUT_DIR/WeightPro-v${VERSION_NAME}-unsigned.aab"
+            cp "$UNSIGNED_AAB" "$FINAL_AAB"
+            rm -f "$FALLBACK_KS"
             echo "signed_mode=debug" >> "$GITHUB_OUTPUT"
           fi
 
-          rm -f "$KS"
-          "$BT/apksigner" verify --min-sdk-version 21 "$APK"
-          echo "apk_filename=$(basename "$APK")" >> "$GITHUB_OUTPUT"
-          echo "aab_filename=$(basename "$AAB")" >> "$GITHUB_OUTPUT"
+          # Verify APK signature schemes (v1 + v2 + v3 for full Android 9+ compatibility).
+          "$APKSIGNER" verify --verbose --min-sdk-version 21 "$FINAL_APK" | head -n 12
+          "$ZIPALIGN" -c -v 4 "$FINAL_APK" | tail -n 5
+
+          echo "apk_filename=$(basename "$FINAL_APK")" >> "$GITHUB_OUTPUT"
+          echo "aab_filename=$(basename "$FINAL_AAB")" >> "$GITHUB_OUTPUT"
+
+      - name: Verify no API keys baked into APK
+        env:
+          APK_PATH: ${{ runner.temp }}/out/${{ steps.sign.outputs.apk_filename }}
+        run: |
+          set -euo pipefail
+          if unzip -p "$APK_PATH" 'assets/*' 2>/dev/null | grep -qE 'AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}'; then
+            echo "::error::Potential API key detected inside APK assets!"
+            exit 1
+          fi
+          echo "APK asset secret scan passed."
 
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4
@@ -121,22 +196,26 @@ jobs:
     name: Publish GitHub Release
     needs: build
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v'))) ||
       (github.event_name == 'workflow_dispatch' && inputs.create_release)
     runs-on: ubuntu-latest
     permissions:
       contents: write
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
         with:
           name: weight-pro-apk
           path: release-assets
 
-      - uses: actions/download-artifact@v4
+      - name: Download AAB artifact
+        uses: actions/download-artifact@v4
         with:
           name: weight-pro-aab
           path: release-assets
@@ -150,7 +229,7 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "push" ]; then
+          if [ "$EVENT_NAME" = "push" ] && [[ "$REF_NAME" == v* ]]; then
             TAG="$REF_NAME"
           elif [ -n "$INPUT_TAG" ]; then
             TAG="$INPUT_TAG"
@@ -158,11 +237,13 @@ jobs:
             VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
             TAG="v${VERSION_NAME}-build.${RUN_NUMBER}"
           fi
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
+              --latest \
               --title "Weight Pro $TAG" \
-              --notes "Built from source via GitHub Actions. Uninstall older builds signed with a different key before installing." \
+              --notes "Built from source via GitHub Actions with v1 + v2 + v3 signing for Android 9+ compatibility. Installing over an older build signed with the same key keeps all your data." \
               --generate-notes
           fi

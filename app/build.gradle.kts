@@ -9,11 +9,15 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        val ciBuildNumber = (project.findProperty("ciBuildNumber") as? String)
+            ?.toIntOrNull()
+            ?.coerceAtLeast(0) ?: 0
         applicationId = "com.aistudio.weightpro.wpkxmt"
         minSdk = 24
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.6.2"
+        versionCode = 13 + ciBuildNumber
+        versionName = "1.6.3"
+        buildConfigField("int", "BUILD_NUMBER", ciBuildNumber.toString())
 
         vectorDrawables {
             useSupportLibrary = true

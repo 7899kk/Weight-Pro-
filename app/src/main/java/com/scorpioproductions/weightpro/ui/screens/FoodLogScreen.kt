@@ -88,7 +88,8 @@ import kotlin.math.roundToInt
 fun FoodLogScreen(
     state: AppUiState,
     vm: MainViewModel,
-    autoLaunchPhoto: Boolean = false
+    autoLaunchPhoto: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val today = DateUtils.todayStr()
     val meals = listOf("Breakfast", "Lunch", "Dinner", "Snacks")
@@ -110,8 +111,11 @@ fun FoodLogScreen(
         }
     }
 
-    LaunchedEffect(autoLaunchPhoto) {
-        if (autoLaunchPhoto && !launchedAutoPhoto) {
+    LaunchedEffect(autoLaunchPhoto, state.pendingAutoLaunchPhoto) {
+        if (state.pendingAutoLaunchPhoto) {
+            vm.consumePhotoScanRequest()
+            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } else if (autoLaunchPhoto && !launchedAutoPhoto) {
             launchedAutoPhoto = true
             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
@@ -239,7 +243,9 @@ fun FoodLogScreen(
                                 m, fontSize = 12.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
                     }
@@ -412,6 +418,13 @@ fun FoodLogScreen(
                 vm.logMultipleFoodItems(entries)
                 vm.clearPhotoState()
                 showPhotoDialog = false
+            },
+            onOpenSettings = onOpenSettings?.let { open ->
+                {
+                    vm.clearPhotoState()
+                    showPhotoDialog = false
+                    open()
+                }
             }
         )
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,22 +62,29 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.scorpioproductions.weightpro.domain.HealthCalculations
 import com.scorpioproductions.weightpro.ui.theme.AuroraDeepViolet
 import com.scorpioproductions.weightpro.ui.theme.AuroraIndigo
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
 import com.scorpioproductions.weightpro.ui.theme.AuroraViolet
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 val AuroraGradientBrush = Brush.linearGradient(
     listOf(AuroraIndigo, AuroraViolet, AuroraSoftViolet)
@@ -512,16 +523,14 @@ fun FloatingBottomNav(
                             color = tint,
                             maxLines = 1
                         )
-                        if (active) {
-                            Spacer(Modifier.height(1.dp))
-                            Box(
-                                modifier = Modifier
-                                    .width(18.dp)
-                                    .height(2.5.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(tint)
-                            )
-                        }
+                        Spacer(Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(2.5.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(if (active) tint else Color.Transparent)
+                        )
                     }
                 }
             }
@@ -659,6 +668,289 @@ fun SimpleBarChart(
             values.forEach { (label, _) ->
                 Text(label, fontSize = 10.sp, color = labelColor, maxLines = 1)
             }
+        }
+    }
+}
+
+@Composable
+fun WeeklyBurnFrequencyLineChart(
+    points: List<HealthCalculations.WeeklyBurnFrequencyPoint>,
+    burnColor: Color,
+    frequencyColor: Color,
+    modifier: Modifier = Modifier
+) {
+    if (points.isEmpty()) return
+    val defaultIndex = points.indexOfLast { it.isToday }.takeIf { it >= 0 } ?: points.lastIndex
+    var selectedIndex by remember(points.map { it.date }) { mutableIntStateOf(defaultIndex) }
+    val safeIndex = selectedIndex.coerceIn(0, points.lastIndex)
+    val selected = points[safeIndex]
+
+    val totalBurn = points.sumOf { it.caloriesBurned }
+    val totalWorkouts = points.sumOf { it.workoutCount }
+    val activeDays = points.count { it.workoutCount > 0 || it.caloriesBurned > 0 }
+    val maxBurn = (points.maxOfOrNull { it.caloriesBurned } ?: 0).let {
+        if (it <= 0) 500 else (ceil(it / 100.0) * 100).toInt().coerceAtLeast(100)
+    }
+    val maxWorkouts = (points.maxOfOrNull { it.workoutCount } ?: 0).coerceAtLeast(2)
+
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val hasData = totalBurn > 0 || totalWorkouts > 0
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "Weekly calorie burn and workout frequency line chart. Total burn $totalBurn kcal, $totalWorkouts workouts across $activeDays active days."
+            }
+            .testTag("weekly_burn_frequency_chart"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // KPI summary strip
+        Row(
+            modifier = Modifier.fillMaxWidth().testTag("weekly_burn_kpi_row"),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text("Weekly Burn", fontSize = 10.sp, color = mutedColor)
+                Text("%,d kcal".format(totalBurn), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = burnColor)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Workouts", fontSize = 10.sp, color = mutedColor)
+                Text("$totalWorkouts", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = frequencyColor)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("Active Days", fontSize = 10.sp, color = mutedColor)
+                Text("$activeDays / ${points.size}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+
+        // Legend + interactive selected day readout
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(10.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(burnColor))
+                    Text("kcal burned", fontSize = 10.sp, color = mutedColor)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).border(2.dp, frequencyColor, CircleShape))
+                    Text("Workouts", fontSize = 10.sp, color = mutedColor)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                val wkLabel = if (selected.workoutCount == 1) "1 workout" else "${selected.workoutCount} workouts"
+                Text(
+                    "${selected.label} · %,d kcal · $wkLabel".format(selected.caloriesBurned),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
+                )
+            }
+        }
+
+        // Dual-axis interactive Canvas line chart
+        Row(
+            modifier = Modifier.fillMaxWidth().height(168.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left Y-axis (kcal)
+            Column(
+                modifier = Modifier.width(34.dp).fillMaxSize().padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End
+            ) {
+                Text("$maxBurn", fontSize = 9.sp, color = burnColor.copy(alpha = 0.85f), maxLines = 1)
+                Text("${maxBurn / 2}", fontSize = 9.sp, color = mutedColor, maxLines = 1)
+                Text("0", fontSize = 9.sp, color = mutedColor, maxLines = 1)
+            }
+            Spacer(Modifier.width(6.dp))
+
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize()
+                    .pointerInput(points.size) {
+                        detectTapGestures { offset ->
+                            val step = if (points.size > 1) size.width.toFloat() / (points.size - 1) else size.width.toFloat()
+                            val idx = if (points.size > 1) (offset.x / step).roundToInt().coerceIn(0, points.lastIndex) else 0
+                            selectedIndex = idx
+                        }
+                    }
+            ) {
+                val topPad = 12.dp.toPx()
+                val bottomPad = 10.dp.toPx()
+                val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
+                val stepX = if (points.size > 1) size.width / (points.size - 1) else 0f
+
+                // Horizontal guide lines
+                listOf(0f, 0.5f, 1f).forEach { frac ->
+                    val y = topPad + chartH * frac
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+
+                val burnCoords = points.mapIndexed { i, p ->
+                    val x = if (points.size > 1) i * stepX else size.width / 2f
+                    val y = topPad + chartH * (1f - (p.caloriesBurned.toFloat() / maxBurn.toFloat()).coerceIn(0f, 1f))
+                    Offset(x, y)
+                }
+                val freqCoords = points.mapIndexed { i, p ->
+                    val x = if (points.size > 1) i * stepX else size.width / 2f
+                    val y = topPad + chartH * (1f - (p.workoutCount.toFloat() / maxWorkouts.toFloat()).coerceIn(0f, 1f))
+                    Offset(x, y)
+                }
+
+                // Selected day vertical highlight guide
+                val selX = burnCoords[safeIndex].x
+                drawLine(
+                    color = frequencyColor.copy(alpha = 0.25f),
+                    start = Offset(selX, topPad - 4.dp.toPx()),
+                    end = Offset(selX, topPad + chartH),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                )
+
+                fun buildSmoothPath(coords: List<Offset>): Path = Path().apply {
+                    if (coords.isEmpty()) return@apply
+                    moveTo(coords.first().x, coords.first().y)
+                    for (i in 0 until coords.lastIndex) {
+                        val p0 = coords[i]
+                        val p1 = coords[i + 1]
+                        val cx = (p0.x + p1.x) / 2f
+                        cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+                    }
+                }
+
+                // Burn curve gradient area + stroke
+                if (burnCoords.size > 1) {
+                    val burnLine = buildSmoothPath(burnCoords)
+                    val burnFill = Path().apply {
+                        addPath(burnLine)
+                        lineTo(burnCoords.last().x, topPad + chartH)
+                        lineTo(burnCoords.first().x, topPad + chartH)
+                        close()
+                    }
+                    drawPath(
+                        path = burnFill,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(burnColor.copy(alpha = 0.24f), Color.Transparent),
+                            startY = topPad,
+                            endY = topPad + chartH
+                        )
+                    )
+                    drawPath(
+                        path = burnLine,
+                        color = burnColor,
+                        style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+
+                    // Workout frequency dashed smooth line
+                    val freqLine = buildSmoothPath(freqCoords)
+                    drawPath(
+                        path = freqLine,
+                        color = frequencyColor,
+                        style = Stroke(
+                            width = 2.3.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
+                        )
+                    )
+                }
+
+                // Data point nodes
+                burnCoords.forEachIndexed { idx, p ->
+                    val isSel = idx == safeIndex
+                    if (isSel) {
+                        drawCircle(burnColor.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = p)
+                    }
+                    drawCircle(surfaceColor, radius = if (isSel) 5.dp.toPx() else 3.8.dp.toPx(), center = p)
+                    drawCircle(burnColor, radius = if (isSel) 3.8.dp.toPx() else 2.8.dp.toPx(), center = p)
+                }
+                freqCoords.forEachIndexed { idx, p ->
+                    val isSel = idx == safeIndex
+                    if (isSel) {
+                        drawCircle(frequencyColor.copy(alpha = 0.20f), radius = 8.dp.toPx(), center = p)
+                    }
+                    drawCircle(surfaceColor, radius = if (isSel) 4.6.dp.toPx() else 3.5.dp.toPx(), center = p)
+                    drawCircle(frequencyColor, radius = if (isSel) 4.6.dp.toPx() else 3.5.dp.toPx(), center = p, style = Stroke(width = 2.dp.toPx()))
+                }
+            }
+
+            Spacer(Modifier.width(6.dp))
+            // Right Y-axis (workout count)
+            Column(
+                modifier = Modifier.width(20.dp).fillMaxSize().padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text("${maxWorkouts}x", fontSize = 9.sp, color = frequencyColor.copy(alpha = 0.85f), maxLines = 1)
+                Text("${(maxWorkouts / 2f).roundToInt()}x", fontSize = 9.sp, color = mutedColor, maxLines = 1)
+                Text("0", fontSize = 9.sp, color = mutedColor, maxLines = 1)
+            }
+        }
+
+        // Interactive X-axis day chips (full 48dp touch target around compact pill)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 40.dp, end = 26.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            points.forEachIndexed { idx, p ->
+                val isSel = idx == safeIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { selectedIndex = idx },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isSel) frequencyColor.copy(alpha = 0.14f) else Color.Transparent)
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (p.isToday) "Now" else p.label.take(2),
+                            fontSize = 10.sp,
+                            fontWeight = if (isSel || p.isToday) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSel) frequencyColor else if (p.isToday) MaterialTheme.colorScheme.onSurface else mutedColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!hasData) {
+            Text(
+                "Log a gym set or workout to see your 7-day calorie burn and workout trend. Tap any day to inspect.",
+                fontSize = 11.sp,
+                color = mutedColor
+            )
+        } else {
+            Text(
+                "Tap any day above to inspect exact burn and workout sessions.",
+                fontSize = 10.sp,
+                color = mutedColor
+            )
         }
     }
 }

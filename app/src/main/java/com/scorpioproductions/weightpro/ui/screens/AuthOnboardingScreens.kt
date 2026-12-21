@@ -25,8 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -101,14 +105,18 @@ fun SplashScreen(darkTheme: Boolean = false) {
 @Composable
 fun AuthScreen(
     hasExistingAccount: Boolean,
-    onLogin: (email: String, password: String) -> String?,
-    onSignup: (name: String, email: String, password: String) -> String?
+    hasSecurityQuestionConfigured: Boolean = false,
+    onLogin: (email: String, password: String, favoriteHero: String) -> String?,
+    onSignup: (name: String, email: String, password: String, favoriteHero: String) -> String?,
+    onResetPassword: (email: String, favoriteHero: String, newPassword: String) -> String? = { _, _, _ -> null }
 ) {
     var isSignUp by remember { mutableStateOf(!hasExistingAccount) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var favoriteHero by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var showForgotDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -180,24 +188,130 @@ fun AuthScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().testTag("auth_password_input")
             )
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Security Question: Favorite hero",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = favoriteHero,
+                onValueChange = { favoriteHero = it; error = null },
+                label = { Text("Favorite hero") },
+                placeholder = { Text("e.g. Iron Man, Spider-Man") },
+                supportingText = {
+                    if (!isSignUp && hasExistingAccount && !hasSecurityQuestionConfigured) {
+                        Text("First-time setup: enter your answer to save it securely.")
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("auth_security_answer_input")
+            )
             if (error != null) {
                 Spacer(Modifier.height(10.dp))
                 Text(error!!, color = StatusError, style = MaterialTheme.typography.bodyMedium)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             AuroraPrimaryButton(
                 text = if (isSignUp) "Create Account" else "Sign In",
                 onClick = {
-                    error = if (isSignUp) onSignup(name, email, password) else onLogin(email, password)
+                    error = if (isSignUp) {
+                        onSignup(name, email, password, favoriteHero)
+                    } else {
+                        onLogin(email, password, favoriteHero)
+                    }
                 },
                 testTag = "auth_submit_button"
             )
+            if (!isSignUp && hasExistingAccount && hasSecurityQuestionConfigured) {
+                Spacer(Modifier.height(4.dp))
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    TextButton(
+                        onClick = { showForgotDialog = true },
+                        modifier = Modifier.testTag("auth_forgot_password_button")
+                    ) {
+                        Text("Forgot password? Reset with Favorite hero")
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            text = "Made by Karthik · Scorpio Productions",
+            text = "AK Productions · Made By Karthik",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (showForgotDialog) {
+        var resetEmail by remember { mutableStateOf(email) }
+        var resetHero by remember { mutableStateOf("") }
+        var resetNewPass by remember { mutableStateOf("") }
+        var resetErr by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { showForgotDialog = false },
+            title = { Text("Reset Password") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Answer your security question (Favorite hero) to set a new password.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = resetEmail,
+                        onValueChange = { resetEmail = it; resetErr = null },
+                        label = { Text("Email") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                    )
+                    OutlinedTextField(
+                        value = resetHero,
+                        onValueChange = { resetHero = it; resetErr = null },
+                        label = { Text("Favorite hero") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = resetNewPass,
+                        onValueChange = { resetNewPass = it; resetErr = null },
+                        label = { Text("New password (6+ chars)") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    )
+                    resetErr?.let { Text(it, color = StatusError, fontSize = 12.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val res = onResetPassword(resetEmail, resetHero, resetNewPass)
+                        if (res == null) {
+                            email = resetEmail
+                            favoriteHero = resetHero
+                            password = ""
+                            showForgotDialog = false
+                        } else {
+                            resetErr = res
+                        }
+                    },
+                    modifier = Modifier.testTag("reset_password_confirm_button")
+                ) { Text("Reset") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showForgotDialog = false }) { Text("Cancel") }
+            }
         )
     }
 }
@@ -377,6 +491,11 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(6.dp))
                 Text("Helps personalize food warnings and AI tips.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
+                fun toggleCondition(updated: HealthConditions) {
+                    val hasAny = updated.diabetesType2 || updated.highBloodPressure || updated.pcos ||
+                        updated.thyroidHypo || updated.highCholesterol || updated.heartCondition
+                    conditions = updated.copy(none = !hasAny)
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = conditions.none,
@@ -385,32 +504,32 @@ fun OnboardingScreen(
                     )
                     FilterChip(
                         selected = conditions.diabetesType2,
-                        onClick = { conditions = conditions.copy(diabetesType2 = !conditions.diabetesType2, none = false) },
+                        onClick = { toggleCondition(conditions.copy(diabetesType2 = !conditions.diabetesType2)) },
                         label = { Text("Diabetes T2") }
                     )
                     FilterChip(
                         selected = conditions.highBloodPressure,
-                        onClick = { conditions = conditions.copy(highBloodPressure = !conditions.highBloodPressure, none = false) },
+                        onClick = { toggleCondition(conditions.copy(highBloodPressure = !conditions.highBloodPressure)) },
                         label = { Text("High BP") }
                     )
                     FilterChip(
                         selected = conditions.pcos,
-                        onClick = { conditions = conditions.copy(pcos = !conditions.pcos, none = false) },
+                        onClick = { toggleCondition(conditions.copy(pcos = !conditions.pcos)) },
                         label = { Text("PCOS") }
                     )
                     FilterChip(
                         selected = conditions.thyroidHypo,
-                        onClick = { conditions = conditions.copy(thyroidHypo = !conditions.thyroidHypo, none = false) },
+                        onClick = { toggleCondition(conditions.copy(thyroidHypo = !conditions.thyroidHypo)) },
                         label = { Text("Hypothyroid") }
                     )
                     FilterChip(
                         selected = conditions.highCholesterol,
-                        onClick = { conditions = conditions.copy(highCholesterol = !conditions.highCholesterol, none = false) },
+                        onClick = { toggleCondition(conditions.copy(highCholesterol = !conditions.highCholesterol)) },
                         label = { Text("High Cholesterol") }
                     )
                     FilterChip(
                         selected = conditions.heartCondition,
-                        onClick = { conditions = conditions.copy(heartCondition = !conditions.heartCondition, none = false) },
+                        onClick = { toggleCondition(conditions.copy(heartCondition = !conditions.heartCondition)) },
                         label = { Text("Heart Condition") }
                     )
                 }

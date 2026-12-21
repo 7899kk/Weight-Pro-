@@ -43,6 +43,11 @@ object DateUtils {
         return (days - 1 downTo 0).map { offset -> addDays(endDate, -offset) }
     }
 
+    fun shortWeekday(dateStr: String): String {
+        val parsed = runCatching { dateFormat().parse(dateStr) }.getOrNull() ?: return dateStr.takeLast(2)
+        return SimpleDateFormat("EEE", Locale.US).format(parsed)
+    }
+
     fun greeting(): String {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         return when {
