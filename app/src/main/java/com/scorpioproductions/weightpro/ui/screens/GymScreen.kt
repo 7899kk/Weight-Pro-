@@ -72,14 +72,6 @@ private data class SetPreviewMetrics(
     val e1rm: Double
 )
 
-private data class SetPreviewMetrics(
-    val mins: Int,
-    val met: Double,
-    val cals: Int,
-    val volume: Int,
-    val e1rm: Double
-)
-
 /**
  * Full native port of GymPage.tsx (v1.6.0):
  * Log, Routines, History & PRs (Epley e1RM, weekly volume, heatmap, 8-week calendar),
