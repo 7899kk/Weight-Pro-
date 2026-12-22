@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -161,7 +162,7 @@ fun WeightTrackerScreen(
         }
     }
 
-    val chartPoints = remember(sorted, chartRangeDays) {
+    val chartPoints = remember(sorted, chartRangeDays, today) {
         if (chartRangeDays == 0) sorted
         else {
             val cutoff = DateUtils.addDays(today, -(chartRangeDays - 1))
@@ -464,14 +465,18 @@ fun WeightTrackerScreen(
                         )
                     }
                 } else {
+                    val chartDisplayVals = remember(chartPoints, isLbs) {
+                        chartPoints.map { formatDisplayWeight(it.weight, isLbs) }
+                    }
                     SimpleLineChart(
-                        values = chartPoints.map { formatDisplayWeight(it.weight, isLbs) },
+                        values = chartDisplayVals,
                         lineColor = RingWeight
                     )
-                    val vals = chartPoints.map { it.weight }
-                    val minKg = vals.minOrNull() ?: 0.0
-                    val maxKg = vals.maxOrNull() ?: 0.0
-                    val avgKg = vals.average()
+                    val chartStats = remember(chartPoints) {
+                        val vals = chartPoints.map { it.weight }
+                        Triple(vals.minOrNull() ?: 0.0, vals.average(), vals.maxOrNull() ?: 0.0)
+                    }
+                    val (minKg, avgKg, maxKg) = chartStats
                     Spacer(Modifier.height(4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -527,7 +532,7 @@ fun WeightTrackerScreen(
                         )
                     }
                 } else {
-                    val newestFirst = sorted.reversed().take(40)
+                    val newestFirst = remember(sorted) { sorted.reversed().take(40) }
                     newestFirst.forEachIndexed { idx, entry ->
                         if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         val prevEntry = newestFirst.getOrNull(idx + 1)
@@ -642,10 +647,12 @@ fun WeightTrackerScreen(
                 val waist = waistInput.toDoubleOrNull() ?: 0.0
                 val neck = neckInput.toDoubleOrNull() ?: 0.0
                 val hip = hipInput.toDoubleOrNull() ?: 0.0
-                val estBf = if (gender.equals("Female", ignoreCase = true)) {
-                    HealthCalculations.calculateBodyFatFemale(waist, hip, neck, heightCm)
-                } else {
-                    HealthCalculations.calculateBodyFatMale(waist, neck, heightCm)
+                val estBf = remember(waist, neck, hip, heightCm, gender) {
+                    if (gender.equals("Female", ignoreCase = true)) {
+                        HealthCalculations.calculateBodyFatFemale(waist, hip, neck, heightCm)
+                    } else {
+                        HealthCalculations.calculateBodyFatMale(waist, neck, heightCm)
+                    }
                 }
                 if (estBf > 0) {
                     Spacer(Modifier.height(8.dp))
@@ -723,6 +730,7 @@ fun WeightTrackerScreen(
                                             bitmap = it.asImageBitmap(),
                                             contentDescription = "Progress photo ${photo.date}",
                                             contentScale = ContentScale.Crop,
+                                            filterQuality = FilterQuality.High,
                                             modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                                         )
                                     } ?: Box(

@@ -159,6 +159,12 @@ fun EdgeHomeScreen(
     val streak = data.streaks.currentStreak
 
     val glowAlpha = if (state.isDarkTheme) 0.14f else 0.06f
+    val topGlowBrush = remember(glowAlpha) {
+        Brush.verticalGradient(listOf(AuroraPrimary.copy(alpha = glowAlpha), Color.Transparent))
+    }
+    val weightProgressBrush = remember {
+        Brush.horizontalGradient(listOf(AuroraViolet, RingWeight))
+    }
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
@@ -171,11 +177,7 @@ fun EdgeHomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(180.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(AuroraPrimary.copy(alpha = glowAlpha), Color.Transparent)
-                    )
-                )
+                .background(topGlowBrush)
         )
         Column(
             modifier = Modifier
@@ -528,7 +530,7 @@ fun EdgeHomeScreen(
                         .fillMaxWidth(weightProgress.coerceIn(0f, 1f))
                         .height(6.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Brush.horizontalGradient(listOf(AuroraViolet, RingWeight)))
+                        .background(weightProgressBrush)
                 )
             }
         }

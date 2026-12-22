@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,8 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -145,10 +145,14 @@ fun IntroWritingScreen(
         finishOnce()
     }
 
-    val bgColors = if (darkTheme) {
-        listOf(EdgeBg, Color(0xFF151833), EdgeBg)
-    } else {
-        listOf(MaterialTheme.colorScheme.background, Color(0xFFEEF2FF), MaterialTheme.colorScheme.background)
+    val bgBase = MaterialTheme.colorScheme.background
+    val bgBrush = remember(darkTheme, bgBase) {
+        val colors = if (darkTheme) {
+            listOf(EdgeBg, Color(0xFF151833), EdgeBg)
+        } else {
+            listOf(bgBase, Color(0xFFEEF2FF), bgBase)
+        }
+        Brush.verticalGradient(colors)
     }
     val inkColor = if (darkTheme) Color.White else MaterialTheme.colorScheme.onBackground
     val accentColor = if (darkTheme) AuroraSoftViolet else AuroraPrimary
@@ -157,8 +161,8 @@ fun IntroWritingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .alpha(screenAlpha.value)
-            .background(Brush.verticalGradient(bgColors))
+            .graphicsLayer { alpha = screenAlpha.value }
+            .background(bgBrush)
             .testTag("intro_writing_screen")
     ) {
         // Skip button (48.dp touch target)
@@ -214,7 +218,7 @@ fun IntroWritingScreen(
                         modifier = Modifier
                             .width(2.5.dp)
                             .height(32.dp)
-                            .alpha(cursorBlink)
+                            .graphicsLayer { alpha = cursorBlink }
                             .clip(RoundedCornerShape(2.dp))
                             .background(accentColor)
                     )
@@ -223,38 +227,41 @@ fun IntroWritingScreen(
 
             Spacer(Modifier.height(6.dp))
 
-            // Animated calligraphic underline flourish
-            Canvas(
+            // Animated calligraphic underline flourish (zero per-frame Path/Brush allocations)
+            Spacer(
                 modifier = Modifier
                     .width(210.dp)
                     .height(18.dp)
-            ) {
-                val p = flourishProgress.value
-                if (p > 0f) {
-                    val w = size.width
-                    val h = size.height
-                    val fullPath = Path().apply {
-                        moveTo(w * 0.04f, h * 0.62f)
-                        cubicTo(
-                            w * 0.30f, h * 0.10f,
-                            w * 0.68f, h * 0.92f,
-                            w * 0.96f, h * 0.34f
-                        )
-                    }
-                    val measure = PathMeasure().apply { setPath(fullPath, false) }
-                    val segment = Path()
-                    measure.getSegment(0f, measure.length * p, segment, true)
-                    drawPath(
-                        path = segment,
-                        brush = Brush.horizontalGradient(listOf(AuroraPrimary, AuroraViolet, AuroraSoftViolet)),
-                        style = Stroke(
+                    .drawWithCache {
+                        val w = size.width
+                        val h = size.height
+                        val fullPath = Path().apply {
+                            moveTo(w * 0.04f, h * 0.62f)
+                            cubicTo(
+                                w * 0.30f, h * 0.10f,
+                                w * 0.68f, h * 0.92f,
+                                w * 0.96f, h * 0.34f
+                            )
+                        }
+                        val measure = PathMeasure().apply { setPath(fullPath, false) }
+                        val totalLen = measure.length
+                        val segment = Path()
+                        val brush = Brush.horizontalGradient(listOf(AuroraPrimary, AuroraViolet, AuroraSoftViolet))
+                        val stroke = Stroke(
                             width = 3.dp.toPx(),
                             cap = StrokeCap.Round,
                             join = StrokeJoin.Round
                         )
-                    )
-                }
-            }
+                        onDrawBehind {
+                            val p = flourishProgress.value
+                            if (p > 0f) {
+                                segment.reset()
+                                measure.getSegment(0f, totalLen * p, segment, true)
+                                drawPath(path = segment, brush = brush, style = stroke)
+                            }
+                        }
+                    }
+            )
 
             Spacer(Modifier.height(14.dp))
 
@@ -280,7 +287,7 @@ fun IntroWritingScreen(
                         modifier = Modifier
                             .width(2.dp)
                             .height(20.dp)
-                            .alpha(cursorBlink)
+                            .graphicsLayer { alpha = cursorBlink }
                             .clip(RoundedCornerShape(2.dp))
                             .background(accentColor)
                     )
@@ -293,7 +300,7 @@ fun IntroWritingScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.alpha(brandBadgeAlpha.value)
+                modifier = Modifier.graphicsLayer { alpha = brandBadgeAlpha.value }
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_fg_img),

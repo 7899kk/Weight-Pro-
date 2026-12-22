@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,6 +59,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,6 +106,14 @@ fun AIChatScreen(
 ) {
     var input by remember { mutableStateOf("") }
     val messages = state.data.chatMessages
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(messages.size, state.aiLoading) {
+        val totalItems = messages.size + (if (state.aiLoading) 1 else 0)
+        if (totalItems > 0) {
+            listState.animateScrollToItem(totalItems - 1)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -116,8 +126,11 @@ fun AIChatScreen(
             title = "AI Coach",
             onBack = onBack,
             trailing = {
+                IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("ai_chat_settings_button")) {
+                    Icon(Icons.Filled.Key, contentDescription = "AI keys & status", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (messages.isNotEmpty()) {
-                    IconButton(onClick = { vm.clearChat() }) {
+                    IconButton(onClick = { vm.clearChat() }, modifier = Modifier.testTag("ai_chat_clear_button")) {
                         Icon(Icons.Filled.Delete, contentDescription = "Clear chat", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -134,27 +147,15 @@ fun AIChatScreen(
                 .testTag("ai_chat_plan_badge")
         ) {
             Text(
-                "Free Group Plan · AI Coach & Gym Unlimited · Photos: 6/day",
+                "Free Group Plan · Built-in Gemini · Chat & Gym Unlimited · Photos: 6/day",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary
             )
         }
 
-        if (!state.apiKeys.hasAnyKey()) {
-            EdgeCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), padding = 14.dp) {
-                Text("Add your AI API key to chat", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "No API key is baked into this app. Paste a Groq, Gemini, OpenRouter, or GLM key in Settings → AI Keys. It stays strictly on this phone.",
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onOpenSettings) { Text("Open Settings → AI Keys") }
-            }
-        }
-
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -166,11 +167,12 @@ fun AIChatScreen(
                         listOf(
                             "High-protein vegetarian dinner under 500 kcal",
                             "How can I hit my daily protein goal with Indian food?",
-                            "Suggest a 4-day muscle gain split"
+                            "Suggest a 4-day muscle gain split",
+                            "Review my gym & protein progress today"
                         ).forEach { prompt ->
                             OutlinedButton(
                                 onClick = { vm.sendChatMessage(prompt) },
-                                enabled = !state.aiLoading && state.apiKeys.hasAnyKey(),
+                                enabled = !state.aiLoading,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                             ) {
                                 Text(prompt, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
@@ -405,9 +407,9 @@ fun SettingsScreen(
                 PlanRow(
                     icon = Icons.Filled.Lock,
                     tintColors = listOf(AuroraPrimary, AuroraSoftViolet),
-                    title = "AI Keys",
-                    subtitle = if (state.apiKeys.hasAnyKey()) "Configured locally on device" else "Protected with passcode",
-                    rightLabel = "Unlock",
+                    title = "AI Coach & Backup Keys",
+                    subtitle = if (state.apiKeys.hasAnyKey()) "Built-in Gemini active + backup key saved" else "Built-in Gemini active (no key needed)",
+                    rightLabel = "Manage",
                     onClick = { passInput = ""; passError = null; showPassDialog = true },
                     testTag = "settings_ai_keys_row"
                 )
@@ -634,14 +636,10 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (quota.providers.isEmpty()) StatusWarning.copy(alpha = 0.12f)
-                                else memberColor.copy(alpha = 0.09f)
-                            )
+                            .background(memberColor.copy(alpha = 0.09f))
                             .border(
                                 1.dp,
-                                if (quota.providers.isEmpty()) StatusWarning.copy(alpha = 0.35f)
-                                else memberColor.copy(alpha = 0.28f),
+                                memberColor.copy(alpha = 0.28f),
                                 RoundedCornerShape(12.dp)
                             )
                             .padding(10.dp)
@@ -682,11 +680,11 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (quota.providers.isEmpty()) {
-                                Text("Add a Gemini, Groq, GLM, or OpenRouter key below to enable meal photo scans.", fontSize = 11.sp, color = StatusWarning)
+                                Text("Built-in Gemini is active with no API key needed. Add backup keys below only if desired.", fontSize = 10.sp, color = StatusSuccess)
                             } else {
                                 val leftStr = if (quota.hasServerExactCount) "${quota.totalRemainingToday} left today" else "~${quota.totalRemainingToday} left today"
                                 Text(
-                                    "Key capacity: ~${quota.totalEstimatedLimit}/day · ${quota.totalUsedToday} used · $leftStr",
+                                    "Backup key capacity: ~${quota.totalEstimatedLimit}/day · ${quota.totalUsedToday} used · $leftStr",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (quota.totalRemainingToday > 0) MaterialTheme.colorScheme.primary else StatusError
@@ -713,6 +711,50 @@ fun SettingsScreen(
                             }
                         }
                     }
+
+                    // Built-in Firebase AI Logic Gemini probe
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(StatusSuccess.copy(alpha = 0.10f))
+                            .border(1.dp, StatusSuccess.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Built-in Gemini AI (Free)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text("No API key required · Protected by App Check", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        FilledTonalButton(
+                            onClick = {
+                                if (testingProvider != null) return@FilledTonalButton
+                                scope.launch {
+                                    testingProvider = "firebase-ai"
+                                    testStatus = "Testing built-in Gemini..."
+                                    val res = vm.testBuiltInGemini()
+                                    testingProvider = null
+                                    testStatus = when (res) {
+                                        is NetworkServices.AiResult.Success -> "✓ ${res.data}"
+                                        is NetworkServices.AiResult.Error -> "✗ Built-in Gemini: ${res.message}"
+                                    }
+                                }
+                            },
+                            enabled = testingProvider == null,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.width(74.dp).height(48.dp).testTag("test_builtin_gemini_button")
+                        ) {
+                            if (testingProvider == "firebase-ai") {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Test", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                        }
+                    }
+
+                    Text("Optional backup keys (used if built-in Gemini is busy)", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     KeyField("Groq (gsk_...)", groq, { groq = it }, isTesting = testingProvider == "groq", anyTesting = testingProvider != null) {
                         runKeyTest("groq", "Groq", groq)

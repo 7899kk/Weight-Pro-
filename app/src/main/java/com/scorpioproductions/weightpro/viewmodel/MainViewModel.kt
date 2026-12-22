@@ -21,6 +21,7 @@ import com.scorpioproductions.weightpro.data.ChatMessage
 import com.scorpioproductions.weightpro.data.CustomFood
 import com.scorpioproductions.weightpro.data.DailyGoals
 import com.scorpioproductions.weightpro.data.ExerciseDef
+import com.scorpioproductions.weightpro.data.FirebaseAiService
 import com.scorpioproductions.weightpro.data.FoodItem
 import com.scorpioproductions.weightpro.data.FoodLogEntry
 import com.scorpioproductions.weightpro.data.FoodPhotoEstimate
@@ -614,11 +615,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
-            val dataUrl = repo.compressUriToBase64DataUrl(uri, 1024).getOrElse {
+            val aiBitmap = repo.decodePreviewBitmap(uri, 1024)
+            if (aiBitmap == null) {
                 _state.update { st -> st.copy(photoLoading = false, photoError = "Could not read that image.") }
                 return@launch
             }
-            when (val res = NetworkServices.analyzeFoodPhoto(_state.value.apiKeys, dataUrl, userHint)) {
+            val res = try {
+                val firebaseRes = FirebaseAiService.analyzeFoodPhoto(aiBitmap, userHint)
+                when {
+                    firebaseRes is NetworkServices.AiResult.Success -> firebaseRes
+                    _state.value.apiKeys.hasAnyKey() -> {
+                        val dataUrl = repo.compressBitmapToBase64DataUrl(aiBitmap).getOrNull()
+                        if (dataUrl != null) {
+                            NetworkServices.analyzeFoodPhoto(_state.value.apiKeys, dataUrl, userHint)
+                        } else {
+                            firebaseRes
+                        }
+                    }
+                    else -> firebaseRes
+                }
+            } finally {
+                if (aiBitmap !== preview && !aiBitmap.isRecycled) aiBitmap.recycle()
+            }
+            when (res) {
                 is NetworkServices.AiResult.Success -> {
                     val chargeCredit = !res.data.detectedNonFood && res.provider.isNotBlank()
                     val usedToday = if (chargeCredit) {
@@ -1112,6 +1131,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!silent) showMessage("API keys saved locally on device.")
     }
 
+    suspend fun testBuiltInGemini(): NetworkServices.AiResult<String> =
+        FirebaseAiService.testConnection()
+
     suspend fun testApiKey(provider: String, key: String): NetworkServices.AiResult<String> {
         val res = NetworkServices.testKey(provider, NetworkServices.sanitizeApiKey(key))
         _state.update { it.copy(providerRemainingToday = NetworkServices.getAllLiveRemaining()) }
@@ -1129,7 +1151,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = buildUserContextString()
         val apiHistory = updatedHistory.filterNot { it.isError }
         viewModelScope.launch {
-            when (val res = NetworkServices.chat(_state.value.apiKeys, apiHistory, ctx)) {
+            val firebaseRes = FirebaseAiService.chat(apiHistory, ctx)
+            val res = when {
+                firebaseRes is NetworkServices.AiResult.Success -> firebaseRes
+                _state.value.apiKeys.hasAnyKey() -> NetworkServices.chat(_state.value.apiKeys, apiHistory, ctx)
+                else -> firebaseRes
+            }
+            when (res) {
                 is NetworkServices.AiResult.Success -> {
                     val reply = ChatMessage(uid(), "assistant", res.data, DateUtils.nowIso(), isError = false)
                     persist { it.copy(chatMessages = it.chatMessages + reply) }

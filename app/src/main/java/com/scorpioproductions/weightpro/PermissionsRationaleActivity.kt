@@ -110,10 +110,10 @@ private fun PrivacyRationaleScreen(onClose: () -> Unit) {
                     )
                 }
                 EdgeCard {
-                    Text("Optional AI & barcode lookups", style = MaterialTheme.typography.titleSmall)
+                    Text("AI Coach, meal scans & barcode lookups", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "AI Coach and food-photo estimation are completely optional and only send your prompt or selected photo directly over HTTPS to the provider whose API key you add (Gemini, Groq, OpenRouter, or GLM). Barcode scans query Open Food Facts over HTTPS. Your API keys stay only on this device and are excluded from backups.",
+                        "AI Coach and food-photo calorie scans use built-in Gemini (Firebase AI Logic protected by App Check) with no API key required. Optional backup keys (Gemini, Groq, OpenRouter, or GLM) send requests directly over HTTPS only if you choose to add them. Barcode scans query Open Food Facts over HTTPS. Optional backup keys stay strictly on this device and are excluded from backups.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

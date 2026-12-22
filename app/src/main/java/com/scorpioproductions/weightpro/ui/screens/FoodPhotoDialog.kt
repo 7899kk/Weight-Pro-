@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -126,12 +128,24 @@ fun FoodPhotoDialog(
         }
     }
 
-    val activeItems = editableItems.filter { it.included && it.currentGrams() > 0.0 }
-    val totalCal = activeItems.sumOf { it.scaledCalories() }.roundToInt()
-    val totalP = ((activeItems.sumOf { it.scaledProtein() }) * 10.0).roundToInt() / 10.0
-    val totalC = ((activeItems.sumOf { it.scaledCarbs() }) * 10.0).roundToInt() / 10.0
-    val totalF = ((activeItems.sumOf { it.scaledFat() }) * 10.0).roundToInt() / 10.0
-    val totalG = activeItems.sumOf { it.currentGrams() }.roundToInt()
+    val activeItems by remember(editableItems) {
+        derivedStateOf { editableItems.filter { it.included && it.currentGrams() > 0.0 } }
+    }
+    val totalCal by remember(editableItems) {
+        derivedStateOf { activeItems.sumOf { it.scaledCalories() }.roundToInt() }
+    }
+    val totalP by remember(editableItems) {
+        derivedStateOf { ((activeItems.sumOf { it.scaledProtein() }) * 10.0).roundToInt() / 10.0 }
+    }
+    val totalC by remember(editableItems) {
+        derivedStateOf { ((activeItems.sumOf { it.scaledCarbs() }) * 10.0).roundToInt() / 10.0 }
+    }
+    val totalF by remember(editableItems) {
+        derivedStateOf { ((activeItems.sumOf { it.scaledFat() }) * 10.0).roundToInt() / 10.0 }
+    }
+    val totalG by remember(editableItems) {
+        derivedStateOf { activeItems.sumOf { it.currentGrams() }.roundToInt() }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -237,31 +251,27 @@ fun FoodPhotoDialog(
                     }
                 }
                 if (quota.providers.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(StatusWarning.copy(alpha = 0.14f))
-                            .padding(10.dp)
-                            .testTag("photo_no_key_banner")
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Warning, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "No vision API key configured. Add Gemini, Groq, GLM, or OpenRouter in Settings → AI Keys.",
-                                    fontSize = 11.sp,
-                                    color = StatusWarning
-                                )
-                            }
-                            if (onOpenSettings != null) {
-                                OutlinedButton(
-                                    onClick = onOpenSettings,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("photo_open_settings_button")
-                                ) {
-                                    Text("Open AI Keys", fontSize = 12.sp)
-                                }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Built-in Gemini AI ready (no key needed)",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = StatusSuccess
+                            )
+                        }
+                        if (onOpenSettings != null) {
+                            TextButton(
+                                onClick = onOpenSettings,
+                                modifier = Modifier.testTag("photo_open_settings_button")
+                            ) {
+                                Text("Keys", fontSize = 11.sp)
                             }
                         }
                     }
@@ -273,6 +283,7 @@ fun FoodPhotoDialog(
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = "Selected meal photo",
                         contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.High,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(145.dp)

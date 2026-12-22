@@ -25,6 +25,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,56 +56,80 @@ fun AnalyticsScreen(
     state: AppUiState,
     onNavigate: (String) -> Unit
 ) {
-    val days7 = DateUtils.lastNDays(7)
-    val calBars = days7.map { d ->
-        d.takeLast(2) to state.data.foodLogs.filter { it.date == d }.sumOf { it.calories }
-    }
-    val waterBars = days7.map { d ->
-        d.takeLast(2) to state.data.hydrationLogs.filter { it.date == d }.sumOf { it.amountMl }.toDouble()
-    }
-    val weightVals = state.data.weightLogs.sortedBy { it.date }.takeLast(14).map { it.weight }
-
-    val proteinBars = days7.map { d ->
-        d.takeLast(2) to state.data.foodLogs.filter { it.date == d }.sumOf { it.protein }
-    }
-    val burnBars = days7.map { d ->
-        d.takeLast(2) to state.data.workoutLogs.filter { it.date == d }.sumOf { it.caloriesBurned }.toDouble()
-    }
-    val volumeBars = days7.map { d ->
-        val vol = state.gym.sets.filter { it.date == d && it.setType != "warmup" }
-            .sumOf { (if (it.bodyweight) state.bodyWeightKg else it.weight) * it.reps }
-        d.takeLast(2) to vol
-    }
-    val burnByDate = days7.associateWith { d ->
-        val loggedBurn = state.data.workoutLogs.filter { it.date == d }.sumOf { it.caloriesBurned }
-        if (loggedBurn > 0) loggedBurn
-        else state.gym.sets.filter { it.date == d }.sumOf { it.calories }
-    }
-    val workoutCountByDate = days7.associateWith { d ->
-        val loggedCount = state.data.workoutLogs.count { it.date == d }
-        if (loggedCount > 0) loggedCount
-        else if (state.gym.sets.any { it.date == d }) 1 else 0
-    }
-    val weeklyBurnFrequency = HealthCalculations.calculateWeeklyBurnFrequency(
-        dates = days7,
-        workoutCaloriesByDate = burnByDate,
-        workoutCountByDate = workoutCountByDate,
-        today = DateUtils.todayStr()
-    )
-    val avgCal = calBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
-    val avgProtein = proteinBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
-    val avgWater = waterBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
-    val totalBurn7 = weeklyBurnFrequency.sumOf { it.caloriesBurned }
-    val totalVol7 = volumeBars.sumOf { it.second }.roundToInt()
-
     val today = DateUtils.todayStr()
-    val eatenToday = state.data.foodLogs.filter { it.date == today }.sumOf { it.calories }.roundToInt()
-    val gymBurnToday = state.data.workoutLogs.filter { it.date == today && it.type == "Strength Training" }.sumOf { it.caloriesBurned }
-    val cardioBurnToday = state.data.workoutLogs.filter { it.date == today && it.type != "Strength Training" }.sumOf { it.caloriesBurned }
-    val stepBurnToday = HealthCalculations.stepsToCalories(state.data.todaySteps, state.bodyWeightKg)
-    val balance = HealthCalculations.calculateDailyEnergyBalance(
-        eatenToday, state.data.dailyGoals?.calorieGoal ?: 2000, gymBurnToday, cardioBurnToday, stepBurnToday
-    )
+    val days7 = remember(today) { DateUtils.lastNDays(7, today) }
+    val calBars = remember(days7, state.data.foodLogs) {
+        val byDate = state.data.foodLogs.groupBy { it.date }
+        days7.map { d -> d.takeLast(2) to (byDate[d]?.sumOf { it.calories } ?: 0.0) }
+    }
+    val proteinBars = remember(days7, state.data.foodLogs) {
+        val byDate = state.data.foodLogs.groupBy { it.date }
+        days7.map { d -> d.takeLast(2) to (byDate[d]?.sumOf { it.protein } ?: 0.0) }
+    }
+    val waterBars = remember(days7, state.data.hydrationLogs) {
+        val byDate = state.data.hydrationLogs.groupBy { it.date }
+        days7.map { d -> d.takeLast(2) to (byDate[d]?.sumOf { it.amountMl } ?: 0).toDouble() }
+    }
+    val weightVals = remember(state.data.weightLogs) {
+        state.data.weightLogs.sortedBy { it.date }.takeLast(14).map { it.weight }
+    }
+    val burnBars = remember(days7, state.data.workoutLogs) {
+        val byDate = state.data.workoutLogs.groupBy { it.date }
+        days7.map { d -> d.takeLast(2) to (byDate[d]?.sumOf { it.caloriesBurned } ?: 0).toDouble() }
+    }
+    val volumeBars = remember(days7, state.gym.sets, state.bodyWeightKg) {
+        val byDate = state.gym.sets.filter { it.setType != "warmup" }.groupBy { it.date }
+        days7.map { d ->
+            val vol = byDate[d]?.sumOf { (if (it.bodyweight) state.bodyWeightKg else it.weight) * it.reps } ?: 0.0
+            d.takeLast(2) to vol
+        }
+    }
+    val weeklyBurnFrequency = remember(days7, state.data.workoutLogs, state.gym.sets, today) {
+        val workoutsByDate = state.data.workoutLogs.groupBy { it.date }
+        val setsByDate = state.gym.sets.groupBy { it.date }
+        val burnByDate = days7.associateWith { d ->
+            val loggedBurn = workoutsByDate[d]?.sumOf { it.caloriesBurned } ?: 0
+            if (loggedBurn > 0) loggedBurn else (setsByDate[d]?.sumOf { it.calories } ?: 0)
+        }
+        val workoutCountByDate = days7.associateWith { d ->
+            val loggedCount = workoutsByDate[d]?.size ?: 0
+            if (loggedCount > 0) loggedCount else if (!setsByDate[d].isNullOrEmpty()) 1 else 0
+        }
+        HealthCalculations.calculateWeeklyBurnFrequency(
+            dates = days7,
+            workoutCaloriesByDate = burnByDate,
+            workoutCountByDate = workoutCountByDate,
+            today = today
+        )
+    }
+    val avgCal = remember(calBars) {
+        calBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
+    }
+    val avgProtein = remember(proteinBars) {
+        proteinBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
+    }
+    val avgWater = remember(waterBars) {
+        waterBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
+    }
+    val totalBurn7 = remember(weeklyBurnFrequency) { weeklyBurnFrequency.sumOf { it.caloriesBurned } }
+    val totalVol7 = remember(volumeBars) { volumeBars.sumOf { it.second }.roundToInt() }
+
+    val balance = remember(
+        state.data.foodLogs,
+        state.data.workoutLogs,
+        state.data.dailyGoals?.calorieGoal,
+        state.data.todaySteps,
+        state.bodyWeightKg,
+        today
+    ) {
+        val eatenToday = state.data.foodLogs.filter { it.date == today }.sumOf { it.calories }.roundToInt()
+        val gymBurnToday = state.data.workoutLogs.filter { it.date == today && it.type == "Strength Training" }.sumOf { it.caloriesBurned }
+        val cardioBurnToday = state.data.workoutLogs.filter { it.date == today && it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+        val stepBurnToday = HealthCalculations.stepsToCalories(state.data.todaySteps, state.bodyWeightKg)
+        HealthCalculations.calculateDailyEnergyBalance(
+            eatenToday, state.data.dailyGoals?.calorieGoal ?: 2000, gymBurnToday, cardioBurnToday, stepBurnToday
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EdgeTopBar("Stats & Insights")
@@ -200,13 +225,13 @@ fun BMIScreen(state: AppUiState, onBack: () -> Unit) {
     val age = state.data.user?.age ?: 26
     val gender = state.data.user?.gender ?: "Male"
     val activity = state.data.lifestyle?.activityLevel ?: "Moderate"
-    val bmi = HealthCalculations.calculateBMI(w, h)
-    val cat = HealthCalculations.getBMICategory(bmi)
-    val ideal = HealthCalculations.getIdealWeightRange(h)
-    val bmr = HealthCalculations.calculateBMR(w, h, age, gender)
-    val tdee = HealthCalculations.calculateTDEE(bmr, activity)
-    val projLoss = HealthCalculations.calculateWeightProjection(w, -500.0, 30)
-    val projGain = HealthCalculations.calculateWeightProjection(w, 300.0, 30)
+    val bmi = remember(w, h) { HealthCalculations.calculateBMI(w, h) }
+    val cat = remember(bmi) { HealthCalculations.getBMICategory(bmi) }
+    val ideal = remember(h) { HealthCalculations.getIdealWeightRange(h) }
+    val bmr = remember(w, h, age, gender) { HealthCalculations.calculateBMR(w, h, age, gender) }
+    val tdee = remember(bmr, activity) { HealthCalculations.calculateTDEE(bmr, activity) }
+    val projLoss = remember(w) { HealthCalculations.calculateWeightProjection(w, -500.0, 30) }
+    val projGain = remember(w) { HealthCalculations.calculateWeightProjection(w, 300.0, 30) }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EdgeTopBar("BMI & Metabolism", onBack = onBack)

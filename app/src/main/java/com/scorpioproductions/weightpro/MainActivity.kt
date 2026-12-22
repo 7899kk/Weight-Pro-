@@ -1,7 +1,9 @@
 package com.scorpioproductions.weightpro
 
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -61,6 +63,26 @@ import com.scorpioproductions.weightpro.ui.screens.WeightTrackerScreen
 import com.scorpioproductions.weightpro.ui.theme.WeightProTheme
 import com.scorpioproductions.weightpro.viewmodel.MainViewModel
 
+internal data class DisplayModeSpec(
+    val modeId: Int,
+    val physicalWidth: Int,
+    val physicalHeight: Int,
+    val refreshRate: Float
+)
+
+/**
+ * Selects the display mode that preserves maximum physical pixel resolution (for 4K/8K crispness)
+ * and picks the highest supported refresh rate at that resolution for lag-free motion.
+ */
+internal fun selectBestDisplayMode(modes: List<DisplayModeSpec>): Int? {
+    if (modes.isEmpty()) return null
+    val best = modes.maxWithOrNull(
+        compareBy<DisplayModeSpec> { it.physicalWidth.toLong() * it.physicalHeight.toLong() }
+            .thenBy { it.refreshRate }
+    )
+    return best?.modeId
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -68,6 +90,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        enableMaxDisplayRefreshRate()
+        // Must run before setContent, ViewModels, or any Firebase AI Logic call.
+        configureAppCheck(this, intent)
         setContent {
             WeightProApp(
                 onThemeChanged = { dark ->
@@ -85,6 +110,32 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             )
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun enableMaxDisplayRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        runCatching {
+            val activeDisplay: Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                windowManager.defaultDisplay
+            }
+            val modes = activeDisplay?.supportedModes?.map {
+                DisplayModeSpec(
+                    modeId = it.modeId,
+                    physicalWidth = it.physicalWidth,
+                    physicalHeight = it.physicalHeight,
+                    refreshRate = it.refreshRate
+                )
+            }.orEmpty()
+            val bestModeId = selectBestDisplayMode(modes) ?: return
+            val params = window.attributes
+            if (params.preferredDisplayModeId != bestModeId) {
+                params.preferredDisplayModeId = bestModeId
+                window.attributes = params
+            }
         }
     }
 }

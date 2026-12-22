@@ -127,7 +127,7 @@ class AppRepository(private val context: Context) {
         val storedDate = quotaPrefs.getString("date", "") ?: ""
         if (storedDate != today) return emptyMap()
         return buildMap {
-            listOf("gemini", "groq", "glm", "openrouter").forEach { p ->
+            listOf("firebase-ai", "gemini", "groq", "glm", "openrouter").forEach { p ->
                 val count = quotaPrefs.getInt("used_$p", 0)
                 if (count > 0) put(p, count)
             }
@@ -198,14 +198,12 @@ class AppRepository(private val context: Context) {
     }
 
     /**
-     * Compress a picked food photo to a crisp EXIF-corrected JPEG base64 data URL
-     * (1024px @ 85% preserves rice grain volume, oil sheen, and garnish details for accurate estimation).
+     * Compress an already-decoded EXIF-corrected bitmap to a crisp JPEG base64 data URL
+     * without re-reading or re-decoding the source URI.
      */
-    suspend fun compressUriToBase64DataUrl(uri: Uri, maxDim: Int = 1024): Result<String> =
+    suspend fun compressBitmapToBase64DataUrl(bitmap: Bitmap): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val bitmap = decodeOrientedBitmap(uri, maxDim)
-                    ?: error("Could not decode the selected image.")
                 val baos = ByteArrayOutputStream()
                 var quality = 85
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
@@ -215,9 +213,23 @@ class AppRepository(private val context: Context) {
                     quality -= 10
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
                 }
-                bitmap.recycle()
                 val encoded = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
                 "data:image/jpeg;base64,$encoded"
+            }
+        }
+
+    /**
+     * Compress a picked food photo to a crisp EXIF-corrected JPEG base64 data URL
+     * (1024px @ 85% preserves rice grain volume, oil sheen, and garnish details for accurate estimation).
+     */
+    suspend fun compressUriToBase64DataUrl(uri: Uri, maxDim: Int = 1024): Result<String> =
+        withContext(Dispatchers.IO) {
+            val bitmap = runCatching { decodeOrientedBitmap(uri, maxDim) }.getOrNull()
+                ?: return@withContext Result.failure(IllegalStateException("Could not decode the selected image."))
+            try {
+                compressBitmapToBase64DataUrl(bitmap)
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
             }
         }
 

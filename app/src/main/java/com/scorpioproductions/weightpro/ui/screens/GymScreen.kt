@@ -64,6 +64,22 @@ import com.scorpioproductions.weightpro.viewmodel.MainViewModel
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+private data class SetPreviewMetrics(
+    val mins: Int,
+    val met: Double,
+    val cals: Int,
+    val volume: Int,
+    val e1rm: Double
+)
+
+private data class SetPreviewMetrics(
+    val mins: Int,
+    val met: Double,
+    val cals: Int,
+    val volume: Int,
+    val e1rm: Double
+)
+
 /**
  * Full native port of GymPage.tsx (v1.6.0):
  * Log, Routines, History & PRs (Epley e1RM, weekly volume, heatmap, 8-week calendar),
@@ -114,7 +130,7 @@ fun GymScreen(
             .sumOf { (if (it.bodyweight) state.bodyWeightKg else it.weight) * it.reps }.roundToInt()
     }
     val hasPrevWorkout = remember(gym.sets, today) { gym.sets.any { it.date < today } }
-    val currentDef = allExercises.firstOrNull { it.name == exercise }
+    val currentDef = remember(allExercises, exercise) { allExercises.firstOrNull { it.name == exercise } }
     val prevSet = remember(gym.sets, exercise, today) {
         gym.sets.filter { it.exercise == exercise && it.date < today && it.setType != "warmup" }
             .maxByOrNull { it.timestamp }
@@ -262,8 +278,10 @@ fun GymScreen(
                             label = { Text("Filter exercises") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
-                        val filtered = allExercises.filter {
-                            search.isBlank() || it.name.contains(search, true) || it.muscle.contains(search, true)
+                        val filtered = remember(allExercises, search) {
+                            allExercises.filter {
+                                search.isBlank() || it.name.contains(search, true) || it.muscle.contains(search, true)
+                            }
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             filtered.take(18).forEach { def ->
@@ -340,18 +358,29 @@ fun GymScreen(
                             Checkbox(checked = bodyweight, onCheckedChange = { bodyweight = it })
                             Text("Bodyweight exercise", style = MaterialTheme.typography.bodyMedium)
                         }
-                        val previewReps = repsText.toIntOrNull()?.coerceIn(1, 500) ?: 10
-                        val previewRpe = rpeText.toDoubleOrNull()?.takeIf { it in 1.0..10.0 }
-                        val previewRir = rirText.toIntOrNull()?.takeIf { it in 0..10 }
-                        val effectiveRpe = previewRpe ?: previewRir?.let { (10 - it).coerceIn(1, 10).toDouble() }
-                        val previewMins = HealthCalculations.estimateStrengthSetMinutes(setType, previewReps, effectiveRpe)
-                        val previewMet = HealthCalculations.estimateStrengthSetMET(currentDef?.muscle ?: "Other", setType, effectiveRpe)
-                        val previewCals = HealthCalculations.calculateStrengthSetCalories(
-                            state.bodyWeightKg, currentDef?.muscle ?: "Other", setType, previewReps, effectiveRpe, previewMins
-                        )
-                        val previewLoadKg = if (bodyweight) state.bodyWeightKg else (weightText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0)
-                        val previewVolume = (previewLoadKg * previewReps).roundToInt()
-                        val previewE1rm = if (!bodyweight && previewLoadKg > 0.0) HealthCalculations.e1rm(previewLoadKg, previewReps) else 0.0
+                        val previewMuscle = currentDef?.muscle ?: "Other"
+                        val previewRpe = remember(rpeText) { rpeText.toDoubleOrNull()?.takeIf { it in 1.0..10.0 } }
+                        val previewRir = remember(rirText) { rirText.toIntOrNull()?.takeIf { it in 0..10 } }
+                        val effectiveRpe = remember(previewRpe, previewRir) {
+                            previewRpe ?: previewRir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+                        }
+                        val previewMetrics = remember(repsText, weightText, bodyweight, setType, previewMuscle, effectiveRpe, state.bodyWeightKg) {
+                            val reps = repsText.toIntOrNull()?.coerceIn(1, 500) ?: 10
+                            val mins = HealthCalculations.estimateStrengthSetMinutes(setType, reps, effectiveRpe)
+                            val met = HealthCalculations.estimateStrengthSetMET(previewMuscle, setType, effectiveRpe)
+                            val cals = HealthCalculations.calculateStrengthSetCalories(
+                                state.bodyWeightKg, previewMuscle, setType, reps, effectiveRpe, mins
+                            )
+                            val loadKg = if (bodyweight) state.bodyWeightKg else (weightText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0)
+                            val vol = (loadKg * reps).roundToInt()
+                            val e1rm = if (!bodyweight && loadKg > 0.0) HealthCalculations.e1rm(loadKg, reps) else 0.0
+                            SetPreviewMetrics(mins = mins, met = met, cals = cals, volume = vol, e1rm = e1rm)
+                        }
+                        val previewMins = previewMetrics.mins
+                        val previewMet = previewMetrics.met
+                        val previewCals = previewMetrics.cals
+                        val previewVolume = previewMetrics.volume
+                        val previewE1rm = previewMetrics.e1rm
 
                         Box(
                             modifier = Modifier
@@ -417,10 +446,9 @@ fun GymScreen(
                     }
 
                     EdgeCard {
-                        val vol = todaySets.filter { it.setType != "warmup" }.sumOf { (if (it.bodyweight) state.bodyWeightKg else it.weight) * it.reps }.roundToInt()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Today's sets (${todaySets.size})", style = MaterialTheme.typography.titleSmall)
-                            Text("Volume: $vol kg", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            Text("Volume: $todayGymVolume kg", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                         }
                         Spacer(Modifier.height(8.dp))
                         if (todaySets.isEmpty()) {
@@ -612,7 +640,9 @@ fun GymScreen(
                 "tools" -> {
                     var target by remember { mutableStateOf("100") }
                     var bar by remember { mutableStateOf("20") }
-                    val plates = HealthCalculations.calculatePlates(target.toDoubleOrNull() ?: 0.0, bar.toDoubleOrNull() ?: 20.0)
+                    val plates = remember(target, bar) {
+                        HealthCalculations.calculatePlates(target.toDoubleOrNull() ?: 0.0, bar.toDoubleOrNull() ?: 20.0)
+                    }
                     EdgeCard {
                         Text("Plate Calculator", style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(8.dp))

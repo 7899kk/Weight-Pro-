@@ -86,8 +86,8 @@ import kotlin.math.roundToInt
 @Composable
 fun HydrationScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
     val today = DateUtils.todayStr()
-    val logs = state.data.hydrationLogs.filter { it.date == today }
-    val total = logs.sumOf { it.amountMl }
+    val logs = remember(state.data.hydrationLogs, today) { state.data.hydrationLogs.filter { it.date == today } }
+    val total = remember(logs) { logs.sumOf { it.amountMl } }
     val goal = state.data.dailyGoals?.waterGoalMl ?: 2500
     var customMl by remember { mutableStateOf("") }
 
@@ -108,7 +108,9 @@ fun HydrationScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
                         }
                     }
                 }
-                val activeMinsToday = state.data.workoutLogs.filter { it.date == today }.sumOf { it.durationMinutes }
+                val activeMinsToday = remember(state.data.workoutLogs, today) {
+                    state.data.workoutLogs.filter { it.date == today }.sumOf { it.durationMinutes }
+                }
                 if (activeMinsToday > 0) {
                     val recMl = HealthCalculations.calculateWaterGoal(state.bodyWeightKg, activeMinsToday)
                     Spacer(Modifier.height(10.dp))
@@ -185,10 +187,12 @@ fun SleepScreen(state: AppUiState, vm: MainViewModel, onBack: () -> Unit) {
     var bedtime by remember { mutableStateOf("23:00") }
     var wakeTime by remember { mutableStateOf("06:30") }
 
-    val previewScore = HealthCalculations.calculateSleepQuality(
-        total.toDoubleOrNull() ?: 0.0, deep.toDoubleOrNull() ?: 0.0,
-        rem.toDoubleOrNull() ?: 0.0, awake.toDoubleOrNull() ?: 0.0
-    )
+    val previewScore = remember(total, deep, rem, awake) {
+        HealthCalculations.calculateSleepQuality(
+            total.toDoubleOrNull() ?: 0.0, deep.toDoubleOrNull() ?: 0.0,
+            rem.toDoubleOrNull() ?: 0.0, awake.toDoubleOrNull() ?: 0.0
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EdgeTopBar("Sleep", onBack = onBack)
@@ -392,14 +396,24 @@ fun ActivityScreen(
     var notes by remember { mutableStateOf("") }
     var stepsText by remember(state.data.todaySteps) { mutableStateOf(state.data.todaySteps.toString()) }
 
-    val selectedMet = exercises.firstOrNull { it.first == selectedType }?.second ?: 3.5
+    val selectedMet = remember(exercises, selectedType) { exercises.firstOrNull { it.first == selectedType }?.second ?: 3.5 }
     val mins = durationText.toIntOrNull() ?: 0
-    val estBurn = HealthCalculations.calculateCaloriesFromMET(selectedMet, state.bodyWeightKg, mins)
-    val todaysWorkouts = state.data.workoutLogs.filter { it.date == today }
-    val stepCalories = HealthCalculations.stepsToCalories(state.data.todaySteps, state.bodyWeightKg)
-    val stepDistM = HealthCalculations.stepsToDistance(state.data.todaySteps, state.data.bodyStats?.height ?: 170.0)
-    val gymBurnToday = todaysWorkouts.filter { it.type == "Strength Training" }.sumOf { it.caloriesBurned }
-    val cardioBurnToday = todaysWorkouts.filter { it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+    val estBurn = remember(selectedMet, state.bodyWeightKg, mins) {
+        HealthCalculations.calculateCaloriesFromMET(selectedMet, state.bodyWeightKg, mins)
+    }
+    val todaysWorkouts = remember(state.data.workoutLogs, today) { state.data.workoutLogs.filter { it.date == today } }
+    val stepCalories = remember(state.data.todaySteps, state.bodyWeightKg) {
+        HealthCalculations.stepsToCalories(state.data.todaySteps, state.bodyWeightKg)
+    }
+    val stepDistM = remember(state.data.todaySteps, state.data.bodyStats?.height) {
+        HealthCalculations.stepsToDistance(state.data.todaySteps, state.data.bodyStats?.height ?: 170.0)
+    }
+    val gymBurnToday = remember(todaysWorkouts) {
+        todaysWorkouts.filter { it.type == "Strength Training" }.sumOf { it.caloriesBurned }
+    }
+    val cardioBurnToday = remember(todaysWorkouts) {
+        todaysWorkouts.filter { it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+    }
     val totalActiveBurn = gymBurnToday + cardioBurnToday + stepCalories
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

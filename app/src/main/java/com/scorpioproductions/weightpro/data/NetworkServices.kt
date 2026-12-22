@@ -71,12 +71,12 @@ object NetworkServices {
         "glm-4v-plus"
     )
 
-    private const val SYSTEM_PROMPT =
+    internal const val SYSTEM_PROMPT =
         "You are WEIGHT PRO AI, an expert health and nutrition assistant specialized in Indian cuisine and lifestyle. " +
             "Consider the user's health conditions, dietary preferences, allergies, BMI, weight goals, and activity level. " +
             "Give practical, concise, actionable advice using Indian food options when relevant."
 
-    private const val VISION_PROMPT =
+    internal const val VISION_PROMPT =
         "You are a registered clinical dietitian and Indian cuisine nutrition expert. " +
             "Carefully inspect every visible food item, sauce, chutney, bread, rice, garnish, and oil/ghee sheen on the plate.\n" +
             "PORTION ESTIMATION RULES:\n" +

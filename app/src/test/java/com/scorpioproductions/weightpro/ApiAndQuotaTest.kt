@@ -163,6 +163,14 @@ class ApiAndQuotaTest {
 
         val clamped = NetworkServices.estimateImageQuota(keys, mapOf("gemini" to 15))
         assertEquals(0, clamped.memberRemainingToday)
+
+        val builtInOnly = NetworkServices.estimateImageQuota(
+            keys = ApiKeys(),
+            usedByProvider = mapOf("firebase-ai" to 4)
+        )
+        assertTrue(builtInOnly.providers.isEmpty())
+        assertEquals(4, builtInOnly.memberUsedToday)
+        assertEquals(2, builtInOnly.memberRemainingToday)
     }
 
     @Test
@@ -176,5 +184,17 @@ class ApiAndQuotaTest {
                 .contains("internet", ignoreCase = true)
         )
         assertEquals("Custom error", NetworkServices.formatNetworkError(RuntimeException("Custom error")))
+    }
+
+    @Test
+    fun `selectBestDisplayMode picks highest native resolution and fastest refresh rate`() {
+        assertEquals(null, selectBestDisplayMode(emptyList()))
+        val modes = listOf(
+            DisplayModeSpec(modeId = 1, physicalWidth = 1080, physicalHeight = 2400, refreshRate = 120f),
+            DisplayModeSpec(modeId = 2, physicalWidth = 4320, physicalHeight = 7680, refreshRate = 60f),
+            DisplayModeSpec(modeId = 3, physicalWidth = 4320, physicalHeight = 7680, refreshRate = 120f),
+            DisplayModeSpec(modeId = 4, physicalWidth = 2160, physicalHeight = 3840, refreshRate = 144f)
+        )
+        assertEquals(3, selectBestDisplayMode(modes))
     }
 }

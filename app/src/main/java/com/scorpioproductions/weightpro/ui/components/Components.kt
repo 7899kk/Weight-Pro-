@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -327,11 +328,12 @@ fun PlanRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val iconBrush = remember(tintColors) { Brush.linearGradient(tintColors) }
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(tintColors)),
+                .background(iconBrush),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
@@ -379,21 +381,17 @@ fun AuroraPrimaryButton(
     testTag: String = ""
 ) {
     val shape = RoundedCornerShape(16.dp)
+    val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val disabledBrush = remember(disabledColor) {
+        Brush.linearGradient(listOf(disabledColor, disabledColor))
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
             .clip(shape)
-            .background(
-                if (enabled) AuroraGradientBrush
-                else Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                    )
-                )
-            )
+            .background(if (enabled) AuroraGradientBrush else disabledBrush)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -569,7 +567,7 @@ fun SimpleLineChart(
     lineColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val clean = values.filter { it.isFinite() }
+    val clean = remember(values) { values.filter { it.isFinite() } }
     if (clean.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -581,54 +579,58 @@ fun SimpleLineChart(
         return
     }
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
-    Canvas(modifier = modifier.fillMaxWidth().height(150.dp).padding(vertical = 8.dp)) {
-        val minV = clean.minOrNull() ?: 0.0
-        val maxV = clean.maxOrNull() ?: 1.0
-        val span = (maxV - minV).takeIf { it > 0.01 } ?: 1.0
-        val stepX = if (clean.size > 1) size.width / (clean.size - 1) else 0f
-        val vPad = 8.dp.toPx()
-        val gridStroke = 0.75.dp.toPx()
-        val lineStroke = 2.5.dp.toPx()
-        val dotRadius = 3.5.dp.toPx()
+    Spacer(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .padding(vertical = 8.dp)
+            .drawWithCache {
+                val minV = clean.minOrNull() ?: 0.0
+                val maxV = clean.maxOrNull() ?: 1.0
+                val span = (maxV - minV).takeIf { it > 0.01 } ?: 1.0
+                val stepX = if (clean.size > 1) size.width / (clean.size - 1) else 0f
+                val vPad = 8.dp.toPx()
+                val gridStroke = 0.75.dp.toPx()
+                val lineStroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val dotRadius = 3.5.dp.toPx()
+                val points = clean.mapIndexed { i, v ->
+                    val x = if (clean.size > 1) i * stepX else size.width / 2f
+                    val y = size.height - (((v - minV) / span).toFloat() * (size.height - vPad * 2f) + vPad)
+                    Offset(x, y)
+                }
+                val fillPath = if (points.size > 1) {
+                    Path().apply {
+                        moveTo(points.first().x, size.height)
+                        points.forEach { lineTo(it.x, it.y) }
+                        lineTo(points.last().x, size.height)
+                        close()
+                    }
+                } else null
+                val linePath = if (points.size > 1) {
+                    Path().apply {
+                        points.forEachIndexed { idx, p ->
+                            if (idx == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                        }
+                    }
+                } else null
+                val fillBrush = Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.25f), Color.Transparent))
+                val guideFracs = floatArrayOf(0.2f, 0.5f, 0.8f)
 
-        // Subtle horizontal guide lines
-        listOf(0.2f, 0.5f, 0.8f).forEach { frac ->
-            val y = size.height * frac
-            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = gridStroke)
-        }
-
-        val points = clean.mapIndexed { i, v ->
-            val x = if (clean.size > 1) i * stepX else size.width / 2f
-            val y = size.height - (((v - minV) / span).toFloat() * (size.height - vPad * 2f) + vPad)
-            Offset(x, y)
-        }
-
-        if (points.size > 1) {
-            val fillPath = Path().apply {
-                moveTo(points.first().x, size.height)
-                points.forEach { lineTo(it.x, it.y) }
-                lineTo(points.last().x, size.height)
-                close()
-            }
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.25f), Color.Transparent))
-            )
-            val path = Path().apply {
-                points.forEachIndexed { idx, p ->
-                    if (idx == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                onDrawBehind {
+                    for (frac in guideFracs) {
+                        val y = size.height * frac
+                        drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = gridStroke)
+                    }
+                    if (fillPath != null && linePath != null) {
+                        drawPath(path = fillPath, brush = fillBrush)
+                        drawPath(path = linePath, color = lineColor, style = lineStroke)
+                    }
+                    for (p in points) {
+                        drawCircle(color = lineColor, radius = dotRadius, center = p)
+                    }
                 }
             }
-            drawPath(
-                path,
-                color = lineColor,
-                style = Stroke(width = lineStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
-        }
-        points.forEach { p ->
-            drawCircle(color = lineColor, radius = dotRadius, center = p)
-        }
-    }
+    )
 }
 
 @Composable
@@ -638,7 +640,9 @@ fun SimpleBarChart(
     modifier: Modifier = Modifier
 ) {
     if (values.isEmpty()) return
-    val maxVal = values.maxOfOrNull { if (it.second.isFinite()) it.second else 0.0 }?.takeIf { it > 0 } ?: 1.0
+    val maxVal = remember(values) {
+        values.maxOfOrNull { if (it.second.isFinite()) it.second else 0.0 }?.takeIf { it > 0 } ?: 1.0
+    }
     val emptyBarColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier.fillMaxWidth()) {
@@ -680,18 +684,28 @@ fun WeeklyBurnFrequencyLineChart(
     modifier: Modifier = Modifier
 ) {
     if (points.isEmpty()) return
-    val defaultIndex = points.indexOfLast { it.isToday }.takeIf { it >= 0 } ?: points.lastIndex
-    var selectedIndex by remember(points.map { it.date }) { mutableIntStateOf(defaultIndex) }
+    val defaultIndex = remember(points) {
+        points.indexOfLast { it.isToday }.takeIf { it >= 0 } ?: points.lastIndex
+    }
+    var selectedIndex by remember(points.firstOrNull()?.date, points.size) { mutableIntStateOf(defaultIndex) }
     val safeIndex = selectedIndex.coerceIn(0, points.lastIndex)
     val selected = points[safeIndex]
 
-    val totalBurn = points.sumOf { it.caloriesBurned }
-    val totalWorkouts = points.sumOf { it.workoutCount }
-    val activeDays = points.count { it.workoutCount > 0 || it.caloriesBurned > 0 }
-    val maxBurn = (points.maxOfOrNull { it.caloriesBurned } ?: 0).let {
-        if (it <= 0) 500 else (ceil(it / 100.0) * 100).toInt().coerceAtLeast(100)
+    val chartStats = remember(points) {
+        val tb = points.sumOf { it.caloriesBurned }
+        val tw = points.sumOf { it.workoutCount }
+        val ad = points.count { it.workoutCount > 0 || it.caloriesBurned > 0 }
+        val mb = (points.maxOfOrNull { it.caloriesBurned } ?: 0).let {
+            if (it <= 0) 500 else (ceil(it / 100.0) * 100).toInt().coerceAtLeast(100)
+        }
+        val mw = (points.maxOfOrNull { it.workoutCount } ?: 0).coerceAtLeast(2)
+        arrayOf(tb, tw, ad, mb, mw)
     }
-    val maxWorkouts = (points.maxOfOrNull { it.workoutCount } ?: 0).coerceAtLeast(2)
+    val totalBurn = chartStats[0]
+    val totalWorkouts = chartStats[1]
+    val activeDays = chartStats[2]
+    val maxBurn = chartStats[3]
+    val maxWorkouts = chartStats[4]
 
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -776,7 +790,10 @@ fun WeeklyBurnFrequencyLineChart(
             }
             Spacer(Modifier.width(6.dp))
 
-            Canvas(
+            val guideDash = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) }
+            val freqDash = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 8f)) }
+
+            Spacer(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxSize()
@@ -787,110 +804,102 @@ fun WeeklyBurnFrequencyLineChart(
                             selectedIndex = idx
                         }
                     }
-            ) {
-                val topPad = 12.dp.toPx()
-                val bottomPad = 10.dp.toPx()
-                val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
-                val stepX = if (points.size > 1) size.width / (points.size - 1) else 0f
+                    .drawWithCache {
+                        val topPad = 12.dp.toPx()
+                        val bottomPad = 10.dp.toPx()
+                        val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
+                        val stepX = if (points.size > 1) size.width / (points.size - 1) else 0f
 
-                // Horizontal guide lines
-                listOf(0f, 0.5f, 1f).forEach { frac ->
-                    val y = topPad + chartH * frac
-                    drawLine(
-                        color = gridColor,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                }
+                        val burnCoords = points.mapIndexed { i, p ->
+                            val x = if (points.size > 1) i * stepX else size.width / 2f
+                            val y = topPad + chartH * (1f - (p.caloriesBurned.toFloat() / maxBurn.toFloat()).coerceIn(0f, 1f))
+                            Offset(x, y)
+                        }
+                        val freqCoords = points.mapIndexed { i, p ->
+                            val x = if (points.size > 1) i * stepX else size.width / 2f
+                            val y = topPad + chartH * (1f - (p.workoutCount.toFloat() / maxWorkouts.toFloat()).coerceIn(0f, 1f))
+                            Offset(x, y)
+                        }
 
-                val burnCoords = points.mapIndexed { i, p ->
-                    val x = if (points.size > 1) i * stepX else size.width / 2f
-                    val y = topPad + chartH * (1f - (p.caloriesBurned.toFloat() / maxBurn.toFloat()).coerceIn(0f, 1f))
-                    Offset(x, y)
-                }
-                val freqCoords = points.mapIndexed { i, p ->
-                    val x = if (points.size > 1) i * stepX else size.width / 2f
-                    val y = topPad + chartH * (1f - (p.workoutCount.toFloat() / maxWorkouts.toFloat()).coerceIn(0f, 1f))
-                    Offset(x, y)
-                }
+                        fun buildSmoothPath(coords: List<Offset>): Path = Path().apply {
+                            if (coords.isEmpty()) return@apply
+                            moveTo(coords.first().x, coords.first().y)
+                            for (i in 0 until coords.lastIndex) {
+                                val p0 = coords[i]
+                                val p1 = coords[i + 1]
+                                val cx = (p0.x + p1.x) / 2f
+                                cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+                            }
+                        }
 
-                // Selected day vertical highlight guide
-                val selX = burnCoords[safeIndex].x
-                drawLine(
-                    color = frequencyColor.copy(alpha = 0.25f),
-                    start = Offset(selX, topPad - 4.dp.toPx()),
-                    end = Offset(selX, topPad + chartH),
-                    strokeWidth = 1.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                )
-
-                fun buildSmoothPath(coords: List<Offset>): Path = Path().apply {
-                    if (coords.isEmpty()) return@apply
-                    moveTo(coords.first().x, coords.first().y)
-                    for (i in 0 until coords.lastIndex) {
-                        val p0 = coords[i]
-                        val p1 = coords[i + 1]
-                        val cx = (p0.x + p1.x) / 2f
-                        cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
-                    }
-                }
-
-                // Burn curve gradient area + stroke
-                if (burnCoords.size > 1) {
-                    val burnLine = buildSmoothPath(burnCoords)
-                    val burnFill = Path().apply {
-                        addPath(burnLine)
-                        lineTo(burnCoords.last().x, topPad + chartH)
-                        lineTo(burnCoords.first().x, topPad + chartH)
-                        close()
-                    }
-                    drawPath(
-                        path = burnFill,
-                        brush = Brush.verticalGradient(
+                        val burnLine = if (burnCoords.size > 1) buildSmoothPath(burnCoords) else null
+                        val burnFill = if (burnLine != null) {
+                            Path().apply {
+                                addPath(burnLine)
+                                lineTo(burnCoords.last().x, topPad + chartH)
+                                lineTo(burnCoords.first().x, topPad + chartH)
+                                close()
+                            }
+                        } else null
+                        val freqLine = if (freqCoords.size > 1) buildSmoothPath(freqCoords) else null
+                        val burnBrush = Brush.verticalGradient(
                             colors = listOf(burnColor.copy(alpha = 0.24f), Color.Transparent),
                             startY = topPad,
                             endY = topPad + chartH
                         )
-                    )
-                    drawPath(
-                        path = burnLine,
-                        color = burnColor,
-                        style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
+                        val gridStrokeW = 1.dp.toPx()
+                        val guideStrokeW = 1.5.dp.toPx()
+                        val burnStroke = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val freqStroke = Stroke(width = 2.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = freqDash)
+                        val nodeRingStroke = Stroke(width = 2.dp.toPx())
+                        val guideOffset = 4.dp.toPx()
+                        val guideFracs = floatArrayOf(0f, 0.5f, 1f)
 
-                    // Workout frequency dashed smooth line
-                    val freqLine = buildSmoothPath(freqCoords)
-                    drawPath(
-                        path = freqLine,
-                        color = frequencyColor,
-                        style = Stroke(
-                            width = 2.3.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            join = StrokeJoin.Round,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
-                        )
-                    )
-                }
+                        onDrawBehind {
+                            for (frac in guideFracs) {
+                                val y = topPad + chartH * frac
+                                drawLine(
+                                    color = gridColor,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = gridStrokeW
+                                )
+                            }
 
-                // Data point nodes
-                burnCoords.forEachIndexed { idx, p ->
-                    val isSel = idx == safeIndex
-                    if (isSel) {
-                        drawCircle(burnColor.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = p)
+                            val selX = burnCoords[safeIndex].x
+                            drawLine(
+                                color = frequencyColor.copy(alpha = 0.25f),
+                                start = Offset(selX, topPad - guideOffset),
+                                end = Offset(selX, topPad + chartH),
+                                strokeWidth = guideStrokeW,
+                                pathEffect = guideDash
+                            )
+
+                            if (burnFill != null && burnLine != null && freqLine != null) {
+                                drawPath(path = burnFill, brush = burnBrush)
+                                drawPath(path = burnLine, color = burnColor, style = burnStroke)
+                                drawPath(path = freqLine, color = frequencyColor, style = freqStroke)
+                            }
+
+                            burnCoords.forEachIndexed { idx, p ->
+                                val isSel = idx == safeIndex
+                                if (isSel) {
+                                    drawCircle(burnColor.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = p)
+                                }
+                                drawCircle(surfaceColor, radius = if (isSel) 5.dp.toPx() else 3.8.dp.toPx(), center = p)
+                                drawCircle(burnColor, radius = if (isSel) 3.8.dp.toPx() else 2.8.dp.toPx(), center = p)
+                            }
+                            freqCoords.forEachIndexed { idx, p ->
+                                val isSel = idx == safeIndex
+                                if (isSel) {
+                                    drawCircle(frequencyColor.copy(alpha = 0.20f), radius = 8.dp.toPx(), center = p)
+                                }
+                                drawCircle(surfaceColor, radius = if (isSel) 4.6.dp.toPx() else 3.5.dp.toPx(), center = p)
+                                drawCircle(frequencyColor, radius = if (isSel) 4.6.dp.toPx() else 3.5.dp.toPx(), center = p, style = nodeRingStroke)
+                            }
+                        }
                     }
-                    drawCircle(surfaceColor, radius = if (isSel) 5.dp.toPx() else 3.8.dp.toPx(), center = p)
-                    drawCircle(burnColor, radius = if (isSel) 3.8.dp.toPx() else 2.8.dp.toPx(), center = p)
-                }
-                freqCoords.forEachIndexed { idx, p ->
-                    val isSel = idx == safeIndex
-                    if (isSel) {
-                        drawCircle(frequencyColor.copy(alpha = 0.20f), radius = 8.dp.toPx(), center = p)
-                    }
-                    drawCircle(surfaceColor, radius = if (isSel) 4.6.dp.toPx() else 3.5.dp.toPx(), center = p)
-                    drawCircle(frequencyColor, radius = if (isSel) 4.6.dp.toPx() else 3.5.dp.toPx(), center = p, style = Stroke(width = 2.dp.toPx()))
-                }
-            }
+            )
 
             Spacer(Modifier.width(6.dp))
             // Right Y-axis (workout count)
