@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.max
@@ -701,6 +702,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val bs = (cur.bodyStats ?: BodyStats()).copy(weightUnit = normalized)
             cur.copy(bodyStats = bs)
         }
+    }
+
+    fun updateHeightCm(heightCm: Double) {
+        if (!heightCm.isFinite() || heightCm !in 40.0..275.0) return
+        val rounded = (heightCm * 10.0).roundToInt() / 10.0
+        persist { cur ->
+            val bs = (cur.bodyStats ?: BodyStats()).copy(height = rounded)
+            cur.copy(bodyStats = bs)
+        }
+        showMessage("Height updated to ${"%.1f".format(Locale.US, rounded)} cm.")
     }
 
     fun addWeightLog(weightKg: Double, bodyFat: Double? = null, notes: String? = null, date: String = DateUtils.todayStr()) {

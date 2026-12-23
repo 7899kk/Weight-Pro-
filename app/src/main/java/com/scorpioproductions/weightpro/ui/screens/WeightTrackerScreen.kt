@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +50,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -59,6 +64,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -78,9 +87,11 @@ import com.scorpioproductions.weightpro.ui.components.EdgeTopBar
 import com.scorpioproductions.weightpro.ui.components.SimpleLineChart
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
 import com.scorpioproductions.weightpro.ui.theme.AuroraSoftViolet
+import com.scorpioproductions.weightpro.ui.theme.RingWater
 import com.scorpioproductions.weightpro.ui.theme.RingWeight
 import com.scorpioproductions.weightpro.ui.theme.StatusError
 import com.scorpioproductions.weightpro.ui.theme.StatusSuccess
+import com.scorpioproductions.weightpro.ui.theme.StatusWarning
 import com.scorpioproductions.weightpro.viewmodel.AppUiState
 import com.scorpioproductions.weightpro.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
@@ -154,6 +165,38 @@ fun WeightTrackerScreen(
     var neckInput by remember { mutableStateOf("") }
     var hipInput by remember { mutableStateOf("") }
     var photoNotes by remember { mutableStateOf("") }
+    var showHeightDialog by remember { mutableStateOf(false) }
+
+    val activeWeightKg = remember(weightInput, isLbs, latestWeightKg) {
+        val entered = weightInput.toDoubleOrNull()
+        val enteredKg = entered?.let { if (isLbs) HealthCalculations.lbsToKg(it) else it }
+        when {
+            enteredKg != null && enteredKg in 2.0..500.0 -> enteredKg
+            latestWeightKg in 2.0..500.0 -> latestWeightKg
+            else -> 0.0
+        }
+    }
+    val liveBmi = remember(activeWeightKg, heightCm) {
+        HealthCalculations.calculateBMI(activeWeightKg, heightCm)
+    }
+    val liveBmiCategory = remember(liveBmi) {
+        HealthCalculations.getBMICategory(liveBmi)
+    }
+    val liveBmiColor = when {
+        liveBmi <= 0.0 -> MaterialTheme.colorScheme.onSurfaceVariant
+        liveBmi < 18.5 -> RingWater
+        liveBmi < 25.0 -> StatusSuccess
+        liveBmi < 30.0 -> StatusWarning
+        else -> StatusError
+    }
+    val idealRangeKg = remember(heightCm) {
+        HealthCalculations.getIdealWeightRange(heightCm)
+    }
+    val usingDraftWeight = remember(weightInput, isLbs) {
+        val entered = weightInput.toDoubleOrNull()
+        val enteredKg = entered?.let { if (isLbs) HealthCalculations.lbsToKg(it) else it }
+        enteredKg != null && enteredKg in 2.0..500.0
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
@@ -394,6 +437,31 @@ fun WeightTrackerScreen(
                         modifier = Modifier.weight(1.2f).testTag("weight_notes_input")
                     )
                 }
+                if (liveBmi > 0.0) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(liveBmiColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (usingDraftWeight) "Preview BMI" else "Current BMI",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${"%.1f".format(Locale.US, liveBmi)} · $liveBmiCategory",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = liveBmiColor,
+                            modifier = Modifier.testTag("weight_preview_bmi")
+                        )
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 AuroraPrimaryButton(
                     text = if (editingEntry != null) "Update Entry" else "Save Weight",
@@ -422,6 +490,87 @@ fun WeightTrackerScreen(
                         bfInput = ""
                     },
                     testTag = "save_weight_button"
+                )
+            }
+
+            // 2b. Live BMI Calculation Card
+            EdgeCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("BMI Calculation", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = "Height: ${"%.1f".format(Locale.US, heightCm)} cm",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(
+                        onClick = { showHeightDialog = true },
+                        modifier = Modifier.testTag("bmi_edit_height_button")
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Edit height", modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Height")
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (liveBmi > 0.0) "%.1f".format(Locale.US, liveBmi) else "—",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = liveBmiColor,
+                        modifier = Modifier.testTag("bmi_value_text")
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(liveBmiColor.copy(alpha = 0.14f))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = liveBmiCategory,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = liveBmiColor,
+                            modifier = Modifier.testTag("bmi_category_badge")
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                BmiSpectrumBar(bmi = liveBmi, markerColor = liveBmiColor)
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("15", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("18.5", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("25", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("30", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("40+", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (idealRangeKg.first > 0.0 && idealRangeKg.second > 0.0) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Healthy range: ${formatWeightLabel(idealRangeKg.first, isLbs)} – ${formatWeightLabel(idealRangeKg.second, isLbs)}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "BMI = weight (kg) ÷ height (m)². General estimate for adults, not a medical diagnosis.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -769,8 +918,15 @@ fun WeightTrackerScreen(
     }
 
     if (showDatePicker) {
+        val todayUtcMillis = remember(today) { dateStrToUtcMillis(today) ?: Long.MAX_VALUE }
+        val selectableDates = remember(todayUtcMillis) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= todayUtcMillis
+            }
+        }
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = dateStrToUtcMillis(selectedDate)
+            initialSelectedDateMillis = dateStrToUtcMillis(selectedDate)?.coerceAtMost(todayUtcMillis),
+            selectableDates = selectableDates
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
@@ -781,15 +937,68 @@ fun WeightTrackerScreen(
                             selectedDate = utcMillisToDateStr(millis)
                         }
                         showDatePicker = false
-                    }
+                    },
+                    modifier = Modifier.testTag("weight_date_picker_confirm")
                 ) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
-            }
+                TextButton(
+                    onClick = { showDatePicker = false },
+                    modifier = Modifier.testTag("weight_date_picker_cancel")
+                ) { Text("Cancel") }
+            },
+            modifier = Modifier.testTag("weight_date_picker_dialog")
         ) {
             DatePicker(state = datePickerState)
         }
+    }
+
+    if (showHeightDialog) {
+        var heightDraft by remember(heightCm) {
+            mutableStateOf("%.1f".format(Locale.US, heightCm))
+        }
+        AlertDialog(
+            onDismissRequest = { showHeightDialog = false },
+            title = { Text("Update height") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Used to calculate BMI and your healthy weight range.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = heightDraft,
+                        onValueChange = { raw ->
+                            if (raw.isEmpty() || raw.matches(Regex("""^\d{0,3}(\.\d{0,1})?$"""))) {
+                                heightDraft = raw
+                            }
+                        },
+                        label = { Text("Height (cm)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("bmi_height_input")
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val parsed = heightDraft.toDoubleOrNull()
+                        if (parsed == null || parsed !in 40.0..275.0) {
+                            vm.showMessage("Enter a valid height (40–275 cm).")
+                        } else {
+                            vm.updateHeightCm(parsed)
+                            showHeightDialog = false
+                        }
+                    },
+                    modifier = Modifier.testTag("bmi_height_save_button")
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHeightDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     pendingDelete?.let { target ->
@@ -822,10 +1031,68 @@ fun WeightTrackerScreen(
 }
 
 @Composable
+private fun BmiSpectrumBar(
+    bmi: Double,
+    markerColor: Color
+) {
+    val targetFraction = if (bmi > 0.0) {
+        ((bmi - 15.0) / 25.0).toFloat().coerceIn(0f, 1f)
+    } else 0f
+    val animatedFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "bmi_marker_fraction"
+    )
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val trackBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(20.dp)
+    ) {
+        val barHeight = 8.dp.toPx()
+        val barTop = (size.height - barHeight) / 2f
+        val gap = 2.dp.toPx()
+        val totalW = size.width
+
+        // WHO segments mapped across BMI 15..40 (span = 25 units)
+        val segments = listOf(
+            ((18.5f - 15f) / 25f) to RingWater,      // Underweight
+            ((25f - 18.5f) / 25f) to StatusSuccess,   // Normal
+            ((30f - 25f) / 25f) to StatusWarning,     // Overweight
+            ((40f - 30f) / 25f) to StatusError        // Obese
+        )
+
+        var x = 0f
+        segments.forEachIndexed { idx, (frac, color) ->
+            val rawW = totalW * frac
+            val segW = (rawW - if (idx < segments.lastIndex) gap else 0f).coerceAtLeast(1f)
+            drawRoundRect(
+                color = if (bmi > 0.0) color.copy(alpha = 0.85f) else trackBg,
+                topLeft = Offset(x, barTop),
+                size = Size(segW, barHeight),
+                cornerRadius = CornerRadius(barHeight / 2f, barHeight / 2f)
+            )
+            x += rawW
+        }
+
+        if (bmi > 0.0) {
+            val radius = 7.dp.toPx()
+            val cx = (totalW * animatedFraction).coerceIn(radius, (totalW - radius).coerceAtLeast(radius))
+            val cy = size.height / 2f
+            drawCircle(color = surfaceColor, radius = radius + 2.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(color = markerColor, radius = radius, center = Offset(cx, cy))
+            drawCircle(color = Color.White, radius = 2.5.dp.toPx(), center = Offset(cx, cy))
+        }
+    }
+}
+
+@Composable
 private fun SummaryStat(
     label: String,
     value: String,
-    valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Column {
         Text(

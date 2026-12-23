@@ -99,6 +99,13 @@ class WeightStorageTest {
         assertEquals(1, vm.state.value.data.weightLogs.size)
         assertEquals("lbs", vm.state.value.data.bodyStats?.weightUnit)
 
+        // Update height for live BMI calculation (reject out-of-range values)
+        vm.updateHeightCm(180.4)
+        assertEquals(180.4, vm.state.value.data.bodyStats?.height ?: 0.0, 0.01)
+        vm.updateHeightCm(10.0)
+        vm.updateHeightCm(400.0)
+        assertEquals(180.4, vm.state.value.data.bodyStats?.height ?: 0.0, 0.01)
+
         vm.clearAllData()
         Thread.sleep(100)
     }
