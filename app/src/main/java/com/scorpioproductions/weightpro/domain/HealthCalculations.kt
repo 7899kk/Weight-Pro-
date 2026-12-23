@@ -474,6 +474,26 @@ object HealthCalculations {
         )
     }
 
+    /**
+     * Combines logged workouts with unsynced gym sets for a single date so cardio burn
+     * never masks strength-set calories and gym sessions are counted once.
+     */
+    fun combineDailyBurnAndCount(
+        workoutEntries: List<Pair<String, Int>>,
+        gymSetCalories: List<Int>
+    ): Pair<Int, Int> {
+        val loggedStrengthBurn = workoutEntries
+            .filter { isStrengthWorkoutType(it.first) }
+            .sumOf { it.second.coerceAtLeast(0) }
+        val cardioBurn = workoutEntries
+            .filterNot { isStrengthWorkoutType(it.first) }
+            .sumOf { it.second.coerceAtLeast(0) }
+        val hasLoggedStrength = workoutEntries.any { isStrengthWorkoutType(it.first) }
+        val strengthBurn = if (loggedStrengthBurn > 0) loggedStrengthBurn else gymSetCalories.sumOf { it.coerceAtLeast(0) }
+        val extraGymSession = if (!hasLoggedStrength && gymSetCalories.isNotEmpty()) 1 else 0
+        return (strengthBurn + cardioBurn) to (workoutEntries.size + extraGymSession)
+    }
+
     fun kgToLbs(kg: Double): Double = round1(kg * 2.20462)
     fun lbsToKg(lbs: Double): Double = round1(lbs / 2.20462)
 }

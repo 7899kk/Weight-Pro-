@@ -35,25 +35,69 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify pre-installed Android SDK
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::Android SDK directory not found at $SDK_DIR"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "Using pre-installed Android SDK at: $SDK_DIR"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          elif [ -d "$SDK_DIR/cmdline-tools" ]; then
+            SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+
+          MISSING_PKGS=()
+          [ -d "$SDK_DIR/platforms/android-36" ] || MISSING_PKGS+=("platforms;android-36")
+          if [ ! -d "$SDK_DIR/build-tools" ] || [ -z "$(ls -A "$SDK_DIR/build-tools" 2>/dev/null)" ]; then
+            MISSING_PKGS+=("build-tools;36.0.0")
+          fi
+
+          if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
+            if [ -z "$SDKMANAGER" ]; then
+              echo "::error::Missing SDK packages (${MISSING_PKGS[*]}) and sdkmanager not found."
+              exit 1
+            fi
+            echo "Installing missing Android SDK packages (excluding obsolete 'tools'): ${MISSING_PKGS[*]}"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "${MISSING_PKGS[@]}"
+          fi
+
+          ls -la "$SDK_DIR/platforms" "$SDK_DIR/build-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
 
+      - name: Verify Gradle wrapper & Firebase config
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          if [ ! -f "app/google-services.json" ]; then
+            echo "::error::Missing app/google-services.json required by the Google Services Gradle plugin."
+            exit 1
+          fi
+          python3 -c 'import json; d = json.load(open("app/google-services.json")); assert d.get("project_info", {}).get("project_id"); print("Firebase project_id:", d["project_info"]["project_id"])'
+
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
-      - name: Build release APK & Play Store AAB
-        run: ./gradlew :app:assembleRelease :app:bundleRelease -PciBuildNumber=${{ github.run_number }} --no-daemon
+      - name: Build debug APK, release APK & Play Store AAB
+        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease -PciBuildNumber=${{ github.run_number }} --no-daemon
 
       - name: Prepare Android 9+ compatible signed APK & AAB
         id: sign
@@ -66,7 +110,12 @@ jobs:
           set -euo pipefail
 
           OUT_DIR="$RUNNER_TEMP/out"
-          mkdir -p "$OUT_DIR"
+          DEBUG_OUT_DIR="$RUNNER_TEMP/out-debug"
+          mkdir -p "$OUT_DIR" "$DEBUG_OUT_DIR"
+
+          KS_FILE="$RUNNER_TEMP/release-upload.jks"
+          FALLBACK_KS="$RUNNER_TEMP/fallback-debug.keystore"
+          trap 'rm -f "$KS_FILE" "$FALLBACK_KS"' EXIT
 
           BUILD_TOOLS="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
           ZIPALIGN="$BUILD_TOOLS/zipalign"
@@ -75,11 +124,22 @@ jobs:
           VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
           UNSIGNED_APK="$(find app/build/outputs/apk/release -name '*unsigned*.apk' -o -name 'app-release.apk' | head -n 1)"
           UNSIGNED_AAB="app/build/outputs/bundle/release/app-release.aab"
 
+          if [ ! -f "$DEBUG_APK" ]; then
+            echo "::error::Debug APK not found at $DEBUG_APK"
+            exit 1
+          fi
+          cp "$DEBUG_APK" "$DEBUG_OUT_DIR/WeightPro-v${VERSION_NAME}-debug.apk"
+
           if [ -z "${UNSIGNED_APK:-}" ] || [ ! -f "$UNSIGNED_APK" ]; then
             echo "::error::Release APK not found under app/build/outputs/apk/release"
+            exit 1
+          fi
+          if [ ! -f "$UNSIGNED_AAB" ]; then
+            echo "::error::Release AAB not found at $UNSIGNED_AAB"
             exit 1
           fi
 
@@ -89,8 +149,6 @@ jobs:
 
           if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
             echo "Signing with repository release keystore (v1 + v2 + v3)..."
-            KS_FILE="$RUNNER_TEMP/release-upload.jks"
-            trap 'rm -f "$KS_FILE"' EXIT
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS_FILE"
 
             FINAL_APK="$OUT_DIR/WeightPro-v${VERSION_NAME}-release.apk"
@@ -117,12 +175,13 @@ jobs:
               "$FINAL_AAB" \
               "$KEY_ALIAS"
 
+            echo "Verifying release AAB signature..."
+            jarsigner -verify -certs "$FINAL_AAB" | tail -n 5
+
             rm -f "$KS_FILE"
             echo "signed_mode=release" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Release signing secrets are not configured. Building a debug-signed APK (v1+v2+v3) for testing only. Uninstall older differently-signed builds before installing, and configure KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD for permanent updates and Play Store publishing."
-            FALLBACK_KS="$RUNNER_TEMP/fallback-debug.keystore"
-            trap 'rm -f "$FALLBACK_KS"' EXIT
             if [ -f "debug.keystore" ]; then
               cp "debug.keystore" "$FALLBACK_KS"
             elif [ -f "debug.keystore.base64" ]; then
@@ -164,17 +223,40 @@ jobs:
 
           echo "apk_filename=$(basename "$FINAL_APK")" >> "$GITHUB_OUTPUT"
           echo "aab_filename=$(basename "$FINAL_AAB")" >> "$GITHUB_OUTPUT"
+          echo "debug_apk_filename=$(basename "$DEBUG_OUT_DIR/WeightPro-v${VERSION_NAME}-debug.apk")" >> "$GITHUB_OUTPUT"
 
-      - name: Verify no API keys baked into APK
+      - name: Verify no private API keys baked into source, APK, or AAB
         env:
           APK_PATH: ${{ runner.temp }}/out/${{ steps.sign.outputs.apk_filename }}
+          AAB_PATH: ${{ runner.temp }}/out/${{ steps.sign.outputs.aab_filename }}
+          DEBUG_APK_PATH: ${{ runner.temp }}/out-debug/${{ steps.sign.outputs.debug_apk_filename }}
         run: |
           set -euo pipefail
-          if unzip -p "$APK_PATH" 'assets/*' 2>/dev/null | grep -qE 'AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}'; then
-            echo "::error::Potential API key detected inside APK assets!"
+          # Scan app sources for hardcoded private provider keys (Firebase client config lives in app/google-services.json).
+          if grep -rnE 'gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__BUILTIN_' app/src/main/; then
+            echo "::error::Potential private API key or secret detected in app/src/main!"
             exit 1
           fi
-          echo "APK asset secret scan passed."
+          # Scan APK/AAB assets and bytecode (skip resources.arsc where Firebase's public client key from google-services.json resides).
+          for ARTIFACT in "$DEBUG_APK_PATH" "$APK_PATH" "$AAB_PATH"; do
+            if unzip -p "$ARTIFACT" 'assets/*' 'base/assets/*' 2>/dev/null | grep -qE 'AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__BUILTIN_'; then
+              echo "::error::Potential API key detected inside assets of $ARTIFACT!"
+              exit 1
+            fi
+            if unzip -p "$ARTIFACT" 'classes*.dex' 'base/dex/*.dex' 2>/dev/null | grep -aE 'gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__BUILTIN_' >/dev/null; then
+              echo "::error::Potential private API key detected inside dex bytecode of $ARTIFACT!"
+              exit 1
+            fi
+          done
+          echo "Source, APK, and AAB secret scan passed."
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weight-pro-debug-apk
+          path: ${{ runner.temp }}/out-debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4

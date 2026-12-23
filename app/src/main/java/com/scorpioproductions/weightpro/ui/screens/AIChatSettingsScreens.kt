@@ -386,15 +386,32 @@ fun SettingsScreen(
                 OutlinedTextField(value = targetDate, onValueChange = { targetDate = it }, label = { Text("Target Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
                 AuroraPrimaryButton("Save Goals", onClick = {
-                    vm.updateGoalsAndTarget(
-                        calorieGoal = calGoal.toIntOrNull() ?: 2000,
-                        stepGoal = stepGoal.toIntOrNull() ?: 8000,
-                        waterGoalMl = waterGoal.toIntOrNull() ?: 2500,
-                        sleepGoalHours = sleepGoal.toDoubleOrNull() ?: 8.0,
-                        heightCm = heightInput.toDoubleOrNull() ?: 170.0,
-                        targetWeightKg = targetWeight.toDoubleOrNull() ?: 70.0,
-                        targetDate = targetDate.trim()
-                    )
+                    val cal = calGoal.trim().toIntOrNull()
+                    val steps = stepGoal.trim().toIntOrNull()
+                    val water = waterGoal.trim().toIntOrNull()
+                    val sleep = sleepGoal.trim().toDoubleOrNull()
+                    val h = heightInput.trim().toDoubleOrNull()
+                    val tw = targetWeight.trim().toDoubleOrNull()
+                    val td = targetDate.trim()
+                    val dateValid = td.isEmpty() || Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(td)
+                    when {
+                        cal == null || cal !in 1000..8000 -> vm.showMessage("Enter a calorie goal between 1000 and 8000.")
+                        steps == null || steps !in 1000..50000 -> vm.showMessage("Enter a step goal between 1000 and 50000.")
+                        water == null || water !in 1000..8000 -> vm.showMessage("Enter a water goal between 1000 and 8000 ml.")
+                        sleep == null || sleep !in 4.0..14.0 -> vm.showMessage("Enter a sleep goal between 4 and 14 hours.")
+                        h == null || h !in 40.0..275.0 -> vm.showMessage("Enter a height between 40 and 275 cm.")
+                        tw == null || tw !in 2.0..500.0 -> vm.showMessage("Enter a target weight between 2 and 500 kg.")
+                        !dateValid -> vm.showMessage("Target date must use YYYY-MM-DD format.")
+                        else -> vm.updateGoalsAndTarget(
+                            calorieGoal = cal,
+                            stepGoal = steps,
+                            waterGoalMl = water,
+                            sleepGoalHours = sleep,
+                            heightCm = h,
+                            targetWeightKg = tw,
+                            targetDate = td
+                        )
+                    }
                 })
             }
 

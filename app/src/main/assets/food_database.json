@@ -1,1 +1,4538 @@
-[{"id": "g1", "name": "Rice (raw)", "category": "Grains & Carbs", "caloriesPer100g": 365.0, "proteinPer100g": 7.1, "carbsPer100g": 80.0, "fatPer100g": 0.7, "isPer100ml": false, "healthWarnings": []}, {"id": "g2", "name": "Rice (cooked)", "category": "Grains & Carbs", "caloriesPer100g": 130.0, "proteinPer100g": 2.7, "carbsPer100g": 28.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "g3", "name": "Brown rice", "category": "Grains & Carbs", "caloriesPer100g": 216.0, "proteinPer100g": 4.5, "carbsPer100g": 45.0, "fatPer100g": 1.1, "isPer100ml": false, "healthWarnings": []}, {"id": "g4", "name": "Chapati", "category": "Grains & Carbs", "caloriesPer100g": 297.0, "proteinPer100g": 8.7, "carbsPer100g": 50.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": []}, {"id": "g5", "name": "Paratha", "category": "Grains & Carbs", "caloriesPer100g": 300.0, "proteinPer100g": 6.5, "carbsPer100g": 40.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "g6", "name": "Puri", "category": "Grains & Carbs", "caloriesPer100g": 303.0, "proteinPer100g": 5.5, "carbsPer100g": 38.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "g7", "name": "Bhatura", "category": "Grains & Carbs", "caloriesPer100g": 330.0, "proteinPer100g": 6.0, "carbsPer100g": 42.0, "fatPer100g": 16.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "g8", "name": "Bread (white)", "category": "Grains & Carbs", "caloriesPer100g": 265.0, "proteinPer100g": 9.0, "carbsPer100g": 49.0, "fatPer100g": 3.2, "isPer100ml": false, "healthWarnings": []}, {"id": "g9", "name": "Bread (brown)", "category": "Grains & Carbs", "caloriesPer100g": 247.0, "proteinPer100g": 10.0, "carbsPer100g": 46.0, "fatPer100g": 2.8, "isPer100ml": false, "healthWarnings": []}, {"id": "g10", "name": "Idli", "category": "Grains & Carbs", "caloriesPer100g": 58.0, "proteinPer100g": 2.0, "carbsPer100g": 12.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": []}, {"id": "g11", "name": "Dosa", "category": "Grains & Carbs", "caloriesPer100g": 133.0, "proteinPer100g": 3.5, "carbsPer100g": 20.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g12", "name": "Upma", "category": "Grains & Carbs", "caloriesPer100g": 110.0, "proteinPer100g": 3.0, "carbsPer100g": 18.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "g13", "name": "Poha", "category": "Grains & Carbs", "caloriesPer100g": 130.0, "proteinPer100g": 3.0, "carbsPer100g": 22.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g14", "name": "Oats", "category": "Grains & Carbs", "caloriesPer100g": 389.0, "proteinPer100g": 16.9, "carbsPer100g": 66.0, "fatPer100g": 6.9, "isPer100ml": false, "healthWarnings": []}, {"id": "g15", "name": "Pasta", "category": "Grains & Carbs", "caloriesPer100g": 131.0, "proteinPer100g": 5.0, "carbsPer100g": 25.0, "fatPer100g": 1.1, "isPer100ml": false, "healthWarnings": []}, {"id": "g16", "name": "Noodles", "category": "Grains & Carbs", "caloriesPer100g": 138.0, "proteinPer100g": 4.5, "carbsPer100g": 25.0, "fatPer100g": 2.1, "isPer100ml": false, "healthWarnings": []}, {"id": "g17", "name": "Biryani", "category": "Grains & Carbs", "caloriesPer100g": 200.0, "proteinPer100g": 7.0, "carbsPer100g": 25.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g18", "name": "Maggi", "category": "Grains & Carbs", "caloriesPer100g": 350.0, "proteinPer100g": 8.0, "carbsPer100g": 52.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "g19", "name": "Bread roll", "category": "Grains & Carbs", "caloriesPer100g": 280.0, "proteinPer100g": 7.0, "carbsPer100g": 42.0, "fatPer100g": 9.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g20", "name": "Naan", "category": "Grains & Carbs", "caloriesPer100g": 310.0, "proteinPer100g": 8.0, "carbsPer100g": 48.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g21", "name": "Uttapam", "category": "Grains & Carbs", "caloriesPer100g": 107.0, "proteinPer100g": 3.0, "carbsPer100g": 18.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "g22", "name": "Pesarattu", "category": "Grains & Carbs", "caloriesPer100g": 120.0, "proteinPer100g": 5.0, "carbsPer100g": 18.0, "fatPer100g": 2.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g23", "name": "Khichdi", "category": "Grains & Carbs", "caloriesPer100g": 130.0, "proteinPer100g": 4.0, "carbsPer100g": 20.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "g24", "name": "Daliya", "category": "Grains & Carbs", "caloriesPer100g": 378.0, "proteinPer100g": 12.0, "carbsPer100g": 72.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "g25", "name": "Vermicelli", "category": "Grains & Carbs", "caloriesPer100g": 370.0, "proteinPer100g": 10.0, "carbsPer100g": 72.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "g26", "name": "Suji/Semolina", "category": "Grains & Carbs", "caloriesPer100g": 360.0, "proteinPer100g": 12.0, "carbsPer100g": 73.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "p1", "name": "Chicken breast (cooked)", "category": "Proteins", "caloriesPer100g": 165.0, "proteinPer100g": 31.0, "carbsPer100g": 0.0, "fatPer100g": 3.6, "isPer100ml": false, "healthWarnings": []}, {"id": "p2", "name": "Chicken (with skin)", "category": "Proteins", "caloriesPer100g": 215.0, "proteinPer100g": 25.0, "carbsPer100g": 0.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": []}, {"id": "p3", "name": "Mutton", "category": "Proteins", "caloriesPer100g": 294.0, "proteinPer100g": 25.0, "carbsPer100g": 0.0, "fatPer100g": 21.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "p4", "name": "Egg (whole)", "category": "Proteins", "caloriesPer100g": 155.0, "proteinPer100g": 13.0, "carbsPer100g": 1.1, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": []}, {"id": "p5", "name": "Egg white", "category": "Proteins", "caloriesPer100g": 52.0, "proteinPer100g": 11.0, "carbsPer100g": 0.7, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "p6", "name": "Egg yolk", "category": "Proteins", "caloriesPer100g": 322.0, "proteinPer100g": 16.0, "carbsPer100g": 3.6, "fatPer100g": 27.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "p7", "name": "Fish (general)", "category": "Proteins", "caloriesPer100g": 206.0, "proteinPer100g": 22.0, "carbsPer100g": 0.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": []}, {"id": "p8", "name": "Prawns", "category": "Proteins", "caloriesPer100g": 99.0, "proteinPer100g": 24.0, "carbsPer100g": 0.2, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "p9", "name": "Tuna", "category": "Proteins", "caloriesPer100g": 144.0, "proteinPer100g": 23.0, "carbsPer100g": 0.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "p10", "name": "Salmon", "category": "Proteins", "caloriesPer100g": 208.0, "proteinPer100g": 20.0, "carbsPer100g": 0.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": []}, {"id": "p11", "name": "Paneer", "category": "Proteins", "caloriesPer100g": 265.0, "proteinPer100g": 18.0, "carbsPer100g": 1.2, "fatPer100g": 20.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "p12", "name": "Tofu", "category": "Proteins", "caloriesPer100g": 76.0, "proteinPer100g": 8.0, "carbsPer100g": 1.9, "fatPer100g": 4.8, "isPer100ml": false, "healthWarnings": []}, {"id": "p13", "name": "Soya chunks (dry)", "category": "Proteins", "caloriesPer100g": 345.0, "proteinPer100g": 52.0, "carbsPer100g": 33.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "p14", "name": "Dal (cooked)", "category": "Proteins", "caloriesPer100g": 116.0, "proteinPer100g": 7.0, "carbsPer100g": 20.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": []}, {"id": "p15", "name": "Moong dal", "category": "Proteins", "caloriesPer100g": 347.0, "proteinPer100g": 24.0, "carbsPer100g": 63.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "p16", "name": "Rajma", "category": "Proteins", "caloriesPer100g": 127.0, "proteinPer100g": 8.7, "carbsPer100g": 22.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "p17", "name": "Chole", "category": "Proteins", "caloriesPer100g": 164.0, "proteinPer100g": 8.9, "carbsPer100g": 27.0, "fatPer100g": 2.6, "isPer100ml": false, "healthWarnings": []}, {"id": "p18", "name": "Urad dal", "category": "Proteins", "caloriesPer100g": 341.0, "proteinPer100g": 25.0, "carbsPer100g": 59.0, "fatPer100g": 1.4, "isPer100ml": false, "healthWarnings": []}, {"id": "p19", "name": "Masoor dal", "category": "Proteins", "caloriesPer100g": 352.0, "proteinPer100g": 26.0, "carbsPer100g": 60.0, "fatPer100g": 1.1, "isPer100ml": false, "healthWarnings": []}, {"id": "p20", "name": "Chana dal", "category": "Proteins", "caloriesPer100g": 364.0, "proteinPer100g": 22.0, "carbsPer100g": 61.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": []}, {"id": "p21", "name": "Peanut butter", "category": "Proteins", "caloriesPer100g": 588.0, "proteinPer100g": 25.0, "carbsPer100g": 20.0, "fatPer100g": 50.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "p22", "name": "Whey protein powder", "category": "Proteins", "caloriesPer100g": 352.0, "proteinPer100g": 75.0, "carbsPer100g": 10.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "v1", "name": "Cabbage", "category": "Vegetables", "caloriesPer100g": 25.0, "proteinPer100g": 1.3, "carbsPer100g": 5.8, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v2", "name": "Spinach", "category": "Vegetables", "caloriesPer100g": 23.0, "proteinPer100g": 2.9, "carbsPer100g": 3.6, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": []}, {"id": "v3", "name": "Tomato", "category": "Vegetables", "caloriesPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v4", "name": "Onion", "category": "Vegetables", "caloriesPer100g": 40.0, "proteinPer100g": 1.1, "carbsPer100g": 9.3, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v5", "name": "Potato", "category": "Vegetables", "caloriesPer100g": 87.0, "proteinPer100g": 2.0, "carbsPer100g": 20.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v6", "name": "Sweet potato", "category": "Vegetables", "caloriesPer100g": 86.0, "proteinPer100g": 1.6, "carbsPer100g": 20.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v7", "name": "Carrot", "category": "Vegetables", "caloriesPer100g": 41.0, "proteinPer100g": 0.9, "carbsPer100g": 10.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v8", "name": "Cucumber", "category": "Vegetables", "caloriesPer100g": 16.0, "proteinPer100g": 0.7, "carbsPer100g": 3.6, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v9", "name": "Broccoli", "category": "Vegetables", "caloriesPer100g": 34.0, "proteinPer100g": 2.8, "carbsPer100g": 7.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": []}, {"id": "v10", "name": "Cauliflower", "category": "Vegetables", "caloriesPer100g": 25.0, "proteinPer100g": 1.9, "carbsPer100g": 5.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "v11", "name": "Green peas", "category": "Vegetables", "caloriesPer100g": 81.0, "proteinPer100g": 5.4, "carbsPer100g": 14.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": []}, {"id": "v12", "name": "Bhindi/Okra", "category": "Vegetables", "caloriesPer100g": 33.0, "proteinPer100g": 1.9, "carbsPer100g": 7.5, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v13", "name": "Capsicum", "category": "Vegetables", "caloriesPer100g": 31.0, "proteinPer100g": 1.0, "carbsPer100g": 6.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "v14", "name": "Beetroot", "category": "Vegetables", "caloriesPer100g": 43.0, "proteinPer100g": 1.6, "carbsPer100g": 10.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v15", "name": "Pumpkin", "category": "Vegetables", "caloriesPer100g": 26.0, "proteinPer100g": 1.0, "carbsPer100g": 6.5, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v16", "name": "Corn/Maize", "category": "Vegetables", "caloriesPer100g": 86.0, "proteinPer100g": 3.3, "carbsPer100g": 19.0, "fatPer100g": 1.4, "isPer100ml": false, "healthWarnings": []}, {"id": "v17", "name": "Bottle gourd", "category": "Vegetables", "caloriesPer100g": 14.0, "proteinPer100g": 0.6, "carbsPer100g": 3.4, "fatPer100g": 0.02, "isPer100ml": false, "healthWarnings": []}, {"id": "v18", "name": "Ridge gourd", "category": "Vegetables", "caloriesPer100g": 18.0, "proteinPer100g": 1.0, "carbsPer100g": 3.5, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v19", "name": "Drumstick", "category": "Vegetables", "caloriesPer100g": 37.0, "proteinPer100g": 2.1, "carbsPer100g": 8.5, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v20", "name": "Bitter gourd", "category": "Vegetables", "caloriesPer100g": 17.0, "proteinPer100g": 1.0, "carbsPer100g": 3.7, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v21", "name": "Mushroom", "category": "Vegetables", "caloriesPer100g": 22.0, "proteinPer100g": 3.1, "carbsPer100g": 3.3, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "v22", "name": "Garlic", "category": "Vegetables", "caloriesPer100g": 149.0, "proteinPer100g": 6.4, "carbsPer100g": 33.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "v23", "name": "Ginger", "category": "Vegetables", "caloriesPer100g": 80.0, "proteinPer100g": 1.8, "carbsPer100g": 18.0, "fatPer100g": 0.8, "isPer100ml": false, "healthWarnings": []}, {"id": "v24", "name": "Green chilli", "category": "Vegetables", "caloriesPer100g": 40.0, "proteinPer100g": 1.9, "carbsPer100g": 8.8, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v25", "name": "Curry leaves", "category": "Vegetables", "caloriesPer100g": 108.0, "proteinPer100g": 6.1, "carbsPer100g": 18.0, "fatPer100g": 1.6, "isPer100ml": false, "healthWarnings": []}, {"id": "v26", "name": "Coriander leaves", "category": "Vegetables", "caloriesPer100g": 23.0, "proteinPer100g": 2.1, "carbsPer100g": 3.7, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "v27", "name": "Mint", "category": "Vegetables", "caloriesPer100g": 70.0, "proteinPer100g": 3.8, "carbsPer100g": 15.0, "fatPer100g": 0.9, "isPer100ml": false, "healthWarnings": []}, {"id": "v28", "name": "Raw banana", "category": "Vegetables", "caloriesPer100g": 89.0, "proteinPer100g": 1.5, "carbsPer100g": 22.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v29", "name": "Jackfruit", "category": "Vegetables", "caloriesPer100g": 95.0, "proteinPer100g": 1.7, "carbsPer100g": 23.0, "fatPer100g": 0.6, "isPer100ml": false, "healthWarnings": []}, {"id": "v30", "name": "Taro/Arbi", "category": "Vegetables", "caloriesPer100g": 112.0, "proteinPer100g": 1.5, "carbsPer100g": 26.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v31", "name": "Lotus stem", "category": "Vegetables", "caloriesPer100g": 74.0, "proteinPer100g": 2.4, "carbsPer100g": 16.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v32", "name": "Colocasia", "category": "Vegetables", "caloriesPer100g": 112.0, "proteinPer100g": 1.5, "carbsPer100g": 26.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "v33", "name": "Radish", "category": "Vegetables", "caloriesPer100g": 16.0, "proteinPer100g": 0.7, "carbsPer100g": 3.4, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "v34", "name": "Turnip", "category": "Vegetables", "caloriesPer100g": 28.0, "proteinPer100g": 0.9, "carbsPer100g": 6.4, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "f1", "name": "Banana", "category": "Fruits", "caloriesPer100g": 89.0, "proteinPer100g": 1.1, "carbsPer100g": 23.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f2", "name": "Apple", "category": "Fruits", "caloriesPer100g": 52.0, "proteinPer100g": 0.3, "carbsPer100g": 14.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "f3", "name": "Mango", "category": "Fruits", "caloriesPer100g": 60.0, "proteinPer100g": 0.8, "carbsPer100g": 15.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f4", "name": "Orange", "category": "Fruits", "caloriesPer100g": 47.0, "proteinPer100g": 0.9, "carbsPer100g": 12.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "f5", "name": "Watermelon", "category": "Fruits", "caloriesPer100g": 30.0, "proteinPer100g": 0.6, "carbsPer100g": 8.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "f6", "name": "Grapes", "category": "Fruits", "caloriesPer100g": 69.0, "proteinPer100g": 0.7, "carbsPer100g": 18.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f7", "name": "Papaya", "category": "Fruits", "caloriesPer100g": 43.0, "proteinPer100g": 0.5, "carbsPer100g": 11.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f8", "name": "Pineapple", "category": "Fruits", "caloriesPer100g": 50.0, "proteinPer100g": 0.5, "carbsPer100g": 13.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "f9", "name": "Guava", "category": "Fruits", "caloriesPer100g": 68.0, "proteinPer100g": 2.6, "carbsPer100g": 14.0, "fatPer100g": 1.0, "isPer100ml": false, "healthWarnings": []}, {"id": "f10", "name": "Pomegranate", "category": "Fruits", "caloriesPer100g": 83.0, "proteinPer100g": 1.7, "carbsPer100g": 19.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "f11", "name": "Strawberry", "category": "Fruits", "caloriesPer100g": 32.0, "proteinPer100g": 0.7, "carbsPer100g": 8.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f12", "name": "Kiwi", "category": "Fruits", "caloriesPer100g": 61.0, "proteinPer100g": 1.1, "carbsPer100g": 15.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "f13", "name": "Chiku/Sapota", "category": "Fruits", "caloriesPer100g": 83.0, "proteinPer100g": 0.4, "carbsPer100g": 20.0, "fatPer100g": 1.1, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f14", "name": "Litchi", "category": "Fruits", "caloriesPer100g": 66.0, "proteinPer100g": 0.8, "carbsPer100g": 17.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f15", "name": "Coconut (fresh)", "category": "Fruits", "caloriesPer100g": 354.0, "proteinPer100g": 3.3, "carbsPer100g": 15.0, "fatPer100g": 33.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "f16", "name": "Dates", "category": "Fruits", "caloriesPer100g": 277.0, "proteinPer100g": 1.8, "carbsPer100g": 75.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f17", "name": "Fig", "category": "Fruits", "caloriesPer100g": 74.0, "proteinPer100g": 0.8, "carbsPer100g": 19.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f18", "name": "Peach", "category": "Fruits", "caloriesPer100g": 39.0, "proteinPer100g": 0.9, "carbsPer100g": 10.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f19", "name": "Plum", "category": "Fruits", "caloriesPer100g": 46.0, "proteinPer100g": 0.7, "carbsPer100g": 11.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f20", "name": "Pear", "category": "Fruits", "caloriesPer100g": 57.0, "proteinPer100g": 0.4, "carbsPer100g": 15.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "f21", "name": "Custard apple", "category": "Fruits", "caloriesPer100g": 94.0, "proteinPer100g": 2.1, "carbsPer100g": 24.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "f22", "name": "Jamun", "category": "Fruits", "caloriesPer100g": 60.0, "proteinPer100g": 0.7, "carbsPer100g": 15.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "f23", "name": "Amla", "category": "Fruits", "caloriesPer100g": 58.0, "proteinPer100g": 0.9, "carbsPer100g": 14.0, "fatPer100g": 0.6, "isPer100ml": false, "healthWarnings": []}, {"id": "f24", "name": "Lemon", "category": "Fruits", "caloriesPer100g": 29.0, "proteinPer100g": 1.1, "carbsPer100g": 9.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f25", "name": "Avocado", "category": "Fruits", "caloriesPer100g": 160.0, "proteinPer100g": 2.0, "carbsPer100g": 9.0, "fatPer100g": 15.0, "isPer100ml": false, "healthWarnings": []}, {"id": "f26", "name": "Blueberry", "category": "Fruits", "caloriesPer100g": 57.0, "proteinPer100g": 0.7, "carbsPer100g": 14.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "f27", "name": "Cherry", "category": "Fruits", "caloriesPer100g": 50.0, "proteinPer100g": 1.0, "carbsPer100g": 12.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "d1", "name": "Milk (full fat)", "category": "Dairy", "caloriesPer100g": 61.0, "proteinPer100g": 3.2, "carbsPer100g": 4.8, "fatPer100g": 3.3, "isPer100ml": false, "healthWarnings": []}, {"id": "d2", "name": "Milk (skimmed)", "category": "Dairy", "caloriesPer100g": 35.0, "proteinPer100g": 3.4, "carbsPer100g": 5.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": []}, {"id": "d3", "name": "Curd", "category": "Dairy", "caloriesPer100g": 61.0, "proteinPer100g": 3.5, "carbsPer100g": 4.7, "fatPer100g": 3.1, "isPer100ml": false, "healthWarnings": []}, {"id": "d4", "name": "Greek yogurt", "category": "Dairy", "caloriesPer100g": 59.0, "proteinPer100g": 10.0, "carbsPer100g": 3.6, "fatPer100g": 0.7, "isPer100ml": false, "healthWarnings": []}, {"id": "d5", "name": "Butter", "category": "Dairy", "caloriesPer100g": 717.0, "proteinPer100g": 0.9, "carbsPer100g": 0.1, "fatPer100g": 81.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "d6", "name": "Ghee", "category": "Dairy", "caloriesPer100g": 900.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "d7", "name": "Cheese (cheddar)", "category": "Dairy", "caloriesPer100g": 402.0, "proteinPer100g": 25.0, "carbsPer100g": 1.3, "fatPer100g": 33.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "d8", "name": "Cream", "category": "Dairy", "caloriesPer100g": 195.0, "proteinPer100g": 2.1, "carbsPer100g": 3.6, "fatPer100g": 19.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "d9", "name": "Buttermilk", "category": "Dairy", "caloriesPer100g": 40.0, "proteinPer100g": 3.3, "carbsPer100g": 4.8, "fatPer100g": 1.1, "isPer100ml": false, "healthWarnings": []}, {"id": "d10", "name": "Ice cream", "category": "Dairy", "caloriesPer100g": 207.0, "proteinPer100g": 3.5, "carbsPer100g": 24.0, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "d11", "name": "Condensed milk", "category": "Dairy", "caloriesPer100g": 321.0, "proteinPer100g": 7.9, "carbsPer100g": 55.0, "fatPer100g": 8.7, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "d12", "name": "Khoa/Mawa", "category": "Dairy", "caloriesPer100g": 421.0, "proteinPer100g": 11.0, "carbsPer100g": 46.0, "fatPer100g": 21.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "s1", "name": "Samosa", "category": "Snacks & Street Food", "caloriesPer100g": 262.0, "proteinPer100g": 4.5, "carbsPer100g": 28.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "s2", "name": "Vada", "category": "Snacks & Street Food", "caloriesPer100g": 260.0, "proteinPer100g": 5.0, "carbsPer100g": 30.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "s3", "name": "Pakora", "category": "Snacks & Street Food", "caloriesPer100g": 270.0, "proteinPer100g": 5.0, "carbsPer100g": 30.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "s4", "name": "Biscuit", "category": "Snacks & Street Food", "caloriesPer100g": 450.0, "proteinPer100g": 6.0, "carbsPer100g": 65.0, "fatPer100g": 18.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "s5", "name": "Namkeen/Mixture", "category": "Snacks & Street Food", "caloriesPer100g": 500.0, "proteinPer100g": 10.0, "carbsPer100g": 45.0, "fatPer100g": 30.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "s6", "name": "Chips/Crisps", "category": "Snacks & Street Food", "caloriesPer100g": 536.0, "proteinPer100g": 7.0, "carbsPer100g": 53.0, "fatPer100g": 35.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients", "High fat — monitor for heart conditions"]}, {"id": "s7", "name": "Popcorn", "category": "Snacks & Street Food", "caloriesPer100g": 375.0, "proteinPer100g": 11.0, "carbsPer100g": 74.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "s8", "name": "Dhokla", "category": "Snacks & Street Food", "caloriesPer100g": 160.0, "proteinPer100g": 4.0, "carbsPer100g": 25.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "s9", "name": "Kachori", "category": "Snacks & Street Food", "caloriesPer100g": 320.0, "proteinPer100g": 5.0, "carbsPer100g": 35.0, "fatPer100g": 17.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "s10", "name": "Dabeli", "category": "Snacks & Street Food", "caloriesPer100g": 220.0, "proteinPer100g": 4.0, "carbsPer100g": 30.0, "fatPer100g": 9.0, "isPer100ml": false, "healthWarnings": []}, {"id": "s11", "name": "Pav bhaji", "category": "Snacks & Street Food", "caloriesPer100g": 165.0, "proteinPer100g": 4.0, "carbsPer100g": 22.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "s12", "name": "Vada pav", "category": "Snacks & Street Food", "caloriesPer100g": 180.0, "proteinPer100g": 4.0, "carbsPer100g": 25.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "s13", "name": "Pani puri", "category": "Snacks & Street Food", "caloriesPer100g": 150.0, "proteinPer100g": 3.0, "carbsPer100g": 22.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "s14", "name": "Bhel puri", "category": "Snacks & Street Food", "caloriesPer100g": 130.0, "proteinPer100g": 3.0, "carbsPer100g": 20.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "sw1", "name": "Chocolate (milk)", "category": "Sweets & Desserts", "caloriesPer100g": 546.0, "proteinPer100g": 7.0, "carbsPer100g": 59.0, "fatPer100g": 31.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw2", "name": "Halwa", "category": "Sweets & Desserts", "caloriesPer100g": 250.0, "proteinPer100g": 3.0, "carbsPer100g": 35.0, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw3", "name": "Kheer", "category": "Sweets & Desserts", "caloriesPer100g": 97.0, "proteinPer100g": 3.0, "carbsPer100g": 16.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw4", "name": "Gulab jamun", "category": "Sweets & Desserts", "caloriesPer100g": 175.0, "proteinPer100g": 2.5, "carbsPer100g": 30.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw5", "name": "Jalebi", "category": "Sweets & Desserts", "caloriesPer100g": 358.0, "proteinPer100g": 3.0, "carbsPer100g": 70.0, "fatPer100g": 6.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw6", "name": "Ladoo", "category": "Sweets & Desserts", "caloriesPer100g": 410.0, "proteinPer100g": 5.0, "carbsPer100g": 55.0, "fatPer100g": 18.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw7", "name": "Barfi", "category": "Sweets & Desserts", "caloriesPer100g": 390.0, "proteinPer100g": 6.0, "carbsPer100g": 52.0, "fatPer100g": 17.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw8", "name": "Rasgulla", "category": "Sweets & Desserts", "caloriesPer100g": 98.0, "proteinPer100g": 3.5, "carbsPer100g": 18.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw9", "name": "Mysore pak", "category": "Sweets & Desserts", "caloriesPer100g": 500.0, "proteinPer100g": 4.0, "carbsPer100g": 55.0, "fatPer100g": 28.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw10", "name": "Sandesh", "category": "Sweets & Desserts", "caloriesPer100g": 180.0, "proteinPer100g": 7.0, "carbsPer100g": 25.0, "fatPer100g": 6.0, "isPer100ml": false, "healthWarnings": []}, {"id": "sw11", "name": "Rasmalai", "category": "Sweets & Desserts", "caloriesPer100g": 162.0, "proteinPer100g": 5.0, "carbsPer100g": 22.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "sw12", "name": "Shrikhand", "category": "Sweets & Desserts", "caloriesPer100g": 170.0, "proteinPer100g": 4.0, "carbsPer100g": 28.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "dr1", "name": "Tea (milk+sugar)", "category": "Drinks", "caloriesPer100g": 30.0, "proteinPer100g": 1.0, "carbsPer100g": 5.0, "fatPer100g": 1.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr2", "name": "Coffee (milk)", "category": "Drinks", "caloriesPer100g": 37.0, "proteinPer100g": 1.5, "carbsPer100g": 5.5, "fatPer100g": 1.2, "isPer100ml": true, "healthWarnings": []}, {"id": "dr3", "name": "Black coffee", "category": "Drinks", "caloriesPer100g": 2.0, "proteinPer100g": 0.3, "carbsPer100g": 0.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr4", "name": "Green tea", "category": "Drinks", "caloriesPer100g": 1.0, "proteinPer100g": 0.0, "carbsPer100g": 0.2, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr5", "name": "Lassi (sweet)", "category": "Drinks", "caloriesPer100g": 98.0, "proteinPer100g": 3.0, "carbsPer100g": 15.0, "fatPer100g": 2.5, "isPer100ml": true, "healthWarnings": []}, {"id": "dr6", "name": "Coconut water", "category": "Drinks", "caloriesPer100g": 19.0, "proteinPer100g": 0.7, "carbsPer100g": 3.7, "fatPer100g": 0.2, "isPer100ml": true, "healthWarnings": []}, {"id": "dr7", "name": "Orange juice", "category": "Drinks", "caloriesPer100g": 45.0, "proteinPer100g": 0.7, "carbsPer100g": 10.0, "fatPer100g": 0.2, "isPer100ml": true, "healthWarnings": []}, {"id": "dr8", "name": "Apple juice", "category": "Drinks", "caloriesPer100g": 46.0, "proteinPer100g": 0.1, "carbsPer100g": 11.0, "fatPer100g": 0.1, "isPer100ml": true, "healthWarnings": []}, {"id": "dr9", "name": "Cold drink/Cola", "category": "Drinks", "caloriesPer100g": 41.0, "proteinPer100g": 0.0, "carbsPer100g": 11.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "dr10", "name": "Energy drink", "category": "Drinks", "caloriesPer100g": 45.0, "proteinPer100g": 0.0, "carbsPer100g": 11.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "dr11", "name": "Mango juice", "category": "Drinks", "caloriesPer100g": 60.0, "proteinPer100g": 0.4, "carbsPer100g": 14.0, "fatPer100g": 0.2, "isPer100ml": true, "healthWarnings": []}, {"id": "dr12", "name": "Lemonade", "category": "Drinks", "caloriesPer100g": 25.0, "proteinPer100g": 0.1, "carbsPer100g": 6.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr13", "name": "Chaas", "category": "Drinks", "caloriesPer100g": 40.0, "proteinPer100g": 2.5, "carbsPer100g": 4.5, "fatPer100g": 1.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr14", "name": "Turmeric milk", "category": "Drinks", "caloriesPer100g": 60.0, "proteinPer100g": 2.5, "carbsPer100g": 7.0, "fatPer100g": 2.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr15", "name": "Almond milk", "category": "Drinks", "caloriesPer100g": 17.0, "proteinPer100g": 0.6, "carbsPer100g": 2.5, "fatPer100g": 0.7, "isPer100ml": true, "healthWarnings": []}, {"id": "dr16", "name": "Protein shake", "category": "Drinks", "caloriesPer100g": 60.0, "proteinPer100g": 8.0, "carbsPer100g": 5.0, "fatPer100g": 1.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr17", "name": "Beer", "category": "Drinks", "caloriesPer100g": 43.0, "proteinPer100g": 0.5, "carbsPer100g": 3.6, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": []}, {"id": "dr18", "name": "Buttermilk", "category": "Drinks", "caloriesPer100g": 40.0, "proteinPer100g": 3.3, "carbsPer100g": 4.8, "fatPer100g": 1.1, "isPer100ml": true, "healthWarnings": []}, {"id": "n1", "name": "Almonds", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 579.0, "proteinPer100g": 21.0, "carbsPer100g": 22.0, "fatPer100g": 50.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n2", "name": "Walnuts", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 654.0, "proteinPer100g": 15.0, "carbsPer100g": 14.0, "fatPer100g": 65.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n3", "name": "Cashews", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 553.0, "proteinPer100g": 18.0, "carbsPer100g": 30.0, "fatPer100g": 44.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n4", "name": "Peanuts", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 567.0, "proteinPer100g": 26.0, "carbsPer100g": 16.0, "fatPer100g": 49.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n5", "name": "Pistachios", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 562.0, "proteinPer100g": 20.0, "carbsPer100g": 28.0, "fatPer100g": 45.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n6", "name": "Sesame seeds", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 573.0, "proteinPer100g": 18.0, "carbsPer100g": 23.0, "fatPer100g": 50.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n7", "name": "Flaxseeds", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 534.0, "proteinPer100g": 18.0, "carbsPer100g": 29.0, "fatPer100g": 42.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n8", "name": "Chia seeds", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 486.0, "proteinPer100g": 17.0, "carbsPer100g": 42.0, "fatPer100g": 31.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n9", "name": "Sunflower seeds", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 584.0, "proteinPer100g": 21.0, "carbsPer100g": 20.0, "fatPer100g": 51.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n10", "name": "Pumpkin seeds", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 559.0, "proteinPer100g": 30.0, "carbsPer100g": 11.0, "fatPer100g": 49.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n11", "name": "Olive oil", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n12", "name": "Coconut oil", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 862.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n13", "name": "Mustard oil", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "n14", "name": "Groundnut oil", "category": "Nuts, Seeds & Oils", "caloriesPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "c1", "name": "Sugar", "category": "Condiments & Spices", "caloriesPer100g": 387.0, "proteinPer100g": 0.0, "carbsPer100g": 100.0, "fatPer100g": 0.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "c2", "name": "Honey", "category": "Condiments & Spices", "caloriesPer100g": 304.0, "proteinPer100g": 0.3, "carbsPer100g": 82.0, "fatPer100g": 0.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "c3", "name": "Jaggery", "category": "Condiments & Spices", "caloriesPer100g": 383.0, "proteinPer100g": 0.4, "carbsPer100g": 98.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "c4", "name": "Salt", "category": "Condiments & Spices", "caloriesPer100g": 0.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 0.0, "isPer100ml": false, "healthWarnings": []}, {"id": "c5", "name": "Turmeric", "category": "Condiments & Spices", "caloriesPer100g": 354.0, "proteinPer100g": 8.0, "carbsPer100g": 65.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": []}, {"id": "c6", "name": "Cumin", "category": "Condiments & Spices", "caloriesPer100g": 375.0, "proteinPer100g": 18.0, "carbsPer100g": 44.0, "fatPer100g": 22.0, "isPer100ml": false, "healthWarnings": []}, {"id": "c7", "name": "Coriander powder", "category": "Condiments & Spices", "caloriesPer100g": 298.0, "proteinPer100g": 12.0, "carbsPer100g": 55.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "c8", "name": "Chilli powder", "category": "Condiments & Spices", "caloriesPer100g": 314.0, "proteinPer100g": 12.0, "carbsPer100g": 55.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": []}, {"id": "c9", "name": "Garam masala", "category": "Condiments & Spices", "caloriesPer100g": 311.0, "proteinPer100g": 11.0, "carbsPer100g": 50.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": []}, {"id": "c10", "name": "Tomato ketchup", "category": "Condiments & Spices", "caloriesPer100g": 112.0, "proteinPer100g": 1.7, "carbsPer100g": 26.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "c11", "name": "Mayonnaise", "category": "Condiments & Spices", "caloriesPer100g": 680.0, "proteinPer100g": 1.0, "carbsPer100g": 0.6, "fatPer100g": 75.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "c12", "name": "Pickle (mango)", "category": "Condiments & Spices", "caloriesPer100g": 73.0, "proteinPer100g": 1.2, "carbsPer100g": 10.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "c13", "name": "Tamarind", "category": "Condiments & Spices", "caloriesPer100g": 239.0, "proteinPer100g": 2.8, "carbsPer100g": 63.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc1", "name": "Sambar Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 148.0, "proteinPer100g": 4.5, "carbsPer100g": 28.0, "fatPer100g": 2.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc2", "name": "Curd Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 120.0, "proteinPer100g": 3.5, "carbsPer100g": 22.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc3", "name": "Lemon Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 160.0, "proteinPer100g": 3.0, "carbsPer100g": 28.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc4", "name": "Tamarind Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 165.0, "proteinPer100g": 3.0, "carbsPer100g": 30.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc5", "name": "Tomato Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 3.0, "carbsPer100g": 27.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc6", "name": "Coconut Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 175.0, "proteinPer100g": 3.0, "carbsPer100g": 26.0, "fatPer100g": 6.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc7", "name": "Puliyodarai", "category": "Indian Meals & Curries", "caloriesPer100g": 168.0, "proteinPer100g": 3.2, "carbsPer100g": 30.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc8", "name": "Bisi Bele Bath", "category": "Indian Meals & Curries", "caloriesPer100g": 135.0, "proteinPer100g": 4.5, "carbsPer100g": 22.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc9", "name": "Vangi Bath", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 3.5, "carbsPer100g": 27.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc10", "name": "Vegetable Pulao", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 3.5, "carbsPer100g": 26.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc11", "name": "Peas Pulao", "category": "Indian Meals & Curries", "caloriesPer100g": 140.0, "proteinPer100g": 4.0, "carbsPer100g": 25.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc12", "name": "Mushroom Rice", "category": "Indian Meals & Curries", "caloriesPer100g": 145.0, "proteinPer100g": 4.0, "carbsPer100g": 25.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc13", "name": "Chicken Biryani", "category": "Indian Meals & Curries", "caloriesPer100g": 200.0, "proteinPer100g": 9.0, "carbsPer100g": 22.0, "fatPer100g": 8.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc14", "name": "Mutton Biryani", "category": "Indian Meals & Curries", "caloriesPer100g": 225.0, "proteinPer100g": 10.0, "carbsPer100g": 22.0, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc15", "name": "Veg Biryani", "category": "Indian Meals & Curries", "caloriesPer100g": 165.0, "proteinPer100g": 4.0, "carbsPer100g": 27.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc16", "name": "Egg Biryani", "category": "Indian Meals & Curries", "caloriesPer100g": 185.0, "proteinPer100g": 7.0, "carbsPer100g": 23.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc17", "name": "Sambar", "category": "Indian Meals & Curries", "caloriesPer100g": 55.0, "proteinPer100g": 3.0, "carbsPer100g": 8.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc18", "name": "Rasam", "category": "Indian Meals & Curries", "caloriesPer100g": 20.0, "proteinPer100g": 1.0, "carbsPer100g": 3.0, "fatPer100g": 0.3, "isPer100ml": false, "healthWarnings": []}, {"id": "mc19", "name": "Vatha Kuzhambu", "category": "Indian Meals & Curries", "caloriesPer100g": 72.0, "proteinPer100g": 2.0, "carbsPer100g": 8.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc20", "name": "Mor Kuzhambu", "category": "Indian Meals & Curries", "caloriesPer100g": 52.0, "proteinPer100g": 2.5, "carbsPer100g": 5.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc21", "name": "Kootu", "category": "Indian Meals & Curries", "caloriesPer100g": 65.0, "proteinPer100g": 3.0, "carbsPer100g": 8.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc22", "name": "Aviyal", "category": "Indian Meals & Curries", "caloriesPer100g": 80.0, "proteinPer100g": 2.5, "carbsPer100g": 6.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc23", "name": "Poriyal", "category": "Indian Meals & Curries", "caloriesPer100g": 82.0, "proteinPer100g": 2.5, "carbsPer100g": 8.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc24", "name": "Thoran", "category": "Indian Meals & Curries", "caloriesPer100g": 78.0, "proteinPer100g": 3.0, "carbsPer100g": 7.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc25", "name": "Kadala Curry", "category": "Indian Meals & Curries", "caloriesPer100g": 125.0, "proteinPer100g": 6.0, "carbsPer100g": 14.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc26", "name": "Butter Chicken", "category": "Indian Meals & Curries", "caloriesPer100g": 180.0, "proteinPer100g": 12.0, "carbsPer100g": 6.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc27", "name": "Chicken Tikka Masala", "category": "Indian Meals & Curries", "caloriesPer100g": 165.0, "proteinPer100g": 13.0, "carbsPer100g": 7.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc28", "name": "Palak Paneer", "category": "Indian Meals & Curries", "caloriesPer100g": 160.0, "proteinPer100g": 9.0, "carbsPer100g": 5.0, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc29", "name": "Paneer Butter Masala", "category": "Indian Meals & Curries", "caloriesPer100g": 205.0, "proteinPer100g": 9.0, "carbsPer100g": 7.0, "fatPer100g": 16.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc30", "name": "Paneer Tikka", "category": "Indian Meals & Curries", "caloriesPer100g": 195.0, "proteinPer100g": 13.0, "carbsPer100g": 5.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc31", "name": "Kadai Paneer", "category": "Indian Meals & Curries", "caloriesPer100g": 190.0, "proteinPer100g": 10.0, "carbsPer100g": 6.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc32", "name": "Shahi Paneer", "category": "Indian Meals & Curries", "caloriesPer100g": 198.0, "proteinPer100g": 9.0, "carbsPer100g": 7.0, "fatPer100g": 15.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc33", "name": "Chana Masala", "category": "Indian Meals & Curries", "caloriesPer100g": 120.0, "proteinPer100g": 5.5, "carbsPer100g": 16.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc34", "name": "Aloo Chole", "category": "Indian Meals & Curries", "caloriesPer100g": 135.0, "proteinPer100g": 5.0, "carbsPer100g": 20.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc35", "name": "Rajma Chawal", "category": "Indian Meals & Curries", "caloriesPer100g": 140.0, "proteinPer100g": 6.0, "carbsPer100g": 23.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc36", "name": "Kadhi Pakora", "category": "Indian Meals & Curries", "caloriesPer100g": 100.0, "proteinPer100g": 3.5, "carbsPer100g": 10.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc37", "name": "Aloo Gobi", "category": "Indian Meals & Curries", "caloriesPer100g": 95.0, "proteinPer100g": 3.0, "carbsPer100g": 14.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc38", "name": "Aloo Matar", "category": "Indian Meals & Curries", "caloriesPer100g": 108.0, "proteinPer100g": 4.0, "carbsPer100g": 15.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc39", "name": "Baingan Bharta", "category": "Indian Meals & Curries", "caloriesPer100g": 80.0, "proteinPer100g": 2.0, "carbsPer100g": 8.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc40", "name": "Bhindi Masala", "category": "Indian Meals & Curries", "caloriesPer100g": 88.0, "proteinPer100g": 2.5, "carbsPer100g": 8.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc41", "name": "Dal Makhani", "category": "Indian Meals & Curries", "caloriesPer100g": 135.0, "proteinPer100g": 6.0, "carbsPer100g": 14.0, "fatPer100g": 6.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc42", "name": "Dal Tadka", "category": "Indian Meals & Curries", "caloriesPer100g": 78.0, "proteinPer100g": 5.0, "carbsPer100g": 12.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc43", "name": "Palak Dal", "category": "Indian Meals & Curries", "caloriesPer100g": 72.0, "proteinPer100g": 5.0, "carbsPer100g": 10.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc44", "name": "Moong Dal (tadka)", "category": "Indian Meals & Curries", "caloriesPer100g": 75.0, "proteinPer100g": 5.5, "carbsPer100g": 11.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "mc45", "name": "Toor Dal (cooked)", "category": "Indian Meals & Curries", "caloriesPer100g": 72.0, "proteinPer100g": 5.0, "carbsPer100g": 11.0, "fatPer100g": 1.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc46", "name": "Veg Kurma", "category": "Indian Meals & Curries", "caloriesPer100g": 115.0, "proteinPer100g": 3.5, "carbsPer100g": 10.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc47", "name": "Navratan Kurma", "category": "Indian Meals & Curries", "caloriesPer100g": 125.0, "proteinPer100g": 4.0, "carbsPer100g": 11.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc48", "name": "Malai Kofta", "category": "Indian Meals & Curries", "caloriesPer100g": 205.0, "proteinPer100g": 7.0, "carbsPer100g": 10.0, "fatPer100g": 15.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc49", "name": "Dum Aloo", "category": "Indian Meals & Curries", "caloriesPer100g": 142.0, "proteinPer100g": 3.5, "carbsPer100g": 16.0, "fatPer100g": 6.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc50", "name": "Kashmiri Dum Aloo", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 3.5, "carbsPer100g": 17.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc51", "name": "Mutton Rogan Josh", "category": "Indian Meals & Curries", "caloriesPer100g": 190.0, "proteinPer100g": 14.0, "carbsPer100g": 4.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc52", "name": "Keema Matar", "category": "Indian Meals & Curries", "caloriesPer100g": 185.0, "proteinPer100g": 13.0, "carbsPer100g": 6.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc53", "name": "Fish Curry", "category": "Indian Meals & Curries", "caloriesPer100g": 120.0, "proteinPer100g": 10.0, "carbsPer100g": 5.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc54", "name": "Prawn Masala", "category": "Indian Meals & Curries", "caloriesPer100g": 130.0, "proteinPer100g": 12.0, "carbsPer100g": 5.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc55", "name": "Egg Curry", "category": "Indian Meals & Curries", "caloriesPer100g": 118.0, "proteinPer100g": 8.0, "carbsPer100g": 4.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc56", "name": "Egg Bhurji", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 10.0, "carbsPer100g": 3.0, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc57", "name": "Anda Masala", "category": "Indian Meals & Curries", "caloriesPer100g": 142.0, "proteinPer100g": 9.0, "carbsPer100g": 4.0, "fatPer100g": 9.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc58", "name": "Methi Chicken", "category": "Indian Meals & Curries", "caloriesPer100g": 162.0, "proteinPer100g": 13.0, "carbsPer100g": 4.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc59", "name": "Chicken 65", "category": "Indian Meals & Curries", "caloriesPer100g": 210.0, "proteinPer100g": 14.0, "carbsPer100g": 8.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc60", "name": "Chilli Chicken", "category": "Indian Meals & Curries", "caloriesPer100g": 178.0, "proteinPer100g": 13.0, "carbsPer100g": 7.0, "fatPer100g": 10.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc61", "name": "Chicken Do Pyaza", "category": "Indian Meals & Curries", "caloriesPer100g": 158.0, "proteinPer100g": 12.0, "carbsPer100g": 6.0, "fatPer100g": 9.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc62", "name": "Ven Pongal", "category": "Indian Meals & Curries", "caloriesPer100g": 135.0, "proteinPer100g": 4.0, "carbsPer100g": 20.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc63", "name": "Sakkarai Pongal", "category": "Indian Meals & Curries", "caloriesPer100g": 195.0, "proteinPer100g": 3.0, "carbsPer100g": 35.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "mc64", "name": "Rava Upma", "category": "Indian Meals & Curries", "caloriesPer100g": 142.0, "proteinPer100g": 3.5, "carbsPer100g": 22.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc65", "name": "Aloo Paratha", "category": "Indian Meals & Curries", "caloriesPer100g": 215.0, "proteinPer100g": 5.5, "carbsPer100g": 30.0, "fatPer100g": 8.5, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc66", "name": "Gobi Paratha", "category": "Indian Meals & Curries", "caloriesPer100g": 195.0, "proteinPer100g": 5.5, "carbsPer100g": 28.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc67", "name": "Mooli Paratha", "category": "Indian Meals & Curries", "caloriesPer100g": 185.0, "proteinPer100g": 5.0, "carbsPer100g": 27.0, "fatPer100g": 6.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc68", "name": "Paneer Paratha", "category": "Indian Meals & Curries", "caloriesPer100g": 225.0, "proteinPer100g": 8.0, "carbsPer100g": 26.0, "fatPer100g": 10.5, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc69", "name": "Dahi Bhalla", "category": "Indian Meals & Curries", "caloriesPer100g": 132.0, "proteinPer100g": 5.0, "carbsPer100g": 16.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc70", "name": "Papdi Chaat", "category": "Indian Meals & Curries", "caloriesPer100g": 165.0, "proteinPer100g": 4.0, "carbsPer100g": 22.0, "fatPer100g": 6.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc71", "name": "Sev Puri", "category": "Indian Meals & Curries", "caloriesPer100g": 185.0, "proteinPer100g": 4.0, "carbsPer100g": 24.0, "fatPer100g": 8.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc72", "name": "Chole Bhature", "category": "Indian Meals & Curries", "caloriesPer100g": 265.0, "proteinPer100g": 6.5, "carbsPer100g": 33.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "mc73", "name": "Obbattu/Holige", "category": "Indian Meals & Curries", "caloriesPer100g": 285.0, "proteinPer100g": 5.0, "carbsPer100g": 42.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "mc74", "name": "Pooran Poli", "category": "Indian Meals & Curries", "caloriesPer100g": 275.0, "proteinPer100g": 5.5, "carbsPer100g": 42.0, "fatPer100g": 9.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "mc75", "name": "Thalipeeth", "category": "Indian Meals & Curries", "caloriesPer100g": 185.0, "proteinPer100g": 6.0, "carbsPer100g": 25.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc76", "name": "Misal Pav", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 5.5, "carbsPer100g": 22.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc77", "name": "Khaman", "category": "Indian Meals & Curries", "caloriesPer100g": 172.0, "proteinPer100g": 6.0, "carbsPer100g": 22.0, "fatPer100g": 6.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc78", "name": "Handvo", "category": "Indian Meals & Curries", "caloriesPer100g": 195.0, "proteinPer100g": 6.0, "carbsPer100g": 20.0, "fatPer100g": 9.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc79", "name": "Thepla", "category": "Indian Meals & Curries", "caloriesPer100g": 225.0, "proteinPer100g": 7.0, "carbsPer100g": 28.0, "fatPer100g": 9.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc80", "name": "Khakhra", "category": "Indian Meals & Curries", "caloriesPer100g": 385.0, "proteinPer100g": 10.0, "carbsPer100g": 55.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc81", "name": "Pithla Bhakri", "category": "Indian Meals & Curries", "caloriesPer100g": 155.0, "proteinPer100g": 5.5, "carbsPer100g": 22.0, "fatPer100g": 4.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc82", "name": "Zunka Bhakri", "category": "Indian Meals & Curries", "caloriesPer100g": 145.0, "proteinPer100g": 5.0, "carbsPer100g": 21.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc83", "name": "Sindhi Kadhi", "category": "Indian Meals & Curries", "caloriesPer100g": 62.0, "proteinPer100g": 2.5, "carbsPer100g": 8.0, "fatPer100g": 2.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc84", "name": "Sindhi Sai Bhaji", "category": "Indian Meals & Curries", "caloriesPer100g": 92.0, "proteinPer100g": 4.0, "carbsPer100g": 10.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "mc85", "name": "Appam", "category": "Indian Meals & Curries", "caloriesPer100g": 125.0, "proteinPer100g": 2.5, "carbsPer100g": 24.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc86", "name": "Kerala Stew (Ishtu)", "category": "Indian Meals & Curries", "caloriesPer100g": 92.0, "proteinPer100g": 3.5, "carbsPer100g": 8.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": []}, {"id": "mc87", "name": "Puttu", "category": "Indian Meals & Curries", "caloriesPer100g": 185.0, "proteinPer100g": 3.0, "carbsPer100g": 32.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si1", "name": "Masala Dosa", "category": "South Indian Specials", "caloriesPer100g": 200.0, "proteinPer100g": 5.0, "carbsPer100g": 28.0, "fatPer100g": 8.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si2", "name": "Mysore Masala Dosa", "category": "South Indian Specials", "caloriesPer100g": 225.0, "proteinPer100g": 5.5, "carbsPer100g": 28.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si3", "name": "Rava Dosa", "category": "South Indian Specials", "caloriesPer100g": 175.0, "proteinPer100g": 4.0, "carbsPer100g": 25.0, "fatPer100g": 6.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si4", "name": "Set Dosa", "category": "South Indian Specials", "caloriesPer100g": 152.0, "proteinPer100g": 4.0, "carbsPer100g": 24.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si5", "name": "Neer Dosa", "category": "South Indian Specials", "caloriesPer100g": 120.0, "proteinPer100g": 2.0, "carbsPer100g": 24.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "si6", "name": "Cheese Dosa", "category": "South Indian Specials", "caloriesPer100g": 245.0, "proteinPer100g": 7.0, "carbsPer100g": 25.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si7", "name": "Ghee Roast Dosa", "category": "South Indian Specials", "caloriesPer100g": 240.0, "proteinPer100g": 4.5, "carbsPer100g": 26.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si8", "name": "Paper Dosa", "category": "South Indian Specials", "caloriesPer100g": 145.0, "proteinPer100g": 3.5, "carbsPer100g": 24.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si9", "name": "Rava Idli", "category": "South Indian Specials", "caloriesPer100g": 142.0, "proteinPer100g": 3.5, "carbsPer100g": 24.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si10", "name": "Thatte Idli", "category": "South Indian Specials", "caloriesPer100g": 62.0, "proteinPer100g": 2.2, "carbsPer100g": 13.0, "fatPer100g": 0.4, "isPer100ml": false, "healthWarnings": []}, {"id": "si11", "name": "Kancheepuram Idli", "category": "South Indian Specials", "caloriesPer100g": 90.0, "proteinPer100g": 3.0, "carbsPer100g": 16.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si12", "name": "Mallige Idli", "category": "South Indian Specials", "caloriesPer100g": 65.0, "proteinPer100g": 2.2, "carbsPer100g": 13.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si13", "name": "Medu Vada", "category": "South Indian Specials", "caloriesPer100g": 265.0, "proteinPer100g": 6.0, "carbsPer100g": 28.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si14", "name": "Uddina Vada", "category": "South Indian Specials", "caloriesPer100g": 258.0, "proteinPer100g": 6.5, "carbsPer100g": 27.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si15", "name": "Sabudana Vada", "category": "South Indian Specials", "caloriesPer100g": 285.0, "proteinPer100g": 3.0, "carbsPer100g": 35.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si16", "name": "Paruppu Vada", "category": "South Indian Specials", "caloriesPer100g": 240.0, "proteinPer100g": 7.0, "carbsPer100g": 24.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si17", "name": "Masala Vada", "category": "South Indian Specials", "caloriesPer100g": 255.0, "proteinPer100g": 7.0, "carbsPer100g": 26.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si18", "name": "Onion Uttapam", "category": "South Indian Specials", "caloriesPer100g": 132.0, "proteinPer100g": 3.5, "carbsPer100g": 20.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si19", "name": "Rava Uttapam", "category": "South Indian Specials", "caloriesPer100g": 155.0, "proteinPer100g": 3.5, "carbsPer100g": 22.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si20", "name": "Pidi Kozhukattai", "category": "South Indian Specials", "caloriesPer100g": 155.0, "proteinPer100g": 2.5, "carbsPer100g": 28.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si21", "name": "Kozhukattai (modak)", "category": "South Indian Specials", "caloriesPer100g": 148.0, "proteinPer100g": 2.0, "carbsPer100g": 27.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si22", "name": "Kozhukattai (sweet)", "category": "South Indian Specials", "caloriesPer100g": 195.0, "proteinPer100g": 2.5, "carbsPer100g": 35.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "si23", "name": "Sambar Powder", "category": "South Indian Specials", "caloriesPer100g": 350.0, "proteinPer100g": 12.0, "carbsPer100g": 48.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si24", "name": "Rasam Powder", "category": "South Indian Specials", "caloriesPer100g": 340.0, "proteinPer100g": 11.0, "carbsPer100g": 46.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si25", "name": "Idli Podi", "category": "South Indian Specials", "caloriesPer100g": 420.0, "proteinPer100g": 18.0, "carbsPer100g": 35.0, "fatPer100g": 24.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si26", "name": "Paniyaram", "category": "South Indian Specials", "caloriesPer100g": 175.0, "proteinPer100g": 4.0, "carbsPer100g": 24.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si27", "name": "Ada Dosa", "category": "South Indian Specials", "caloriesPer100g": 140.0, "proteinPer100g": 5.0, "carbsPer100g": 22.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si28", "name": "Ottu Shavige (string hoppers)", "category": "South Indian Specials", "caloriesPer100g": 145.0, "proteinPer100g": 3.0, "carbsPer100g": 30.0, "fatPer100g": 1.0, "isPer100ml": false, "healthWarnings": []}, {"id": "si29", "name": "Sevai (rice noodles)", "category": "South Indian Specials", "caloriesPer100g": 135.0, "proteinPer100g": 2.5, "carbsPer100g": 29.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "si30", "name": "Bonda", "category": "South Indian Specials", "caloriesPer100g": 250.0, "proteinPer100g": 4.5, "carbsPer100g": 28.0, "fatPer100g": 13.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "si31", "name": "Bajji", "category": "South Indian Specials", "caloriesPer100g": 245.0, "proteinPer100g": 4.0, "carbsPer100g": 28.0, "fatPer100g": 12.5, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "cp1", "name": "Coconut Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 92.0, "proteinPer100g": 1.5, "carbsPer100g": 5.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": []}, {"id": "cp2", "name": "Tomato Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 62.0, "proteinPer100g": 1.2, "carbsPer100g": 10.0, "fatPer100g": 2.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp3", "name": "Mint Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 42.0, "proteinPer100g": 1.5, "carbsPer100g": 6.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "cp4", "name": "Peanut Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 185.0, "proteinPer100g": 7.0, "carbsPer100g": 10.0, "fatPer100g": 14.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "cp5", "name": "Onion Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 68.0, "proteinPer100g": 1.5, "carbsPer100g": 12.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "cp6", "name": "Tamarind Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 180.0, "proteinPer100g": 1.0, "carbsPer100g": 44.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "cp7", "name": "Green Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 38.0, "proteinPer100g": 1.5, "carbsPer100g": 5.0, "fatPer100g": 1.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp8", "name": "Garlic Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 85.0, "proteinPer100g": 2.0, "carbsPer100g": 10.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp9", "name": "Coriander Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 48.0, "proteinPer100g": 1.8, "carbsPer100g": 6.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "cp10", "name": "Pudina Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 44.0, "proteinPer100g": 1.5, "carbsPer100g": 6.5, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "cp11", "name": "Curry Leaf Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 75.0, "proteinPer100g": 2.0, "carbsPer100g": 8.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp12", "name": "Flaxseed Chutney", "category": "Chutneys & Pickles", "caloriesPer100g": 250.0, "proteinPer100g": 10.0, "carbsPer100g": 15.0, "fatPer100g": 18.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "cp13", "name": "Dalia Chutney (roasted gram)", "category": "Chutneys & Pickles", "caloriesPer100g": 135.0, "proteinPer100g": 6.0, "carbsPer100g": 18.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp14", "name": "Lemon Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 105.0, "proteinPer100g": 1.0, "carbsPer100g": 8.0, "fatPer100g": 7.5, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp15", "name": "Mango Pickle (raw)", "category": "Chutneys & Pickles", "caloriesPer100g": 95.0, "proteinPer100g": 1.5, "carbsPer100g": 8.0, "fatPer100g": 6.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp16", "name": "Mixed Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 88.0, "proteinPer100g": 1.2, "carbsPer100g": 9.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp17", "name": "Ginger Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 125.0, "proteinPer100g": 1.5, "carbsPer100g": 12.0, "fatPer100g": 7.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp18", "name": "Garlic Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 140.0, "proteinPer100g": 2.0, "carbsPer100g": 10.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients", "High fat — monitor for heart conditions"]}, {"id": "cp19", "name": "Amla Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 78.0, "proteinPer100g": 1.0, "carbsPer100g": 10.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp20", "name": "Tomato Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 82.0, "proteinPer100g": 1.5, "carbsPer100g": 10.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp21", "name": "Carrot Pickle", "category": "Chutneys & Pickles", "caloriesPer100g": 65.0, "proteinPer100g": 1.0, "carbsPer100g": 8.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "cp22", "name": "Cucumber Raita", "category": "Chutneys & Pickles", "caloriesPer100g": 52.0, "proteinPer100g": 2.5, "carbsPer100g": 4.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp23", "name": "Boondi Raita", "category": "Chutneys & Pickles", "caloriesPer100g": 88.0, "proteinPer100g": 3.0, "carbsPer100g": 8.0, "fatPer100g": 5.5, "isPer100ml": false, "healthWarnings": []}, {"id": "cp24", "name": "Mixed Raita", "category": "Chutneys & Pickles", "caloriesPer100g": 62.0, "proteinPer100g": 2.8, "carbsPer100g": 5.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": []}, {"id": "cp25", "name": "Onion Raita", "category": "Chutneys & Pickles", "caloriesPer100g": 58.0, "proteinPer100g": 2.5, "carbsPer100g": 5.0, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "cp26", "name": "Papad (fried)", "category": "Chutneys & Pickles", "caloriesPer100g": 495.0, "proteinPer100g": 14.0, "carbsPer100g": 52.0, "fatPer100g": 25.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions", "High sodium — caution for BP patients"]}, {"id": "cp27", "name": "Papad (roasted)", "category": "Chutneys & Pickles", "caloriesPer100g": 325.0, "proteinPer100g": 16.0, "carbsPer100g": 56.0, "fatPer100g": 4.0, "isPer100ml": false, "healthWarnings": []}, {"id": "pk1", "name": "Maggi Noodles (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 140.0, "proteinPer100g": 4.0, "carbsPer100g": 20.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk2", "name": "Maggi Pazzta", "category": "Packaged & Branded", "caloriesPer100g": 385.0, "proteinPer100g": 9.0, "carbsPer100g": 58.0, "fatPer100g": 12.0, "isPer100ml": false, "healthWarnings": []}, {"id": "pk3", "name": "Knorr Soup (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 45.0, "proteinPer100g": 1.5, "carbsPer100g": 7.0, "fatPer100g": 1.0, "isPer100ml": false, "healthWarnings": []}, {"id": "pk4", "name": "Top Ramen (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 145.0, "proteinPer100g": 4.0, "carbsPer100g": 21.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk5", "name": "Sunfeast Biscuit", "category": "Packaged & Branded", "caloriesPer100g": 480.0, "proteinPer100g": 6.0, "carbsPer100g": 70.0, "fatPer100g": 19.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk6", "name": "Parle-G Biscuit", "category": "Packaged & Branded", "caloriesPer100g": 462.0, "proteinPer100g": 6.5, "carbsPer100g": 71.0, "fatPer100g": 16.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk7", "name": "Britannia Bread", "category": "Packaged & Branded", "caloriesPer100g": 265.0, "proteinPer100g": 9.0, "carbsPer100g": 49.0, "fatPer100g": 3.2, "isPer100ml": false, "healthWarnings": []}, {"id": "pk8", "name": "Amul Butter", "category": "Packaged & Branded", "caloriesPer100g": 720.0, "proteinPer100g": 0.9, "carbsPer100g": 0.1, "fatPer100g": 81.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "pk9", "name": "Amul Cheese Slice", "category": "Packaged & Branded", "caloriesPer100g": 310.0, "proteinPer100g": 18.0, "carbsPer100g": 3.0, "fatPer100g": 24.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "pk10", "name": "Amul Paneer", "category": "Packaged & Branded", "caloriesPer100g": 265.0, "proteinPer100g": 18.0, "carbsPer100g": 1.2, "fatPer100g": 20.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "pk11", "name": "Amul Curd", "category": "Packaged & Branded", "caloriesPer100g": 60.0, "proteinPer100g": 3.2, "carbsPer100g": 4.5, "fatPer100g": 3.0, "isPer100ml": false, "healthWarnings": []}, {"id": "pk12", "name": "Mother Dairy Mishti Doi", "category": "Packaged & Branded", "caloriesPer100g": 140.0, "proteinPer100g": 3.0, "carbsPer100g": 24.0, "fatPer100g": 3.5, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk13", "name": "Haldiram Aloo Bhujia", "category": "Packaged & Branded", "caloriesPer100g": 510.0, "proteinPer100g": 10.0, "carbsPer100g": 45.0, "fatPer100g": 30.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk14", "name": "Haldiram Moong Dal", "category": "Packaged & Branded", "caloriesPer100g": 490.0, "proteinPer100g": 14.0, "carbsPer100g": 40.0, "fatPer100g": 28.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk15", "name": "Haldiram Samosa (frozen)", "category": "Packaged & Branded", "caloriesPer100g": 280.0, "proteinPer100g": 5.0, "carbsPer100g": 28.0, "fatPer100g": 16.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}, {"id": "pk16", "name": "Lays Classic Salted", "category": "Packaged & Branded", "caloriesPer100g": 536.0, "proteinPer100g": 6.0, "carbsPer100g": 53.0, "fatPer100g": 35.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk17", "name": "Lays Magic Masala", "category": "Packaged & Branded", "caloriesPer100g": 530.0, "proteinPer100g": 6.5, "carbsPer100g": 52.0, "fatPer100g": 34.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk18", "name": "Kurkure", "category": "Packaged & Branded", "caloriesPer100g": 520.0, "proteinPer100g": 6.0, "carbsPer100g": 52.0, "fatPer100g": 32.0, "isPer100ml": false, "healthWarnings": ["High sodium — caution for BP patients"]}, {"id": "pk19", "name": "Cadbury Dairy Milk", "category": "Packaged & Branded", "caloriesPer100g": 535.0, "proteinPer100g": 7.0, "carbsPer100g": 59.0, "fatPer100g": 30.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk20", "name": "Cadbury 5 Star", "category": "Packaged & Branded", "caloriesPer100g": 490.0, "proteinPer100g": 6.0, "carbsPer100g": 62.0, "fatPer100g": 24.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk21", "name": "KitKat", "category": "Packaged & Branded", "caloriesPer100g": 520.0, "proteinPer100g": 7.0, "carbsPer100g": 60.0, "fatPer100g": 27.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk22", "name": "Nescafe Coffee (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 40.0, "proteinPer100g": 1.5, "carbsPer100g": 6.0, "fatPer100g": 1.3, "isPer100ml": true, "healthWarnings": []}, {"id": "pk23", "name": "Tetley Green Tea (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 1.0, "proteinPer100g": 0.0, "carbsPer100g": 0.2, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": []}, {"id": "pk24", "name": "Saffola Oats (cooked)", "category": "Packaged & Branded", "caloriesPer100g": 68.0, "proteinPer100g": 2.5, "carbsPer100g": 12.0, "fatPer100g": 1.2, "isPer100ml": false, "healthWarnings": []}, {"id": "pk25", "name": "Quaker Oats (cooked)", "category": "Packaged & Branded", "caloriesPer100g": 65.0, "proteinPer100g": 2.5, "carbsPer100g": 11.0, "fatPer100g": 1.1, "isPer100ml": false, "healthWarnings": []}, {"id": "pk26", "name": "Complan (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 80.0, "proteinPer100g": 5.0, "carbsPer100g": 10.0, "fatPer100g": 2.0, "isPer100ml": true, "healthWarnings": []}, {"id": "pk27", "name": "Horlicks (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 75.0, "proteinPer100g": 4.0, "carbsPer100g": 11.0, "fatPer100g": 1.5, "isPer100ml": true, "healthWarnings": []}, {"id": "pk28", "name": "Bournvita (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 70.0, "proteinPer100g": 3.5, "carbsPer100g": 12.0, "fatPer100g": 1.0, "isPer100ml": true, "healthWarnings": []}, {"id": "pk29", "name": "Boost (prepared)", "category": "Packaged & Branded", "caloriesPer100g": 72.0, "proteinPer100g": 4.0, "carbsPer100g": 11.0, "fatPer100g": 1.2, "isPer100ml": true, "healthWarnings": []}, {"id": "pk30", "name": "Nissan Jam", "category": "Packaged & Branded", "caloriesPer100g": 260.0, "proteinPer100g": 0.3, "carbsPer100g": 65.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk31", "name": "Kissan Jam", "category": "Packaged & Branded", "caloriesPer100g": 250.0, "proteinPer100g": 0.3, "carbsPer100g": 63.0, "fatPer100g": 0.1, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk32", "name": "Ketchup (Kissan)", "category": "Packaged & Branded", "caloriesPer100g": 110.0, "proteinPer100g": 1.5, "carbsPer100g": 25.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk33", "name": "Maggi Sauce", "category": "Packaged & Branded", "caloriesPer100g": 85.0, "proteinPer100g": 1.0, "carbsPer100g": 18.0, "fatPer100g": 0.2, "isPer100ml": false, "healthWarnings": []}, {"id": "pk34", "name": "Patanjali Biscuit", "category": "Packaged & Branded", "caloriesPer100g": 460.0, "proteinPer100g": 7.0, "carbsPer100g": 68.0, "fatPer100g": 17.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk35", "name": "Coca-Cola", "category": "Packaged & Branded", "caloriesPer100g": 42.0, "proteinPer100g": 0.0, "carbsPer100g": 11.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk36", "name": "Pepsi", "category": "Packaged & Branded", "caloriesPer100g": 41.0, "proteinPer100g": 0.0, "carbsPer100g": 11.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk37", "name": "Thums Up", "category": "Packaged & Branded", "caloriesPer100g": 44.0, "proteinPer100g": 0.0, "carbsPer100g": 11.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk38", "name": "Sprite", "category": "Packaged & Branded", "caloriesPer100g": 40.0, "proteinPer100g": 0.0, "carbsPer100g": 10.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk39", "name": "Maaza Mango", "category": "Packaged & Branded", "caloriesPer100g": 55.0, "proteinPer100g": 0.2, "carbsPer100g": 14.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk40", "name": "Frooti", "category": "Packaged & Branded", "caloriesPer100g": 52.0, "proteinPer100g": 0.1, "carbsPer100g": 13.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk41", "name": "Real Fruit Juice", "category": "Packaged & Branded", "caloriesPer100g": 46.0, "proteinPer100g": 0.2, "carbsPer100g": 11.0, "fatPer100g": 0.1, "isPer100ml": true, "healthWarnings": []}, {"id": "pk42", "name": "Paper Boat Aamras", "category": "Packaged & Branded", "caloriesPer100g": 48.0, "proteinPer100g": 0.1, "carbsPer100g": 12.0, "fatPer100g": 0.0, "isPer100ml": true, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk43", "name": "Amul Ice Cream", "category": "Packaged & Branded", "caloriesPer100g": 210.0, "proteinPer100g": 3.5, "carbsPer100g": 24.0, "fatPer100g": 11.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk44", "name": "Kwality Walls Ice Cream", "category": "Packaged & Branded", "caloriesPer100g": 200.0, "proteinPer100g": 3.0, "carbsPer100g": 23.0, "fatPer100g": 10.0, "isPer100ml": false, "healthWarnings": ["High sugar — caution for diabetics"]}, {"id": "pk45", "name": "MTR Ready-to-Eat (avg)", "category": "Packaged & Branded", "caloriesPer100g": 160.0, "proteinPer100g": 5.0, "carbsPer100g": 22.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "pk46", "name": "Tasty Bite Ready-to-Eat (avg)", "category": "Packaged & Branded", "caloriesPer100g": 155.0, "proteinPer100g": 5.0, "carbsPer100g": 21.0, "fatPer100g": 5.0, "isPer100ml": false, "healthWarnings": []}, {"id": "pk47", "name": "Aashirvaad Atta", "category": "Packaged & Branded", "caloriesPer100g": 340.0, "proteinPer100g": 11.0, "carbsPer100g": 70.0, "fatPer100g": 1.5, "isPer100ml": false, "healthWarnings": []}, {"id": "pk48", "name": "India Gate Basmati Rice (raw)", "category": "Packaged & Branded", "caloriesPer100g": 360.0, "proteinPer100g": 7.5, "carbsPer100g": 78.0, "fatPer100g": 0.6, "isPer100ml": false, "healthWarnings": []}, {"id": "pk49", "name": "Daawat Basmati Rice (raw)", "category": "Packaged & Branded", "caloriesPer100g": 358.0, "proteinPer100g": 7.2, "carbsPer100g": 78.0, "fatPer100g": 0.5, "isPer100ml": false, "healthWarnings": []}, {"id": "pk50", "name": "Fortune Sunflower Oil", "category": "Packaged & Branded", "caloriesPer100g": 900.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "isPer100ml": false, "healthWarnings": ["High fat — monitor for heart conditions"]}]
+[
+  {
+    "id": "g1",
+    "name": "Rice (raw)",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 365.0,
+    "proteinPer100g": 7.1,
+    "carbsPer100g": 80.0,
+    "fatPer100g": 0.7,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g2",
+    "name": "Rice (cooked)",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 130.0,
+    "proteinPer100g": 2.7,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g3",
+    "name": "Brown rice",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 216.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 45.0,
+    "fatPer100g": 1.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g4",
+    "name": "Chapati",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 297.0,
+    "proteinPer100g": 8.7,
+    "carbsPer100g": 50.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g5",
+    "name": "Paratha",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 300.0,
+    "proteinPer100g": 6.5,
+    "carbsPer100g": 40.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "g6",
+    "name": "Puri",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 303.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 38.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "g7",
+    "name": "Bhatura",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 330.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 42.0,
+    "fatPer100g": 16.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "g8",
+    "name": "Bread (white)",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 265.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 49.0,
+    "fatPer100g": 3.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g9",
+    "name": "Bread (brown)",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 247.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 46.0,
+    "fatPer100g": 2.8,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g10",
+    "name": "Idli",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 58.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g11",
+    "name": "Dosa",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 133.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g12",
+    "name": "Upma",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 110.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g13",
+    "name": "Poha",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 130.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g14",
+    "name": "Oats",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 389.0,
+    "proteinPer100g": 16.9,
+    "carbsPer100g": 66.0,
+    "fatPer100g": 6.9,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g15",
+    "name": "Pasta",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 131.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 1.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g16",
+    "name": "Noodles",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 138.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 2.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g17",
+    "name": "Biryani",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 200.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g18",
+    "name": "Maggi",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 350.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 52.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "g19",
+    "name": "Bread roll",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 280.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 42.0,
+    "fatPer100g": 9.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g20",
+    "name": "Naan",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 310.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 48.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g21",
+    "name": "Uttapam",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 107.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g22",
+    "name": "Pesarattu",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 120.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 2.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g23",
+    "name": "Khichdi",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 130.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g24",
+    "name": "Daliya",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 378.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 72.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g25",
+    "name": "Vermicelli",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 370.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 72.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "g26",
+    "name": "Suji/Semolina",
+    "category": "Grains & Carbs",
+    "caloriesPer100g": 360.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 73.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p1",
+    "name": "Chicken breast (cooked)",
+    "category": "Proteins",
+    "caloriesPer100g": 165.0,
+    "proteinPer100g": 31.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 3.6,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p2",
+    "name": "Chicken (with skin)",
+    "category": "Proteins",
+    "caloriesPer100g": 215.0,
+    "proteinPer100g": 25.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p3",
+    "name": "Mutton",
+    "category": "Proteins",
+    "caloriesPer100g": 294.0,
+    "proteinPer100g": 25.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 21.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "p4",
+    "name": "Egg (whole)",
+    "category": "Proteins",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 13.0,
+    "carbsPer100g": 1.1,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p5",
+    "name": "Egg white",
+    "category": "Proteins",
+    "caloriesPer100g": 52.0,
+    "proteinPer100g": 11.0,
+    "carbsPer100g": 0.7,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p6",
+    "name": "Egg yolk",
+    "category": "Proteins",
+    "caloriesPer100g": 322.0,
+    "proteinPer100g": 16.0,
+    "carbsPer100g": 3.6,
+    "fatPer100g": 27.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "p7",
+    "name": "Fish (general)",
+    "category": "Proteins",
+    "caloriesPer100g": 206.0,
+    "proteinPer100g": 22.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p8",
+    "name": "Prawns",
+    "category": "Proteins",
+    "caloriesPer100g": 99.0,
+    "proteinPer100g": 24.0,
+    "carbsPer100g": 0.2,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p9",
+    "name": "Tuna",
+    "category": "Proteins",
+    "caloriesPer100g": 144.0,
+    "proteinPer100g": 23.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p10",
+    "name": "Salmon",
+    "category": "Proteins",
+    "caloriesPer100g": 208.0,
+    "proteinPer100g": 20.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p11",
+    "name": "Paneer",
+    "category": "Proteins",
+    "caloriesPer100g": 265.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 1.2,
+    "fatPer100g": 20.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "p12",
+    "name": "Tofu",
+    "category": "Proteins",
+    "caloriesPer100g": 76.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 1.9,
+    "fatPer100g": 4.8,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p13",
+    "name": "Soya chunks (dry)",
+    "category": "Proteins",
+    "caloriesPer100g": 345.0,
+    "proteinPer100g": 52.0,
+    "carbsPer100g": 33.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p14",
+    "name": "Dal (cooked)",
+    "category": "Proteins",
+    "caloriesPer100g": 116.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p15",
+    "name": "Moong dal",
+    "category": "Proteins",
+    "caloriesPer100g": 347.0,
+    "proteinPer100g": 24.0,
+    "carbsPer100g": 63.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p16",
+    "name": "Rajma",
+    "category": "Proteins",
+    "caloriesPer100g": 127.0,
+    "proteinPer100g": 8.7,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p17",
+    "name": "Chole",
+    "category": "Proteins",
+    "caloriesPer100g": 164.0,
+    "proteinPer100g": 8.9,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 2.6,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p18",
+    "name": "Urad dal",
+    "category": "Proteins",
+    "caloriesPer100g": 341.0,
+    "proteinPer100g": 25.0,
+    "carbsPer100g": 59.0,
+    "fatPer100g": 1.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p19",
+    "name": "Masoor dal",
+    "category": "Proteins",
+    "caloriesPer100g": 352.0,
+    "proteinPer100g": 26.0,
+    "carbsPer100g": 60.0,
+    "fatPer100g": 1.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p20",
+    "name": "Chana dal",
+    "category": "Proteins",
+    "caloriesPer100g": 364.0,
+    "proteinPer100g": 22.0,
+    "carbsPer100g": 61.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "p21",
+    "name": "Peanut butter",
+    "category": "Proteins",
+    "caloriesPer100g": 588.0,
+    "proteinPer100g": 25.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 50.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "p22",
+    "name": "Whey protein powder",
+    "category": "Proteins",
+    "caloriesPer100g": 352.0,
+    "proteinPer100g": 75.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v1",
+    "name": "Cabbage",
+    "category": "Vegetables",
+    "caloriesPer100g": 25.0,
+    "proteinPer100g": 1.3,
+    "carbsPer100g": 5.8,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v2",
+    "name": "Spinach",
+    "category": "Vegetables",
+    "caloriesPer100g": 23.0,
+    "proteinPer100g": 2.9,
+    "carbsPer100g": 3.6,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v3",
+    "name": "Tomato",
+    "category": "Vegetables",
+    "caloriesPer100g": 18.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 3.9,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v4",
+    "name": "Onion",
+    "category": "Vegetables",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 1.1,
+    "carbsPer100g": 9.3,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v5",
+    "name": "Potato",
+    "category": "Vegetables",
+    "caloriesPer100g": 87.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v6",
+    "name": "Sweet potato",
+    "category": "Vegetables",
+    "caloriesPer100g": 86.0,
+    "proteinPer100g": 1.6,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v7",
+    "name": "Carrot",
+    "category": "Vegetables",
+    "caloriesPer100g": 41.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v8",
+    "name": "Cucumber",
+    "category": "Vegetables",
+    "caloriesPer100g": 16.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 3.6,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v9",
+    "name": "Broccoli",
+    "category": "Vegetables",
+    "caloriesPer100g": 34.0,
+    "proteinPer100g": 2.8,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v10",
+    "name": "Cauliflower",
+    "category": "Vegetables",
+    "caloriesPer100g": 25.0,
+    "proteinPer100g": 1.9,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v11",
+    "name": "Green peas",
+    "category": "Vegetables",
+    "caloriesPer100g": 81.0,
+    "proteinPer100g": 5.4,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v12",
+    "name": "Bhindi/Okra",
+    "category": "Vegetables",
+    "caloriesPer100g": 33.0,
+    "proteinPer100g": 1.9,
+    "carbsPer100g": 7.5,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v13",
+    "name": "Capsicum",
+    "category": "Vegetables",
+    "caloriesPer100g": 31.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v14",
+    "name": "Beetroot",
+    "category": "Vegetables",
+    "caloriesPer100g": 43.0,
+    "proteinPer100g": 1.6,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v15",
+    "name": "Pumpkin",
+    "category": "Vegetables",
+    "caloriesPer100g": 26.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 6.5,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v16",
+    "name": "Corn/Maize",
+    "category": "Vegetables",
+    "caloriesPer100g": 86.0,
+    "proteinPer100g": 3.3,
+    "carbsPer100g": 19.0,
+    "fatPer100g": 1.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v17",
+    "name": "Bottle gourd",
+    "category": "Vegetables",
+    "caloriesPer100g": 14.0,
+    "proteinPer100g": 0.6,
+    "carbsPer100g": 3.4,
+    "fatPer100g": 0.02,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v18",
+    "name": "Ridge gourd",
+    "category": "Vegetables",
+    "caloriesPer100g": 18.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 3.5,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v19",
+    "name": "Drumstick",
+    "category": "Vegetables",
+    "caloriesPer100g": 37.0,
+    "proteinPer100g": 2.1,
+    "carbsPer100g": 8.5,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v20",
+    "name": "Bitter gourd",
+    "category": "Vegetables",
+    "caloriesPer100g": 17.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 3.7,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v21",
+    "name": "Mushroom",
+    "category": "Vegetables",
+    "caloriesPer100g": 22.0,
+    "proteinPer100g": 3.1,
+    "carbsPer100g": 3.3,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v22",
+    "name": "Garlic",
+    "category": "Vegetables",
+    "caloriesPer100g": 149.0,
+    "proteinPer100g": 6.4,
+    "carbsPer100g": 33.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v23",
+    "name": "Ginger",
+    "category": "Vegetables",
+    "caloriesPer100g": 80.0,
+    "proteinPer100g": 1.8,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 0.8,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v24",
+    "name": "Green chilli",
+    "category": "Vegetables",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 1.9,
+    "carbsPer100g": 8.8,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v25",
+    "name": "Curry leaves",
+    "category": "Vegetables",
+    "caloriesPer100g": 108.0,
+    "proteinPer100g": 6.1,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 1.6,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v26",
+    "name": "Coriander leaves",
+    "category": "Vegetables",
+    "caloriesPer100g": 23.0,
+    "proteinPer100g": 2.1,
+    "carbsPer100g": 3.7,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v27",
+    "name": "Mint",
+    "category": "Vegetables",
+    "caloriesPer100g": 70.0,
+    "proteinPer100g": 3.8,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 0.9,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v28",
+    "name": "Raw banana",
+    "category": "Vegetables",
+    "caloriesPer100g": 89.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v29",
+    "name": "Jackfruit",
+    "category": "Vegetables",
+    "caloriesPer100g": 95.0,
+    "proteinPer100g": 1.7,
+    "carbsPer100g": 23.0,
+    "fatPer100g": 0.6,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v30",
+    "name": "Taro/Arbi",
+    "category": "Vegetables",
+    "caloriesPer100g": 112.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v31",
+    "name": "Lotus stem",
+    "category": "Vegetables",
+    "caloriesPer100g": 74.0,
+    "proteinPer100g": 2.4,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v32",
+    "name": "Colocasia",
+    "category": "Vegetables",
+    "caloriesPer100g": 112.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v33",
+    "name": "Radish",
+    "category": "Vegetables",
+    "caloriesPer100g": 16.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 3.4,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "v34",
+    "name": "Turnip",
+    "category": "Vegetables",
+    "caloriesPer100g": 28.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 6.4,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f1",
+    "name": "Banana",
+    "category": "Fruits",
+    "caloriesPer100g": 89.0,
+    "proteinPer100g": 1.1,
+    "carbsPer100g": 23.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f2",
+    "name": "Apple",
+    "category": "Fruits",
+    "caloriesPer100g": 52.0,
+    "proteinPer100g": 0.3,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f3",
+    "name": "Mango",
+    "category": "Fruits",
+    "caloriesPer100g": 60.0,
+    "proteinPer100g": 0.8,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f4",
+    "name": "Orange",
+    "category": "Fruits",
+    "caloriesPer100g": 47.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f5",
+    "name": "Watermelon",
+    "category": "Fruits",
+    "caloriesPer100g": 30.0,
+    "proteinPer100g": 0.6,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f6",
+    "name": "Grapes",
+    "category": "Fruits",
+    "caloriesPer100g": 69.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f7",
+    "name": "Papaya",
+    "category": "Fruits",
+    "caloriesPer100g": 43.0,
+    "proteinPer100g": 0.5,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f8",
+    "name": "Pineapple",
+    "category": "Fruits",
+    "caloriesPer100g": 50.0,
+    "proteinPer100g": 0.5,
+    "carbsPer100g": 13.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f9",
+    "name": "Guava",
+    "category": "Fruits",
+    "caloriesPer100g": 68.0,
+    "proteinPer100g": 2.6,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f10",
+    "name": "Pomegranate",
+    "category": "Fruits",
+    "caloriesPer100g": 83.0,
+    "proteinPer100g": 1.7,
+    "carbsPer100g": 19.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f11",
+    "name": "Strawberry",
+    "category": "Fruits",
+    "caloriesPer100g": 32.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f12",
+    "name": "Kiwi",
+    "category": "Fruits",
+    "caloriesPer100g": 61.0,
+    "proteinPer100g": 1.1,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f13",
+    "name": "Chiku/Sapota",
+    "category": "Fruits",
+    "caloriesPer100g": 83.0,
+    "proteinPer100g": 0.4,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 1.1,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f14",
+    "name": "Litchi",
+    "category": "Fruits",
+    "caloriesPer100g": 66.0,
+    "proteinPer100g": 0.8,
+    "carbsPer100g": 17.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f15",
+    "name": "Coconut (fresh)",
+    "category": "Fruits",
+    "caloriesPer100g": 354.0,
+    "proteinPer100g": 3.3,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 33.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "f16",
+    "name": "Dates",
+    "category": "Fruits",
+    "caloriesPer100g": 277.0,
+    "proteinPer100g": 1.8,
+    "carbsPer100g": 75.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f17",
+    "name": "Fig",
+    "category": "Fruits",
+    "caloriesPer100g": 74.0,
+    "proteinPer100g": 0.8,
+    "carbsPer100g": 19.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f18",
+    "name": "Peach",
+    "category": "Fruits",
+    "caloriesPer100g": 39.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f19",
+    "name": "Plum",
+    "category": "Fruits",
+    "caloriesPer100g": 46.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f20",
+    "name": "Pear",
+    "category": "Fruits",
+    "caloriesPer100g": 57.0,
+    "proteinPer100g": 0.4,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f21",
+    "name": "Custard apple",
+    "category": "Fruits",
+    "caloriesPer100g": 94.0,
+    "proteinPer100g": 2.1,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "f22",
+    "name": "Jamun",
+    "category": "Fruits",
+    "caloriesPer100g": 60.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f23",
+    "name": "Amla",
+    "category": "Fruits",
+    "caloriesPer100g": 58.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 0.6,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f24",
+    "name": "Lemon",
+    "category": "Fruits",
+    "caloriesPer100g": 29.0,
+    "proteinPer100g": 1.1,
+    "carbsPer100g": 9.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f25",
+    "name": "Avocado",
+    "category": "Fruits",
+    "caloriesPer100g": 160.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 9.0,
+    "fatPer100g": 15.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f26",
+    "name": "Blueberry",
+    "category": "Fruits",
+    "caloriesPer100g": 57.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "f27",
+    "name": "Cherry",
+    "category": "Fruits",
+    "caloriesPer100g": 50.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "d1",
+    "name": "Milk (full fat)",
+    "category": "Dairy",
+    "caloriesPer100g": 61.0,
+    "proteinPer100g": 3.2,
+    "carbsPer100g": 4.8,
+    "fatPer100g": 3.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "d2",
+    "name": "Milk (skimmed)",
+    "category": "Dairy",
+    "caloriesPer100g": 35.0,
+    "proteinPer100g": 3.4,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "d3",
+    "name": "Curd",
+    "category": "Dairy",
+    "caloriesPer100g": 61.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 4.7,
+    "fatPer100g": 3.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "d4",
+    "name": "Greek yogurt",
+    "category": "Dairy",
+    "caloriesPer100g": 59.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 3.6,
+    "fatPer100g": 0.7,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "d5",
+    "name": "Butter",
+    "category": "Dairy",
+    "caloriesPer100g": 717.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 0.1,
+    "fatPer100g": 81.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "d6",
+    "name": "Ghee",
+    "category": "Dairy",
+    "caloriesPer100g": 900.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 100.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "d7",
+    "name": "Cheese (cheddar)",
+    "category": "Dairy",
+    "caloriesPer100g": 402.0,
+    "proteinPer100g": 25.0,
+    "carbsPer100g": 1.3,
+    "fatPer100g": 33.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "d8",
+    "name": "Cream",
+    "category": "Dairy",
+    "caloriesPer100g": 195.0,
+    "proteinPer100g": 2.1,
+    "carbsPer100g": 3.6,
+    "fatPer100g": 19.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "d9",
+    "name": "Buttermilk (plain)",
+    "category": "Dairy",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 3.3,
+    "carbsPer100g": 4.8,
+    "fatPer100g": 1.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "d10",
+    "name": "Ice cream",
+    "category": "Dairy",
+    "caloriesPer100g": 207.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "d11",
+    "name": "Condensed milk",
+    "category": "Dairy",
+    "caloriesPer100g": 321.0,
+    "proteinPer100g": 7.9,
+    "carbsPer100g": 55.0,
+    "fatPer100g": 8.7,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "d12",
+    "name": "Khoa/Mawa",
+    "category": "Dairy",
+    "caloriesPer100g": 421.0,
+    "proteinPer100g": 11.0,
+    "carbsPer100g": 46.0,
+    "fatPer100g": 21.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "s1",
+    "name": "Samosa",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 262.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "s2",
+    "name": "Vada",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 260.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "s3",
+    "name": "Pakora",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 270.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "s4",
+    "name": "Biscuit",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 450.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 65.0,
+    "fatPer100g": 18.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "s5",
+    "name": "Namkeen/Mixture",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 500.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 45.0,
+    "fatPer100g": 30.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "s6",
+    "name": "Chips/Crisps",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 536.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 53.0,
+    "fatPer100g": 35.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients",
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "s7",
+    "name": "Popcorn",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 375.0,
+    "proteinPer100g": 11.0,
+    "carbsPer100g": 74.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "s8",
+    "name": "Dhokla",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 160.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "s9",
+    "name": "Kachori",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 320.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 35.0,
+    "fatPer100g": 17.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "s10",
+    "name": "Dabeli",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 220.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 9.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "s11",
+    "name": "Pav bhaji",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 165.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "s12",
+    "name": "Vada pav",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 180.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "s13",
+    "name": "Pani puri",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 150.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "s14",
+    "name": "Bhel puri",
+    "category": "Snacks & Street Food",
+    "caloriesPer100g": 130.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "sw1",
+    "name": "Chocolate (milk)",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 546.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 59.0,
+    "fatPer100g": 31.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw2",
+    "name": "Halwa",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 250.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 35.0,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw3",
+    "name": "Kheer",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 97.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw4",
+    "name": "Gulab jamun",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 175.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw5",
+    "name": "Jalebi",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 358.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 70.0,
+    "fatPer100g": 6.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw6",
+    "name": "Ladoo",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 410.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 55.0,
+    "fatPer100g": 18.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw7",
+    "name": "Barfi",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 390.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 52.0,
+    "fatPer100g": 17.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw8",
+    "name": "Rasgulla",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 98.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw9",
+    "name": "Mysore pak",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 500.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 55.0,
+    "fatPer100g": 28.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw10",
+    "name": "Sandesh",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 180.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 6.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "sw11",
+    "name": "Rasmalai",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 162.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "sw12",
+    "name": "Shrikhand",
+    "category": "Sweets & Desserts",
+    "caloriesPer100g": 170.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "dr1",
+    "name": "Tea (milk+sugar)",
+    "category": "Drinks",
+    "caloriesPer100g": 30.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr2",
+    "name": "Coffee (milk)",
+    "category": "Drinks",
+    "caloriesPer100g": 37.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 5.5,
+    "fatPer100g": 1.2,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr3",
+    "name": "Black coffee",
+    "category": "Drinks",
+    "caloriesPer100g": 2.0,
+    "proteinPer100g": 0.3,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr4",
+    "name": "Green tea",
+    "category": "Drinks",
+    "caloriesPer100g": 1.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.2,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr5",
+    "name": "Lassi (sweet)",
+    "category": "Drinks",
+    "caloriesPer100g": 98.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr6",
+    "name": "Coconut water",
+    "category": "Drinks",
+    "caloriesPer100g": 19.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 3.7,
+    "fatPer100g": 0.2,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr7",
+    "name": "Orange juice",
+    "category": "Drinks",
+    "caloriesPer100g": 45.0,
+    "proteinPer100g": 0.7,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr8",
+    "name": "Apple juice",
+    "category": "Drinks",
+    "caloriesPer100g": 46.0,
+    "proteinPer100g": 0.1,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr9",
+    "name": "Cold drink/Cola",
+    "category": "Drinks",
+    "caloriesPer100g": 41.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "dr10",
+    "name": "Energy drink",
+    "category": "Drinks",
+    "caloriesPer100g": 45.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "dr11",
+    "name": "Mango juice",
+    "category": "Drinks",
+    "caloriesPer100g": 60.0,
+    "proteinPer100g": 0.4,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr12",
+    "name": "Lemonade",
+    "category": "Drinks",
+    "caloriesPer100g": 25.0,
+    "proteinPer100g": 0.1,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr13",
+    "name": "Chaas",
+    "category": "Drinks",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 4.5,
+    "fatPer100g": 1.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr14",
+    "name": "Turmeric milk",
+    "category": "Drinks",
+    "caloriesPer100g": 60.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 2.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr15",
+    "name": "Almond milk",
+    "category": "Drinks",
+    "caloriesPer100g": 17.0,
+    "proteinPer100g": 0.6,
+    "carbsPer100g": 2.5,
+    "fatPer100g": 0.7,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr16",
+    "name": "Protein shake",
+    "category": "Drinks",
+    "caloriesPer100g": 60.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr17",
+    "name": "Beer",
+    "category": "Drinks",
+    "caloriesPer100g": 43.0,
+    "proteinPer100g": 0.5,
+    "carbsPer100g": 3.6,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "dr18",
+    "name": "Buttermilk (chaas / drink)",
+    "category": "Drinks",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 3.3,
+    "carbsPer100g": 4.8,
+    "fatPer100g": 1.1,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "n1",
+    "name": "Almonds",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 579.0,
+    "proteinPer100g": 21.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 50.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n2",
+    "name": "Walnuts",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 654.0,
+    "proteinPer100g": 15.0,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 65.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n3",
+    "name": "Cashews",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 553.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 44.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n4",
+    "name": "Peanuts",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 567.0,
+    "proteinPer100g": 26.0,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 49.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n5",
+    "name": "Pistachios",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 562.0,
+    "proteinPer100g": 20.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 45.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n6",
+    "name": "Sesame seeds",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 573.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 23.0,
+    "fatPer100g": 50.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n7",
+    "name": "Flaxseeds",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 534.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 29.0,
+    "fatPer100g": 42.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n8",
+    "name": "Chia seeds",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 486.0,
+    "proteinPer100g": 17.0,
+    "carbsPer100g": 42.0,
+    "fatPer100g": 31.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n9",
+    "name": "Sunflower seeds",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 584.0,
+    "proteinPer100g": 21.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 51.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n10",
+    "name": "Pumpkin seeds",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 559.0,
+    "proteinPer100g": 30.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 49.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n11",
+    "name": "Olive oil",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 884.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 100.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n12",
+    "name": "Coconut oil",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 862.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 100.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n13",
+    "name": "Mustard oil",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 884.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 100.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "n14",
+    "name": "Groundnut oil",
+    "category": "Nuts, Seeds & Oils",
+    "caloriesPer100g": 884.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 100.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "c1",
+    "name": "Sugar",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 387.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 100.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "c2",
+    "name": "Honey",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 304.0,
+    "proteinPer100g": 0.3,
+    "carbsPer100g": 82.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "c3",
+    "name": "Jaggery",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 383.0,
+    "proteinPer100g": 0.4,
+    "carbsPer100g": 98.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "c4",
+    "name": "Salt",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 0.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "c5",
+    "name": "Turmeric",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 354.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 65.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "c6",
+    "name": "Cumin",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 375.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 44.0,
+    "fatPer100g": 22.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "c7",
+    "name": "Coriander powder",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 298.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 55.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "c8",
+    "name": "Chilli powder",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 314.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 55.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "c9",
+    "name": "Garam masala",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 311.0,
+    "proteinPer100g": 11.0,
+    "carbsPer100g": 50.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "c10",
+    "name": "Tomato ketchup",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 112.0,
+    "proteinPer100g": 1.7,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "c11",
+    "name": "Mayonnaise",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 680.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 0.6,
+    "fatPer100g": 75.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "c12",
+    "name": "Pickle (mango)",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 73.0,
+    "proteinPer100g": 1.2,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "c13",
+    "name": "Tamarind",
+    "category": "Condiments & Spices",
+    "caloriesPer100g": 239.0,
+    "proteinPer100g": 2.8,
+    "carbsPer100g": 63.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc1",
+    "name": "Sambar Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 148.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 2.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc2",
+    "name": "Curd Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 120.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc3",
+    "name": "Lemon Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 160.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc4",
+    "name": "Tamarind Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 165.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc5",
+    "name": "Tomato Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc6",
+    "name": "Coconut Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 175.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 6.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc7",
+    "name": "Puliyodarai",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 168.0,
+    "proteinPer100g": 3.2,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc8",
+    "name": "Bisi Bele Bath",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 135.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc9",
+    "name": "Vangi Bath",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc10",
+    "name": "Vegetable Pulao",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc11",
+    "name": "Peas Pulao",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 140.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc12",
+    "name": "Mushroom Rice",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 145.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc13",
+    "name": "Chicken Biryani",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 200.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 8.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc14",
+    "name": "Mutton Biryani",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 225.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc15",
+    "name": "Veg Biryani",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 165.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc16",
+    "name": "Egg Biryani",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 23.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc17",
+    "name": "Sambar",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 55.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc18",
+    "name": "Rasam",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 20.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 3.0,
+    "fatPer100g": 0.3,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc19",
+    "name": "Vatha Kuzhambu",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 72.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc20",
+    "name": "Mor Kuzhambu",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 52.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc21",
+    "name": "Kootu",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 65.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc22",
+    "name": "Aviyal",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 80.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc23",
+    "name": "Poriyal",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 82.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc24",
+    "name": "Thoran",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 78.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc25",
+    "name": "Kadala Curry",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 125.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc26",
+    "name": "Butter Chicken",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 180.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc27",
+    "name": "Chicken Tikka Masala",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 165.0,
+    "proteinPer100g": 13.0,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc28",
+    "name": "Palak Paneer",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 160.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc29",
+    "name": "Paneer Butter Masala",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 205.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 16.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc30",
+    "name": "Paneer Tikka",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 195.0,
+    "proteinPer100g": 13.0,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc31",
+    "name": "Kadai Paneer",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 190.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc32",
+    "name": "Shahi Paneer",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 198.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 15.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc33",
+    "name": "Chana Masala",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 120.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc34",
+    "name": "Aloo Chole",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 135.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc35",
+    "name": "Rajma Chawal",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 140.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 23.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc36",
+    "name": "Kadhi Pakora",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 100.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc37",
+    "name": "Aloo Gobi",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 95.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc38",
+    "name": "Aloo Matar",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 108.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc39",
+    "name": "Baingan Bharta",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 80.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc40",
+    "name": "Bhindi Masala",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 88.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc41",
+    "name": "Dal Makhani",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 135.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 6.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc42",
+    "name": "Dal Tadka",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 78.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc43",
+    "name": "Palak Dal",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 72.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc44",
+    "name": "Moong Dal (tadka)",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 75.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc45",
+    "name": "Toor Dal (cooked)",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 72.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc46",
+    "name": "Veg Kurma",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 115.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc47",
+    "name": "Navratan Kurma",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 125.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc48",
+    "name": "Malai Kofta",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 205.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 15.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc49",
+    "name": "Dum Aloo",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 142.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 6.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc50",
+    "name": "Kashmiri Dum Aloo",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 17.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc51",
+    "name": "Mutton Rogan Josh",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 190.0,
+    "proteinPer100g": 14.0,
+    "carbsPer100g": 4.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc52",
+    "name": "Keema Matar",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 13.0,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc53",
+    "name": "Fish Curry",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 120.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc54",
+    "name": "Prawn Masala",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 130.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc55",
+    "name": "Egg Curry",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 118.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 4.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc56",
+    "name": "Egg Bhurji",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 3.0,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc57",
+    "name": "Anda Masala",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 142.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 4.0,
+    "fatPer100g": 9.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc58",
+    "name": "Methi Chicken",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 162.0,
+    "proteinPer100g": 13.0,
+    "carbsPer100g": 4.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc59",
+    "name": "Chicken 65",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 210.0,
+    "proteinPer100g": 14.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc60",
+    "name": "Chilli Chicken",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 178.0,
+    "proteinPer100g": 13.0,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 10.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc61",
+    "name": "Chicken Do Pyaza",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 158.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 9.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc62",
+    "name": "Ven Pongal",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 135.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc63",
+    "name": "Sakkarai Pongal",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 195.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 35.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "mc64",
+    "name": "Rava Upma",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 142.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc65",
+    "name": "Aloo Paratha",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 215.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 8.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc66",
+    "name": "Gobi Paratha",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 195.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc67",
+    "name": "Mooli Paratha",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 6.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc68",
+    "name": "Paneer Paratha",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 225.0,
+    "proteinPer100g": 8.0,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 10.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc69",
+    "name": "Dahi Bhalla",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 132.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc70",
+    "name": "Papdi Chaat",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 165.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 6.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc71",
+    "name": "Sev Puri",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 8.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc72",
+    "name": "Chole Bhature",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 265.0,
+    "proteinPer100g": 6.5,
+    "carbsPer100g": 33.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "mc73",
+    "name": "Obbattu/Holige",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 285.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 42.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "mc74",
+    "name": "Pooran Poli",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 275.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 42.0,
+    "fatPer100g": 9.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "mc75",
+    "name": "Thalipeeth",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc76",
+    "name": "Misal Pav",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc77",
+    "name": "Khaman",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 172.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 6.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc78",
+    "name": "Handvo",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 195.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 9.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc79",
+    "name": "Thepla",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 225.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 9.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc80",
+    "name": "Khakhra",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 385.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 55.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc81",
+    "name": "Pithla Bhakri",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 4.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc82",
+    "name": "Zunka Bhakri",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 145.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 21.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc83",
+    "name": "Sindhi Kadhi",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 62.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 2.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc84",
+    "name": "Sindhi Sai Bhaji",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 92.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc85",
+    "name": "Appam",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 125.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc86",
+    "name": "Kerala Stew (Ishtu)",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 92.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "mc87",
+    "name": "Puttu",
+    "category": "Indian Meals & Curries",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 32.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si1",
+    "name": "Masala Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 200.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 8.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si2",
+    "name": "Mysore Masala Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 225.0,
+    "proteinPer100g": 5.5,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si3",
+    "name": "Rava Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 175.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 6.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si4",
+    "name": "Set Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 152.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si5",
+    "name": "Neer Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 120.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si6",
+    "name": "Cheese Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 245.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si7",
+    "name": "Ghee Roast Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 240.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si8",
+    "name": "Paper Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 145.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si9",
+    "name": "Rava Idli",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 142.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si10",
+    "name": "Thatte Idli",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 62.0,
+    "proteinPer100g": 2.2,
+    "carbsPer100g": 13.0,
+    "fatPer100g": 0.4,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si11",
+    "name": "Kancheepuram Idli",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 90.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 16.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si12",
+    "name": "Mallige Idli",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 65.0,
+    "proteinPer100g": 2.2,
+    "carbsPer100g": 13.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si13",
+    "name": "Medu Vada",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 265.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si14",
+    "name": "Uddina Vada",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 258.0,
+    "proteinPer100g": 6.5,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si15",
+    "name": "Sabudana Vada",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 285.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 35.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si16",
+    "name": "Paruppu Vada",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 240.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si17",
+    "name": "Masala Vada",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 255.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 26.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si18",
+    "name": "Onion Uttapam",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 132.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si19",
+    "name": "Rava Uttapam",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si20",
+    "name": "Pidi Kozhukattai",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si21",
+    "name": "Kozhukattai (modak)",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 148.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 27.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si22",
+    "name": "Kozhukattai (sweet)",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 195.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 35.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "si23",
+    "name": "Sambar Powder",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 350.0,
+    "proteinPer100g": 12.0,
+    "carbsPer100g": 48.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si24",
+    "name": "Rasam Powder",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 340.0,
+    "proteinPer100g": 11.0,
+    "carbsPer100g": 46.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si25",
+    "name": "Idli Podi",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 420.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 35.0,
+    "fatPer100g": 24.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si26",
+    "name": "Paniyaram",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 175.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si27",
+    "name": "Ada Dosa",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 140.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si28",
+    "name": "Ottu Shavige (string hoppers)",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 145.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 30.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si29",
+    "name": "Sevai (rice noodles)",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 135.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 29.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "si30",
+    "name": "Bonda",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 250.0,
+    "proteinPer100g": 4.5,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 13.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "si31",
+    "name": "Bajji",
+    "category": "South Indian Specials",
+    "caloriesPer100g": 245.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 12.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "cp1",
+    "name": "Coconut Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 92.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp2",
+    "name": "Tomato Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 62.0,
+    "proteinPer100g": 1.2,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 2.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp3",
+    "name": "Mint Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 42.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp4",
+    "name": "Peanut Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 185.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 14.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "cp5",
+    "name": "Onion Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 68.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp6",
+    "name": "Tamarind Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 180.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 44.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "cp7",
+    "name": "Green Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 38.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp8",
+    "name": "Garlic Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 85.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp9",
+    "name": "Coriander Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 48.0,
+    "proteinPer100g": 1.8,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp10",
+    "name": "Pudina Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 44.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 6.5,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp11",
+    "name": "Curry Leaf Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 75.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp12",
+    "name": "Flaxseed Chutney",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 250.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 15.0,
+    "fatPer100g": 18.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "cp13",
+    "name": "Dalia Chutney (roasted gram)",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 135.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp14",
+    "name": "Lemon Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 105.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 7.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp15",
+    "name": "Mango Pickle (raw)",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 95.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 6.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp16",
+    "name": "Mixed Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 88.0,
+    "proteinPer100g": 1.2,
+    "carbsPer100g": 9.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp17",
+    "name": "Ginger Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 125.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 7.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp18",
+    "name": "Garlic Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 140.0,
+    "proteinPer100g": 2.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients",
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "cp19",
+    "name": "Amla Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 78.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp20",
+    "name": "Tomato Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 82.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp21",
+    "name": "Carrot Pickle",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 65.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp22",
+    "name": "Cucumber Raita",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 52.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 4.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp23",
+    "name": "Boondi Raita",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 88.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 8.0,
+    "fatPer100g": 5.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp24",
+    "name": "Mixed Raita",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 62.0,
+    "proteinPer100g": 2.8,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp25",
+    "name": "Onion Raita",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 58.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 5.0,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "cp26",
+    "name": "Papad (fried)",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 495.0,
+    "proteinPer100g": 14.0,
+    "carbsPer100g": 52.0,
+    "fatPer100g": 25.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions",
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "cp27",
+    "name": "Papad (roasted)",
+    "category": "Chutneys & Pickles",
+    "caloriesPer100g": 325.0,
+    "proteinPer100g": 16.0,
+    "carbsPer100g": 56.0,
+    "fatPer100g": 4.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk1",
+    "name": "Maggi Noodles (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 140.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 20.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk2",
+    "name": "Maggi Pazzta",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 385.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 58.0,
+    "fatPer100g": 12.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk3",
+    "name": "Knorr Soup (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 45.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 7.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk4",
+    "name": "Top Ramen (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 145.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 21.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk5",
+    "name": "Sunfeast Biscuit",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 480.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 70.0,
+    "fatPer100g": 19.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk6",
+    "name": "Parle-G Biscuit",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 462.0,
+    "proteinPer100g": 6.5,
+    "carbsPer100g": 71.0,
+    "fatPer100g": 16.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk7",
+    "name": "Britannia Bread",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 265.0,
+    "proteinPer100g": 9.0,
+    "carbsPer100g": 49.0,
+    "fatPer100g": 3.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk8",
+    "name": "Amul Butter",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 720.0,
+    "proteinPer100g": 0.9,
+    "carbsPer100g": 0.1,
+    "fatPer100g": 81.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "pk9",
+    "name": "Amul Cheese Slice",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 310.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 3.0,
+    "fatPer100g": 24.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "pk10",
+    "name": "Amul Paneer",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 265.0,
+    "proteinPer100g": 18.0,
+    "carbsPer100g": 1.2,
+    "fatPer100g": 20.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "pk11",
+    "name": "Amul Curd",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 60.0,
+    "proteinPer100g": 3.2,
+    "carbsPer100g": 4.5,
+    "fatPer100g": 3.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk12",
+    "name": "Mother Dairy Mishti Doi",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 140.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 3.5,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk13",
+    "name": "Haldiram Aloo Bhujia",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 510.0,
+    "proteinPer100g": 10.0,
+    "carbsPer100g": 45.0,
+    "fatPer100g": 30.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk14",
+    "name": "Haldiram Moong Dal",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 490.0,
+    "proteinPer100g": 14.0,
+    "carbsPer100g": 40.0,
+    "fatPer100g": 28.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk15",
+    "name": "Haldiram Samosa (frozen)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 280.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 28.0,
+    "fatPer100g": 16.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  },
+  {
+    "id": "pk16",
+    "name": "Lays Classic Salted",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 536.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 53.0,
+    "fatPer100g": 35.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk17",
+    "name": "Lays Magic Masala",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 530.0,
+    "proteinPer100g": 6.5,
+    "carbsPer100g": 52.0,
+    "fatPer100g": 34.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk18",
+    "name": "Kurkure",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 520.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 52.0,
+    "fatPer100g": 32.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sodium — caution for BP patients"
+    ]
+  },
+  {
+    "id": "pk19",
+    "name": "Cadbury Dairy Milk",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 535.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 59.0,
+    "fatPer100g": 30.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk20",
+    "name": "Cadbury 5 Star",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 490.0,
+    "proteinPer100g": 6.0,
+    "carbsPer100g": 62.0,
+    "fatPer100g": 24.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk21",
+    "name": "KitKat",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 520.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 60.0,
+    "fatPer100g": 27.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk22",
+    "name": "Nescafe Coffee (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 6.0,
+    "fatPer100g": 1.3,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk23",
+    "name": "Tetley Green Tea (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 1.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.2,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk24",
+    "name": "Saffola Oats (cooked)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 68.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk25",
+    "name": "Quaker Oats (cooked)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 65.0,
+    "proteinPer100g": 2.5,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 1.1,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk26",
+    "name": "Complan (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 80.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 2.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk27",
+    "name": "Horlicks (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 75.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk28",
+    "name": "Bournvita (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 70.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 1.0,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk29",
+    "name": "Boost (prepared)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 72.0,
+    "proteinPer100g": 4.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 1.2,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk30",
+    "name": "Mixed Fruit Jam (brand)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 260.0,
+    "proteinPer100g": 0.3,
+    "carbsPer100g": 65.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk31",
+    "name": "Kissan Jam",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 250.0,
+    "proteinPer100g": 0.3,
+    "carbsPer100g": 63.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk32",
+    "name": "Ketchup (Kissan)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 110.0,
+    "proteinPer100g": 1.5,
+    "carbsPer100g": 25.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk33",
+    "name": "Maggi Sauce",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 85.0,
+    "proteinPer100g": 1.0,
+    "carbsPer100g": 18.0,
+    "fatPer100g": 0.2,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk34",
+    "name": "Patanjali Biscuit",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 460.0,
+    "proteinPer100g": 7.0,
+    "carbsPer100g": 68.0,
+    "fatPer100g": 17.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk35",
+    "name": "Coca-Cola",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 42.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk36",
+    "name": "Pepsi",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 41.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk37",
+    "name": "Thums Up",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 44.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk38",
+    "name": "Sprite",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 40.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 10.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk39",
+    "name": "Maaza Mango",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 55.0,
+    "proteinPer100g": 0.2,
+    "carbsPer100g": 14.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk40",
+    "name": "Frooti",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 52.0,
+    "proteinPer100g": 0.1,
+    "carbsPer100g": 13.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk41",
+    "name": "Real Fruit Juice",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 46.0,
+    "proteinPer100g": 0.2,
+    "carbsPer100g": 11.0,
+    "fatPer100g": 0.1,
+    "isPer100ml": true,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk42",
+    "name": "Paper Boat Aamras",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 48.0,
+    "proteinPer100g": 0.1,
+    "carbsPer100g": 12.0,
+    "fatPer100g": 0.0,
+    "isPer100ml": true,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk43",
+    "name": "Amul Ice Cream",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 210.0,
+    "proteinPer100g": 3.5,
+    "carbsPer100g": 24.0,
+    "fatPer100g": 11.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk44",
+    "name": "Kwality Walls Ice Cream",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 200.0,
+    "proteinPer100g": 3.0,
+    "carbsPer100g": 23.0,
+    "fatPer100g": 10.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High sugar — caution for diabetics"
+    ]
+  },
+  {
+    "id": "pk45",
+    "name": "MTR Ready-to-Eat (avg)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 160.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 22.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk46",
+    "name": "Tasty Bite Ready-to-Eat (avg)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 155.0,
+    "proteinPer100g": 5.0,
+    "carbsPer100g": 21.0,
+    "fatPer100g": 5.0,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk47",
+    "name": "Aashirvaad Atta",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 340.0,
+    "proteinPer100g": 11.0,
+    "carbsPer100g": 70.0,
+    "fatPer100g": 1.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk48",
+    "name": "India Gate Basmati Rice (raw)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 360.0,
+    "proteinPer100g": 7.5,
+    "carbsPer100g": 78.0,
+    "fatPer100g": 0.6,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk49",
+    "name": "Daawat Basmati Rice (raw)",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 358.0,
+    "proteinPer100g": 7.2,
+    "carbsPer100g": 78.0,
+    "fatPer100g": 0.5,
+    "isPer100ml": false,
+    "healthWarnings": []
+  },
+  {
+    "id": "pk50",
+    "name": "Fortune Sunflower Oil",
+    "category": "Packaged & Branded",
+    "caloriesPer100g": 900.0,
+    "proteinPer100g": 0.0,
+    "carbsPer100g": 0.0,
+    "fatPer100g": 100.0,
+    "isPer100ml": false,
+    "healthWarnings": [
+      "High fat — monitor for heart conditions"
+    ]
+  }
+]

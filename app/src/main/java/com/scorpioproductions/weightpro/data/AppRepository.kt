@@ -6,7 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.util.Log
 import com.scorpioproductions.weightpro.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -17,6 +20,11 @@ import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -38,7 +46,9 @@ class AppRepository(private val context: Context) {
     private val snapshotMutex = Mutex()
     private val gymMutex = Mutex()
     private val dataFile: File get() = File(context.filesDir, "weight_pro_data.json")
+    private val dataBackupFile: File get() = File(context.filesDir, "weight_pro_data.bak")
     private val gymFile: File get() = File(context.filesDir, "wp_gym_v1.json")
+    private val gymBackupFile: File get() = File(context.filesDir, "wp_gym_v1.bak")
     private val keysPrefs by lazy {
         context.getSharedPreferences("wp_secure_keys_local", Context.MODE_PRIVATE)
     }
@@ -55,11 +65,27 @@ class AppRepository(private val context: Context) {
     }
 
     suspend fun loadSnapshot(): AppDataSnapshot = withContext(Dispatchers.IO) {
-        if (!dataFile.exists()) return@withContext AppDataSnapshot()
-        runCatching {
-            val raw = dataFile.readText(Charsets.UTF_8)
-            json.decodeFromString<AppDataSnapshot>(raw)
-        }.getOrDefault(AppDataSnapshot())
+        val primary = if (dataFile.exists()) {
+            runCatching {
+                json.decodeFromString<AppDataSnapshot>(dataFile.readText(Charsets.UTF_8))
+            }.onFailure {
+                Log.w(TAG, "Primary snapshot corrupted, attempting .bak recovery: ${it.message}")
+            }.getOrNull()
+        } else null
+        if (primary != null) return@withContext primary
+
+        if (dataBackupFile.exists()) {
+            val recovered = runCatching {
+                json.decodeFromString<AppDataSnapshot>(dataBackupFile.readText(Charsets.UTF_8))
+            }.onFailure {
+                Log.w(TAG, "Backup snapshot recovery failed: ${it.message}")
+            }.getOrNull()
+            if (recovered != null) {
+                runCatching { dataBackupFile.copyTo(dataFile, overwrite = true) }
+                return@withContext recovered
+            }
+        }
+        AppDataSnapshot()
     }
 
     suspend fun saveSnapshot(snapshot: AppDataSnapshot): Boolean = withContext(Dispatchers.IO) {
@@ -67,6 +93,15 @@ class AppRepository(private val context: Context) {
             runCatching {
                 val tmp = File(context.filesDir, "weight_pro_data.tmp")
                 tmp.writeText(json.encodeToString(snapshot), Charsets.UTF_8)
+                // Only rotate a valid existing primary file into .bak so corruption never clobbers the backup.
+                if (dataFile.exists() && dataFile.length() > 2L) {
+                    val existingValid = runCatching {
+                        json.decodeFromString<AppDataSnapshot>(dataFile.readText(Charsets.UTF_8))
+                    }.isSuccess
+                    if (existingValid) {
+                        runCatching { dataFile.copyTo(dataBackupFile, overwrite = true) }
+                    }
+                }
                 if (!tmp.renameTo(dataFile)) {
                     tmp.copyTo(dataFile, overwrite = true)
                     tmp.delete()
@@ -77,15 +112,33 @@ class AppRepository(private val context: Context) {
     }
 
     suspend fun loadGymData(): GymStoreData = withContext(Dispatchers.IO) {
-        if (!gymFile.exists()) return@withContext GymStoreData()
-        runCatching {
-            val parsed = json.decodeFromString<GymStoreData>(gymFile.readText(Charsets.UTF_8))
-            parsed.copy(
-                sets = parsed.sets.map { if (it.setType.isBlank()) it.copy(setType = "working") else it },
-                restSeconds = if (parsed.restSeconds > 0) parsed.restSeconds else 90,
-                routines = if (parsed.routines.isEmpty()) defaultRoutines() else parsed.routines
-            )
-        }.getOrDefault(GymStoreData())
+        fun normalize(parsed: GymStoreData): GymStoreData = parsed.copy(
+            sets = parsed.sets.map { if (it.setType.isBlank()) it.copy(setType = "working") else it },
+            restSeconds = if (parsed.restSeconds > 0) parsed.restSeconds else 90,
+            routines = if (parsed.routines.isEmpty()) defaultRoutines() else parsed.routines
+        )
+
+        val primary = if (gymFile.exists()) {
+            runCatching {
+                normalize(json.decodeFromString<GymStoreData>(gymFile.readText(Charsets.UTF_8)))
+            }.onFailure {
+                Log.w(TAG, "Primary gym store corrupted, attempting .bak recovery: ${it.message}")
+            }.getOrNull()
+        } else null
+        if (primary != null) return@withContext primary
+
+        if (gymBackupFile.exists()) {
+            val recovered = runCatching {
+                normalize(json.decodeFromString<GymStoreData>(gymBackupFile.readText(Charsets.UTF_8)))
+            }.onFailure {
+                Log.w(TAG, "Backup gym store recovery failed: ${it.message}")
+            }.getOrNull()
+            if (recovered != null) {
+                runCatching { gymBackupFile.copyTo(gymFile, overwrite = true) }
+                return@withContext recovered
+            }
+        }
+        GymStoreData()
     }
 
     suspend fun saveGymData(data: GymStoreData): Boolean = withContext(Dispatchers.IO) {
@@ -93,6 +146,14 @@ class AppRepository(private val context: Context) {
             runCatching {
                 val tmp = File(context.filesDir, "wp_gym_v1.tmp")
                 tmp.writeText(json.encodeToString(data), Charsets.UTF_8)
+                if (gymFile.exists() && gymFile.length() > 2L) {
+                    val existingValid = runCatching {
+                        json.decodeFromString<GymStoreData>(gymFile.readText(Charsets.UTF_8))
+                    }.isSuccess
+                    if (existingValid) {
+                        runCatching { gymFile.copyTo(gymBackupFile, overwrite = true) }
+                    }
+                }
                 if (!tmp.renameTo(gymFile)) {
                     tmp.copyTo(gymFile, overwrite = true)
                     tmp.delete()
@@ -102,21 +163,85 @@ class AppRepository(private val context: Context) {
         }
     }
 
-    // Keys stay strictly on-device and are NEVER included in JSON backups.
-    fun loadApiKeys(): ApiKeys = ApiKeys(
-        geminiApiKey = keysPrefs.getString("gemini", "") ?: "",
-        groqApiKey = keysPrefs.getString("groq", "") ?: "",
-        glmApiKey = keysPrefs.getString("glm", "") ?: "",
-        openRouterApiKey = keysPrefs.getString("openrouter", "") ?: ""
-    )
+    // Keys stay strictly on-device, encrypted at rest with AndroidKeyStore AES-256-GCM, and are NEVER included in JSON backups.
+    fun loadApiKeys(): ApiKeys {
+        val rawGemini = keysPrefs.getString("gemini", "") ?: ""
+        val rawGroq = keysPrefs.getString("groq", "") ?: ""
+        val rawGlm = keysPrefs.getString("glm", "") ?: ""
+        val rawOpenRouter = keysPrefs.getString("openrouter", "") ?: ""
+        val loaded = ApiKeys(
+            geminiApiKey = decryptSecret(rawGemini),
+            groqApiKey = decryptSecret(rawGroq),
+            glmApiKey = decryptSecret(rawGlm),
+            openRouterApiKey = decryptSecret(rawOpenRouter)
+        )
+        // Transparently migrate any legacy plaintext entries into Keystore-encrypted form.
+        val needsMigration = listOf(rawGemini, rawGroq, rawGlm, rawOpenRouter)
+            .any { it.isNotBlank() && !it.startsWith(ENC_PREFIX) }
+        if (needsMigration) {
+            saveApiKeys(loaded)
+        }
+        return loaded
+    }
 
     fun saveApiKeys(keys: ApiKeys) {
         keysPrefs.edit()
-            .putString("gemini", NetworkServices.sanitizeApiKey(keys.geminiApiKey))
-            .putString("groq", NetworkServices.sanitizeApiKey(keys.groqApiKey))
-            .putString("glm", NetworkServices.sanitizeApiKey(keys.glmApiKey))
-            .putString("openrouter", NetworkServices.sanitizeApiKey(keys.openRouterApiKey))
+            .putString("gemini", encryptSecret(NetworkServices.sanitizeApiKey(keys.geminiApiKey)))
+            .putString("groq", encryptSecret(NetworkServices.sanitizeApiKey(keys.groqApiKey)))
+            .putString("glm", encryptSecret(NetworkServices.sanitizeApiKey(keys.glmApiKey)))
+            .putString("openrouter", encryptSecret(NetworkServices.sanitizeApiKey(keys.openRouterApiKey)))
             .apply()
+    }
+
+    private fun getOrCreateAesKey(): SecretKey? = runCatching {
+        val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return@runCatching existing
+        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+        gen.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+        )
+        gen.generateKey()
+    }.getOrNull()
+
+    private fun encryptSecret(plain: String): String {
+        if (plain.isBlank()) return ""
+        val key = getOrCreateAesKey() ?: return plain
+        return runCatching {
+            val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val ivB64 = Base64.encodeToString(iv, Base64.NO_WRAP)
+            val ctB64 = Base64.encodeToString(ct, Base64.NO_WRAP)
+            "$ENC_PREFIX$ivB64:$ctB64"
+        }.onFailure {
+            Log.w(TAG, "Keystore encryption failed; storing sanitized value locally: ${it.message}")
+        }.getOrDefault(plain)
+    }
+
+    private fun decryptSecret(stored: String): String {
+        if (stored.isBlank()) return ""
+        if (!stored.startsWith(ENC_PREFIX)) return stored
+        val parts = stored.removePrefix(ENC_PREFIX).split(":")
+        if (parts.size != 2) return ""
+        val key = getOrCreateAesKey() ?: return ""
+        return runCatching {
+            val iv = Base64.decode(parts[0], Base64.NO_WRAP)
+            val ct = Base64.decode(parts[1], Base64.NO_WRAP)
+            val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            String(cipher.doFinal(ct), Charsets.UTF_8)
+        }.onFailure {
+            Log.w(TAG, "Keystore decryption failed: ${it.message}")
+        }.getOrDefault("")
     }
 
     private val quotaPrefs by lazy {
@@ -154,9 +279,17 @@ class AppRepository(private val context: Context) {
 
     fun clearAll() {
         runCatching { dataFile.delete() }
+        runCatching { dataBackupFile.delete() }
+        runCatching { File(context.filesDir, "weight_pro_data.tmp").delete() }
         runCatching { gymFile.delete() }
+        runCatching { gymBackupFile.delete() }
+        runCatching { File(context.filesDir, "wp_gym_v1.tmp").delete() }
         runCatching { photosDir.listFiles()?.forEach { it.delete() } }
         keysPrefs.edit().clear().apply()
+        runCatching {
+            val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+            if (ks.containsAlias(KEY_ALIAS)) ks.deleteEntry(KEY_ALIAS)
+        }
         timerPrefs.edit().clear().apply()
         quotaPrefs.edit().clear().apply()
     }
@@ -317,5 +450,13 @@ class AppRepository(private val context: Context) {
         val scaled = Bitmap.createScaledBitmap(raw, w, h, true)
         if (scaled !== raw) raw.recycle()
         return scaled
+    }
+
+    companion object {
+        private const val TAG = "AppRepository"
+        private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+        private const val KEY_ALIAS = "weight_pro_api_keys_aes_v1"
+        private const val GCM_TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val ENC_PREFIX = "enc:v1:"
     }
 }

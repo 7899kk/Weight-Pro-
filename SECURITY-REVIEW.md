@@ -1,62 +1,53 @@
-# Security review — updated 2026-12-16 (v1.5.0)
+# Security Review — Updated 2026-12-22 (v1.6.3)
 
-This note is for the AI helpers and the repo owner. Read it before you change
-the build.
+Current audit state for the native Kotlin/Jetpack Compose **Weight Pro** Android application (`applicationId = "com.aistudio.weightpro.wpkxmt"`, `namespace = "com.scorpioproductions.weightpro"`, `versionCode = 13 + ciBuildNumber`, `versionName = "1.6.3"`).
 
-## Status of the earlier findings (2026-12-15)
+> Note: Earlier v1.5.0 notes referenced a legacy WebView build (`com.scorpioproductions.weightpro2`, `CAMERA` permission, `localStorage`). Those components no longer exist in this native Compose codebase.
 
-1. **Build downloaded source from a file host** — FIXED. `SOURCE_ZIP_URL` and
-   filebin are gone. The source is now committed in `app/` + `android/` in
-   this repo and the build reads the checkout only.
-2. **Old archive had real API keys** — keys were in old git history
-   (`workspace-b40d2752-...zip`). They must be revoked at Google AI Studio and
-   Groq if not already done. The new committed source contains no key.
-3. **Keys baked into the APK** — FIXED. The build never writes a key; the
-   bridge has empty `BUILTIN` values and the user adds a key on the phone.
-   Source and APK checks fail the build on `AIza…`, `gsk_…`, `sk-or-v1-…` or
-   the `__BUILTIN_` placeholder.
-4. **Base archive old/incomplete** — FIXED. The real source is committed in
-   `app/` + `android/` and a clean clone builds.
-5. **WebView debugging on** — OFF. `setWebContentsDebuggingEnabled(false)`,
-   `setAllowFileAccess(false)`, `allowBackup="false"`,
-   `usesCleartextTraffic="false"`. File picker still works for food photos.
+## Findings & Mitigations Verified in v1.6.3
 
-## Checks done for v1.5.0 (2026-12-16)
+1. **GitHub Actions CI (`/.github/workflows/build-apk.yml`) — FIXED:**
+   - Removed `android-actions/setup-android@v3` (which failed on `Failed to find package 'tools'`). Now verifies and uses the runner's pre-installed Android SDK (`$ANDROID_HOME`/`$ANDROID_SDK_ROOT`) and installs only missing `platforms;android-36` / `build-tools;36.0.0`.
+   - Switched JDK from `'17'` to **Temurin JDK `'21'`** (required by Robolectric 4.16.1 + Android API 36, matching last successful Run #52).
+   - Runs unit tests before building debug APK, release APK, and Play Store AAB.
+   - Verifies APK v1+v2+v3 signing (`apksigner`), `zipalign`, and AAB signing (`jarsigner -verify` when release-signed).
+   - Uses least-privilege permissions (`permissions: {}`, `build: contents: read`, `release: contents: write`, `persist-credentials: false`).
+   - Hardened secret scan checks `app/src/main/`, APK/AAB `assets/*`, and `classes*.dex` for private key patterns (`gsk_`, `sk-or-v1-`, PEM private keys, `__BUILTIN_`) without false-positiving on Firebase's public client key inside `resources.arsc` from `app/google-services.json`.
 
-- **APK v1.4.0 inspected (to find the install bug):** size 1,598,173 bytes,
-  sha256 `1f496634…f0982447`; v1 + v2/v3 signature block valid; signer
-  `CN=Weight Pro, O=Scorpio Productions, C=IN`; package
-  `com.scorpioproductions.weightpro`, versionCode 6 / 1.4.0, minSdk 24,
-  targetSdk 34; `resources.arsc` stored and 4-byte aligned. The APK itself
-  was valid. The phone-side "App not installed" is a package/signature clash
-  with an older leftover install, so v1.5.0 uses a new package name
-  (`com.scorpioproductions.weightpro2`) and installs clean.
-- **Signing:** stable release keystore in GitHub Secrets only
-  (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); cert
-  SHA-256 `1E:15:70:58:0A:52:A1:CD:57:9D:98:FF:5C:EC:36:F7:FD:7B:83:56:AA:15:49:B2:96:0D:BB:DD:C4:F9:0B:83`.
-  No keystore or password in the repo.
-- **Workflow permissions:** split jobs. `build` has `contents: read`,
-  `release` has `contents: write`. Checkout uses `persist-credentials: false`
-  everywhere. No `pull_request_target`. No `curl | bash`. Only official
-  toolchains (dl.google.com Android SDK, actions/*, setup-bun).
-- **No API key in repo or APK:** source grep and APK asset grep are build
-  gates. `localStorage` keys stay on the phone; passcode stored as a hash
-  only (`AI_PASS_HASH`).
-- **Network hosts in the bridge:** `api.groq.com`,
-  `generativelanguage.googleapis.com`, `openrouter.ai`, and Zhipu GLM
-  `open.bigmodel.cn` + `api.z.ai` (free GLM text/vision, added in v1.4.0 with
-  a comment in the bridge). All HTTPS.
-- **No trackers/ads/analytics**, no admin pages, no telemetry.
-- **Android permissions:** INTERNET, ACCESS_NETWORK_STATE, CAMERA, VIBRATE —
-  all used by the app. `allowBackup="false"`.
+2. **On-Device API Key Protection (`AppRepository.kt`) — HARDENED:**
+   - Upgraded optional BYO keys (`gemini`, `groq`, `glm`, `openrouter`) from plaintext `SharedPreferences` to **Android Keystore AES-256/GCM/NoPadding** (`enc:v1:<iv>:<ct>`), with automatic migration of legacy plaintext entries.
+   - Keys are excluded from JSON backups and cleared (including the Keystore alias) on `Clear All Data`.
+   - The Settings → AI passcode is explicitly documented and presented as a **local privacy gate**, not server authentication.
 
-## What the owner still must do
+3. **Backup Integrity & Corruption Recovery (`AppRepository.kt`, `MainViewModel.kt`) — HARDENED:**
+   - Atomic temp-file writes now preserve rotating validated `.bak` copies (`weight_pro_data.bak`, `wp_gym_v1.bak`) so corrupt/truncated primary JSON recovers automatically instead of wiping data.
+   - Backup import deduplicates records by ID, filters impossible/negative values (calories, weights, hydration, sleep, workouts, gym sets), sorts `weightLogs`, and syncs `bodyStats.currentWeight`.
 
-1. If not done yet: revoke the two old keys that were in the old archive
-   history (Google AI Studio and Groq console).
-2. Keep the repo private. A public release link still needs a GitHub login.
-3. Do not paste personal AI keys into the repo or the chat. Add them in
-   Settings → AI on the phone.
-4. An APK cannot be installed on an iPhone (Android package format). Use an
-   Android phone for the APK; on iPhone use the web app from Safari with Add
-   to Home Screen.
+4. **AI Coach Safety & Accuracy (`CoachActionParser.kt`) — HARDENED:**
+   - Added Atwater calorie-macro reconciliation: if AI food calories differ from `4P + 4C + 9F` by more than 35% (when macro calories >= 20 kcal), the parsed entry reconciles to macro calories.
+   - Added bodyweight keyword detection for exercises logged without explicit weight (e.g., push-ups, pull-ups, planks).
+   - Out-of-range vitals, calories, water, sleep, and malformed/unclosed `<WP_LOGS>` blocks are rejected safely.
+
+5. **Android Manifest & Permissions (`AndroidManifest.xml`) — VERIFIED:**
+   - `allowBackup="false"`, `usesCleartextTraffic="false"`.
+   - Zero broad storage permissions (`READ_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`) and no `CAMERA` permission; uses the zero-permission Android Photo Picker.
+   - Least-privilege Health Connect permissions declared with `<queries>` intents and rationale activity (`PermissionsRationaleActivity`).
+
+6. **Allowed HTTPS Hosts:**
+   - Firebase AI Logic / App Check (via Firebase SDK & `app/google-services.json` / `firebase_applet_config.xml`)
+   - `world.openfoodfacts.org`
+   - `generativelanguage.googleapis.com`
+   - `api.groq.com`
+   - `openrouter.ai`
+   - `open.bigmodel.cn`, `api.z.ai`
+   - `api.github.com` (update checker; download URLs restricted to `github.com/7899kk/Weight-Pro-`)
+
+7. **No Secrets or Trackers in Source:**
+   - No private provider keys (`gsk_`, `sk-or-v1-`, PEM private keys), keystores, ads, or analytics trackers exist in `app/src/main`.
+
+## Remaining Owner Actions Before Public Release
+
+1. Confirm any legacy keys from pre-v1.5.0 git archive history remain revoked in Google AI Studio and Groq consoles.
+2. Push these changes to `7899kk/Weight-Pro-` and confirm GitHub Actions runs green end-to-end (remote run logs #53–#57 were not publicly accessible from this environment).
+3. Ensure release signing secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) are configured in GitHub Secrets for permanent Play Store-signed APKs/AABs.
+4. Do not commit personal API keys or keystores to git; enter BYO keys only inside Settings → AI on device.

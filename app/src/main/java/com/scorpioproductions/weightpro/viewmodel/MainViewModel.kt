@@ -43,6 +43,7 @@ import com.scorpioproductions.weightpro.data.User
 import com.scorpioproductions.weightpro.data.VitalsLog
 import com.scorpioproductions.weightpro.data.WeightLog
 import com.scorpioproductions.weightpro.data.WorkoutLog
+import com.scorpioproductions.weightpro.data.defaultRoutines
 import com.scorpioproductions.weightpro.domain.AuthCrypto
 import com.scorpioproductions.weightpro.domain.CoachActionParser
 import com.scorpioproductions.weightpro.domain.DateUtils
@@ -480,7 +481,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ),
                 bodyStats = bs.copy(
                     height = heightCm.coerceIn(40.0, 275.0),
-                    targetWeight = targetWeightKg.coerceIn(20.0, 400.0),
+                    targetWeight = targetWeightKg.coerceIn(2.0, 500.0),
                     targetDate = targetDate
                 )
             )
@@ -1599,15 +1600,83 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val parsed = repo.decodeAndValidateBackup(raw).getOrElse {
             return it.message ?: "Invalid backup file."
         }
-        persist {
+        val cleanWeights = parsed.weightLogs
+            .filter { it.date.isNotBlank() && it.weight.isFinite() && it.weight in 2.0..500.0 }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.weight}" } }
+            .sortedBy { it.date }
+        val cleanFoods = parsed.foodLogs
+            .filter {
+                it.date.isNotBlank() &&
+                    it.calories.isFinite() && it.calories >= 0.0 &&
+                    it.protein.isFinite() && it.protein >= 0.0 &&
+                    it.carbs.isFinite() && it.carbs >= 0.0 &&
+                    it.fat.isFinite() && it.fat >= 0.0 &&
+                    it.quantity.isFinite() && it.quantity > 0.0
+            }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.foodName}_${it.timestamp}" } }
+        val cleanMeasurements = parsed.bodyMeasurements
+            .filter { it.date.isNotBlank() }
+            .distinctBy { it.id.ifBlank { it.date } }
+        val cleanSleep = parsed.sleepLogs
+            .filter { it.date.isNotBlank() && it.totalHours.isFinite() && it.totalHours in 0.1..24.0 }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.bedtime}_${it.wakeTime}" } }
+        val cleanHydration = parsed.hydrationLogs
+            .filter { it.date.isNotBlank() && it.amountMl in 1..10_000 }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.timestamp}_${it.amountMl}" } }
+        val cleanWorkouts = parsed.workoutLogs
+            .filter { it.date.isNotBlank() && it.durationMinutes in 1..1440 && it.caloriesBurned >= 0 }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.type}_${it.durationMinutes}" } }
+        val cleanVitals = parsed.vitalsLogs
+            .filter { it.date.isNotBlank() }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.timestamp}" } }
+        val cleanPhotos = parsed.progressPhotos
+            .filter { it.date.isNotBlank() && it.photoPath.isNotBlank() }
+            .distinctBy { it.id.ifBlank { "${it.date}_${it.photoPath}" } }
+        val cleanCustomFoods = parsed.customFoods
+            .filter { it.name.isNotBlank() && it.caloriesPer100g.isFinite() && it.caloriesPer100g >= 0.0 }
+            .distinctBy { it.id.ifBlank { it.name.lowercase() } }
+        val cleanFavorites = parsed.favoriteFoods
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+        val latestWeight = cleanWeights.lastOrNull()?.weight
+
+        persist { cur ->
+            val mergedStats = parsed.bodyStats?.let { bs ->
+                if (latestWeight != null) bs.copy(currentWeight = latestWeight) else bs
+            } ?: cur.bodyStats?.let { bs ->
+                if (latestWeight != null) bs.copy(currentWeight = latestWeight) else bs
+            }
             parsed.copy(
-                user = parsed.user ?: it.user,
-                account = parsed.user ?: parsed.account ?: it.account,
-                onboardingComplete = (parsed.user != null) || parsed.onboardingComplete
+                user = parsed.user ?: cur.user,
+                account = parsed.user ?: parsed.account ?: cur.account,
+                onboardingComplete = (parsed.user != null) || parsed.onboardingComplete,
+                bodyStats = mergedStats,
+                foodLogs = cleanFoods,
+                weightLogs = cleanWeights,
+                bodyMeasurements = cleanMeasurements,
+                sleepLogs = cleanSleep,
+                hydrationLogs = cleanHydration,
+                workoutLogs = cleanWorkouts,
+                vitalsLogs = cleanVitals,
+                progressPhotos = cleanPhotos,
+                customFoods = cleanCustomFoods,
+                favoriteFoods = cleanFavorites,
+                todaySteps = parsed.todaySteps.coerceAtLeast(0),
+                gym = null
             )
         }
         parsed.gym?.let { g ->
-            persistGym { g }
+            val cleanSets = g.sets
+                .filter { it.date.isNotBlank() && it.exercise.isNotBlank() && it.reps in 1..1000 && it.weight.isFinite() && it.weight in 0.0..2000.0 && it.calories >= 0 }
+                .distinctBy { it.id.ifBlank { "${it.date}_${it.exercise}_${it.timestamp}_${it.reps}" } }
+                .map { if (it.setType.isBlank()) it.copy(setType = "working") else it }
+            val cleanGym = g.copy(
+                sets = cleanSets,
+                restSeconds = if (g.restSeconds > 0) g.restSeconds else 90,
+                customExercises = g.customExercises.filter { it.name.isNotBlank() }.distinctBy { it.name.lowercase() },
+                routines = if (g.routines.isEmpty()) defaultRoutines() else g.routines.distinctBy { it.id }
+            )
+            persistGym { cleanGym }
         }
         refreshAchievementsAndStreak()
         showMessage("Backup restored successfully.")

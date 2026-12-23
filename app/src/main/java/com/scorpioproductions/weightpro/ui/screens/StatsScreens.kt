@@ -83,18 +83,16 @@ fun AnalyticsScreen(
     val weeklyBurnFrequency = remember(days7, state.data.workoutLogs, state.gym.sets, today) {
         val workoutsByDate = state.data.workoutLogs.groupBy { it.date }
         val setsByDate = state.gym.sets.groupBy { it.date }
-        val burnByDate = days7.associateWith { d ->
-            val loggedBurn = workoutsByDate[d]?.sumOf { it.caloriesBurned } ?: 0
-            if (loggedBurn > 0) loggedBurn else (setsByDate[d]?.sumOf { it.calories } ?: 0)
-        }
-        val workoutCountByDate = days7.associateWith { d ->
-            val loggedCount = workoutsByDate[d]?.size ?: 0
-            if (loggedCount > 0) loggedCount else if (!setsByDate[d].isNullOrEmpty()) 1 else 0
+        val combined = days7.associateWith { d ->
+            HealthCalculations.combineDailyBurnAndCount(
+                workoutEntries = workoutsByDate[d].orEmpty().map { it.type to it.caloriesBurned },
+                gymSetCalories = setsByDate[d].orEmpty().map { it.calories }
+            )
         }
         HealthCalculations.calculateWeeklyBurnFrequency(
             dates = days7,
-            workoutCaloriesByDate = burnByDate,
-            workoutCountByDate = workoutCountByDate,
+            workoutCaloriesByDate = combined.mapValues { it.value.first },
+            workoutCountByDate = combined.mapValues { it.value.second },
             today = today
         )
     }

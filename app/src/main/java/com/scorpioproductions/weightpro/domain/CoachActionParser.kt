@@ -168,6 +168,8 @@ Always estimate realistic Indian food calories/macros (4*P + 4*C + 9*F ≈ calor
         val rawCal = obj["calories"].dbl() ?: 0.0
         val macroCal = (p * 4.0) + (c * 4.0) + (f * 9.0)
         val cal = when {
+            rawCal in 1.0..4000.0 && macroCal >= 20.0 &&
+                kotlin.math.abs(rawCal - macroCal) / macroCal > 0.35 && macroCal <= 4000.0 -> macroCal
             rawCal in 1.0..4000.0 -> rawCal
             macroCal in 1.0..4000.0 -> macroCal
             else -> return null
@@ -192,8 +194,11 @@ Always estimate realistic Indian food calories/macros (4*P + 4*C + 9*F ≈ calor
         val exercise = obj["exercise"].str()?.trim()?.takeIf { it.isNotBlank() }?.take(60) ?: return null
         val reps = obj["reps"].int()?.takeIf { it in 1..500 } ?: return null
         val sets = (obj["sets"].int() ?: 1).coerceIn(1, 10)
-        val bw = obj["bodyweight"].bool() || (obj["weight"].dbl()?.let { it <= 0.0 } ?: false)
-        val weight = if (bw) 0.0 else (obj["weight"].dbl() ?: 0.0).coerceIn(0.0, 1000.0)
+        val rawWeight = obj["weight"].dbl()
+        val bw = obj["bodyweight"].bool() ||
+            (rawWeight != null && rawWeight <= 0.0) ||
+            (rawWeight == null && isLikelyBodyweightExercise(exercise))
+        val weight = if (bw) 0.0 else (rawWeight ?: 0.0).coerceIn(0.0, 1000.0)
         val rawMuscle = obj["muscle"].str()?.trim() ?: ""
         val muscle = validMuscles.firstOrNull { it.equals(rawMuscle, ignoreCase = true) }
             ?: guessMuscle(exercise)
@@ -319,6 +324,16 @@ Always estimate realistic Indian food calories/macros (4*P + 4*C + 9*F ≈ calor
             "yoga" in a -> 2.5
             else -> 5.0
         }
+    }
+
+    private fun isLikelyBodyweightExercise(name: String): Boolean {
+        val n = name.lowercase()
+        val keywords = listOf(
+            "push-up", "pushup", "pull-up", "pullup", "chin-up", "chinup",
+            "plank", "crunch", "sit-up", "situp", "burpee", "dip",
+            "glute bridge", "hanging leg raise", "mountain climber", "jumping jack"
+        )
+        return keywords.any { it in n }
     }
 
     private fun r1(v: Double): Double = (v * 10.0).roundToInt() / 10.0
