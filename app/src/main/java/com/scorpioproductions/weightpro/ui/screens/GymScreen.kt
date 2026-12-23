@@ -423,7 +423,17 @@ fun GymScreen(
                                 if (r == null || r !in 1..500) { statusMsg = "Enter reps (1–500)."; return@AuroraPrimaryButton }
                                 val w = if (bodyweight) 0.0 else weightText.toDoubleOrNull() ?: -1.0
                                 if (!bodyweight && (w < 0 || w > 1000)) { statusMsg = "Enter weight (0–1000 kg)."; return@AuroraPrimaryButton }
-                                val res = vm.saveGymSet(editId, exercise, currentDef?.muscle ?: "Other", setType, w, r, rpeText.toDoubleOrNull(), rirText.toIntOrNull(), bodyweight)
+                                val parsedRpe = if (rpeText.isBlank()) null else rpeText.toDoubleOrNull()
+                                if (rpeText.isNotBlank() && (parsedRpe == null || parsedRpe !in 1.0..10.0)) {
+                                    statusMsg = "RPE must be between 1 and 10."
+                                    return@AuroraPrimaryButton
+                                }
+                                val parsedRir = if (rirText.isBlank()) null else rirText.toIntOrNull()
+                                if (rirText.isNotBlank() && (parsedRir == null || parsedRir !in 0..10)) {
+                                    statusMsg = "RIR must be between 0 and 10."
+                                    return@AuroraPrimaryButton
+                                }
+                                val res = vm.saveGymSet(editId, exercise, currentDef?.muscle ?: "Other", setType, w, r, parsedRpe, parsedRir, bodyweight)
                                 statusMsg = res
                                 editId = null; repsText = ""; rpeText = ""; rirText = ""
                             },
@@ -431,7 +441,7 @@ fun GymScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Auto-calculated using ${state.bodyWeightKg.roundToInt()} kg body weight · Syncs automatically to Activity & Home.",
+                            "Auto-calculated using ${state.bodyWeightKg.roundToInt()} kg body weight · Syncs live to Activity, Home & Analytics.",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -480,7 +490,16 @@ fun GymScreen(
                                     )
                                     Text(
                                         "Del", fontSize = 11.sp, color = StatusError,
-                                        modifier = Modifier.minimumInteractiveComponentSize().clickable { vm.deleteGymSet(s.id) }.padding(10.dp)
+                                        modifier = Modifier.minimumInteractiveComponentSize().clickable {
+                                            if (editId == s.id) {
+                                                editId = null
+                                                repsText = ""
+                                                rpeText = ""
+                                                rirText = ""
+                                            }
+                                            vm.deleteGymSet(s.id)
+                                            statusMsg = "Removed ${s.exercise} set · Activity & Analytics updated."
+                                        }.padding(10.dp)
                                     )
                                 }
                             }

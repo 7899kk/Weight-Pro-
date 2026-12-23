@@ -217,9 +217,9 @@ fun AuthScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("auth_security_answer_input")
             )
-            if (error != null) {
+            error?.let {
                 Spacer(Modifier.height(10.dp))
-                Text(error!!, color = StatusError, style = MaterialTheme.typography.bodyMedium)
+                Text(it, color = StatusError, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(16.dp))
             AuroraPrimaryButton(

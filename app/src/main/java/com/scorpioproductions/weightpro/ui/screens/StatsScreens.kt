@@ -73,10 +73,6 @@ fun AnalyticsScreen(
     val weightVals = remember(state.data.weightLogs) {
         state.data.weightLogs.sortedBy { it.date }.takeLast(14).map { it.weight }
     }
-    val burnBars = remember(days7, state.data.workoutLogs) {
-        val byDate = state.data.workoutLogs.groupBy { it.date }
-        days7.map { d -> d.takeLast(2) to (byDate[d]?.sumOf { it.caloriesBurned } ?: 0).toDouble() }
-    }
     val volumeBars = remember(days7, state.gym.sets, state.bodyWeightKg) {
         val byDate = state.gym.sets.filter { it.setType != "warmup" }.groupBy { it.date }
         days7.map { d ->
@@ -102,6 +98,9 @@ fun AnalyticsScreen(
             today = today
         )
     }
+    val burnBars = remember(weeklyBurnFrequency) {
+        weeklyBurnFrequency.map { p -> p.date.takeLast(2) to p.caloriesBurned.toDouble() }
+    }
     val avgCal = remember(calBars) {
         calBars.map { it.second }.filter { it > 0 }.average().takeIf { !it.isNaN() }?.roundToInt() ?: 0
     }
@@ -117,14 +116,16 @@ fun AnalyticsScreen(
     val balance = remember(
         state.data.foodLogs,
         state.data.workoutLogs,
+        state.gym.sets,
         state.data.dailyGoals?.calorieGoal,
         state.data.todaySteps,
         state.bodyWeightKg,
         today
     ) {
         val eatenToday = state.data.foodLogs.filter { it.date == today }.sumOf { it.calories }.roundToInt()
-        val gymBurnToday = state.data.workoutLogs.filter { it.date == today && it.type == "Strength Training" }.sumOf { it.caloriesBurned }
-        val cardioBurnToday = state.data.workoutLogs.filter { it.date == today && it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+        val loggedGymBurn = state.data.workoutLogs.filter { it.date == today && HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
+        val gymBurnToday = if (loggedGymBurn > 0) loggedGymBurn else state.gym.sets.filter { it.date == today }.sumOf { it.calories }
+        val cardioBurnToday = state.data.workoutLogs.filter { it.date == today && !HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
         val stepBurnToday = HealthCalculations.stepsToCalories(state.data.todaySteps, state.bodyWeightKg)
         HealthCalculations.calculateDailyEnergyBalance(
             eatenToday, state.data.dailyGoals?.calorieGoal ?: 2000, gymBurnToday, cardioBurnToday, stepBurnToday

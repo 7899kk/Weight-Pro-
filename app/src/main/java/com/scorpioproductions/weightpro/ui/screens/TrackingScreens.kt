@@ -408,11 +408,12 @@ fun ActivityScreen(
     val stepDistM = remember(state.data.todaySteps, state.data.bodyStats?.height) {
         HealthCalculations.stepsToDistance(state.data.todaySteps, state.data.bodyStats?.height ?: 170.0)
     }
-    val gymBurnToday = remember(todaysWorkouts) {
-        todaysWorkouts.filter { it.type == "Strength Training" }.sumOf { it.caloriesBurned }
+    val gymBurnToday = remember(todaysWorkouts, state.gym.sets, today) {
+        val logged = todaysWorkouts.filter { HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
+        if (logged > 0) logged else state.gym.sets.filter { it.date == today }.sumOf { it.calories }
     }
     val cardioBurnToday = remember(todaysWorkouts) {
-        todaysWorkouts.filter { it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+        todaysWorkouts.filterNot { HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
     }
     val totalActiveBurn = gymBurnToday + cardioBurnToday + stepCalories
 
@@ -480,7 +481,13 @@ fun ActivityScreen(
                         singleLine = true, modifier = Modifier.weight(1f)
                     )
                     OutlinedButton(onClick = {
-                        stepsText.toIntOrNull()?.let { vm.setTodaySteps(it) }
+                        val s = stepsText.toIntOrNull()
+                        if (s == null || s !in 0..200_000) {
+                            vm.showMessage("Enter steps between 0 and 200,000.")
+                        } else {
+                            vm.setTodaySteps(s)
+                            vm.showMessage("Updated today's steps to %,d".format(s))
+                        }
                     }, modifier = Modifier.height(52.dp)) { Text("Update") }
                 }
             }
@@ -507,7 +514,8 @@ fun ActivityScreen(
                 Text("Estimated burn: $estBurn kcal ($selectedMet MET × ${state.bodyWeightKg.roundToInt()} kg × $mins min)", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 Spacer(Modifier.height(10.dp))
                 AuroraPrimaryButton("Log Workout", onClick = {
-                    if (mins > 0) { vm.addWorkoutLog(selectedType, mins, selectedMet, notes); notes = "" }
+                    if (mins in 1..600) { vm.addWorkoutLog(selectedType, mins, selectedMet, notes); notes = "" }
+                    else vm.showMessage("Enter a duration between 1 and 600 minutes.")
                 }, testTag = "log_workout_button")
             }
 

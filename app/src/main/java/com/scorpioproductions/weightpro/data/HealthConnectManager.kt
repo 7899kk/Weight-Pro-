@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -14,6 +15,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -33,17 +35,29 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 /**
  * Clean, safe wrapper around the official Android Health Connect Jetpack SDK (1.1.0).
  * Every API 26+ / java.time call is safely gated behind Build.VERSION.SDK_INT >= O.
- * All writes attach deterministic metadata.clientRecordId to prevent duplicates.
+ * All writes attach deterministic metadata.clientRecordId AND strictly increasing
+ * clientRecordVersion so updates overwrite existing records without duplicates.
  */
 object HealthConnectManager {
 
+    private const val TAG = "HealthConnectManager"
     const val HC_PACKAGE = "com.google.android.apps.healthdata"
+
+    private val recordVersionCounter = AtomicLong(System.currentTimeMillis())
+
+    private fun nextRecordVersion(): Long {
+        val now = System.currentTimeMillis()
+        return recordVersionCounter.updateAndGet { prev -> if (now > prev) now else prev + 1L }
+    }
 
     enum class Availability {
         AVAILABLE,
@@ -61,6 +75,7 @@ object HealthConnectManager {
         val recordsWritten: Int = 0,
         val message: String = "",
         val error: String? = null,
+        val warnings: List<String> = emptyList(),
         val pulledSteps: Int? = null,
         val pulledWeights: List<WeightLog> = emptyList(),
         val pulledSleep: List<SleepLog> = emptyList(),
@@ -128,26 +143,93 @@ object HealthConnectManager {
         Api26Impl.pushSleep(context, log)
     }
 
-    fun openInstallOrUpdateIntent(): Intent {
-        return Intent(Intent.ACTION_VIEW).apply {
+    suspend fun pushSteps(context: Context, steps: Int, date: String = DateUtils.todayStr()): Boolean = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@withContext false
+        Api26Impl.pushSteps(context, steps, date)
+    }
+
+    fun openInstallOrUpdateIntent(context: Context? = null): Intent {
+        val marketIntent = Intent(Intent.ACTION_VIEW).apply {
             setPackage("com.android.vending")
             data = Uri.parse("market://details?id=$HC_PACKAGE&url=healthconnect%3A%2F%2Fonboarding")
             putExtra("overlay", true)
             putExtra("callerId", "com.aistudio.weightpro.wpkxmt")
         }
+        if (context == null || marketIntent.resolveActivity(context.packageManager) != null) {
+            return marketIntent
+        }
+        return Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/apps/details?id=$HC_PACKAGE")
+        )
     }
 
     fun openHealthConnectSettingsIntent(context: Context): Intent {
-        val action = if (Build.VERSION.SDK_INT >= 34) {
-            "android.health.connect.action.HEALTH_HOME_SETTINGS"
+        val candidates = if (Build.VERSION.SDK_INT >= 34) {
+            listOf(
+                Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"),
+                Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
+            )
         } else {
-            HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS
+            listOf(
+                Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS),
+                Intent("android.health.connect.action.HEALTH_HOME_SETTINGS")
+            )
         }
-        val intent = Intent(action)
-        return if (intent.resolveActivity(context.packageManager) != null) {
-            intent
-        } else {
-            Intent(android.provider.Settings.ACTION_SETTINGS)
+        for (intent in candidates) {
+            if (intent.resolveActivity(context.packageManager) != null) {
+                return intent
+            }
+        }
+        return Intent(android.provider.Settings.ACTION_SETTINGS)
+    }
+
+    /**
+     * Parses time strings such as "09:15", "9:05", "09:15:30", or ISO-8601 timestamps
+     * into (hour, minute), falling back safely to the provided default.
+     */
+    internal fun parseHourMinute(raw: String?, defaultHour: Int, defaultMinute: Int = 0): Pair<Int, Int> {
+        val clean = raw?.trim().orEmpty()
+        if (clean.isEmpty()) return defaultHour to defaultMinute
+        val timePart = if ('T' in clean) clean.substringAfter('T').substringBefore('Z').substringBefore('+') else clean
+        val match = Regex("^(\\d{1,2}):(\\d{2})(?::\\d{2})?").find(timePart) ?: return defaultHour to defaultMinute
+        val h = match.groupValues[1].toIntOrNull() ?: return defaultHour to defaultMinute
+        val m = match.groupValues[2].toIntOrNull() ?: return defaultHour to defaultMinute
+        return if (h in 0..23 && m in 0..59) h to m else defaultHour to defaultMinute
+    }
+
+    /**
+     * Computes non-overlapping [startEpochMs, endEpochMs] windows for a list of workouts on the
+     * same day using their exact durations, clamping every endTime <= nowEpochMs so Health Connect
+     * never rejects future timestamps.
+     */
+    internal fun computeWorkoutWindowsMs(
+        dayStartMs: Long,
+        durationsMinutes: List<Int>,
+        nowMs: Long,
+        preferredStartHour: Int = 17,
+        gapMinutes: Int = 10
+    ): List<Pair<Long, Long>> {
+        if (durationsMinutes.isEmpty()) return emptyList()
+        val dayEndLimitMs = dayStartMs + (23L * 60L + 58L) * 60_000L
+        val safeMaxEndMs = minOf(nowMs, dayEndLimitMs)
+        val availableDayMs = (safeMaxEndMs - dayStartMs).coerceAtLeast(60_000L)
+        val gapMs = gapMinutes * 60_000L
+        val durationsMs = durationsMinutes.map { dur ->
+            (dur.coerceIn(1, 600) * 60_000L).coerceAtMost(availableDayMs)
+        }
+        val totalSpanMs = durationsMs.sum() + gapMs * (durationsMs.size - 1)
+        val preferredStartMs = dayStartMs + preferredStartHour * 3_600_000L
+        var cursorMs = when {
+            preferredStartMs + totalSpanMs <= safeMaxEndMs -> preferredStartMs
+            else -> (safeMaxEndMs - totalSpanMs).coerceAtLeast(dayStartMs)
+        }
+        return durationsMs.map { durMs ->
+            val maxStart = (safeMaxEndMs - durMs).coerceAtLeast(dayStartMs)
+            val start = cursorMs.coerceIn(dayStartMs, maxStart)
+            val end = (start + durMs).coerceAtMost(maxOf(safeMaxEndMs, start + 1_000L))
+            cursorMs = end + gapMs
+            start to end
         }
     }
 
@@ -192,7 +274,13 @@ object HealthConnectManager {
         )
 
         fun getAvailability(context: Context): Availability {
-            return when (HealthConnectClient.getSdkStatus(context, HC_PACKAGE)) {
+            // On Android 14+ (API 34+), Health Connect is a system module — query the default provider.
+            val status = if (Build.VERSION.SDK_INT >= 34) {
+                HealthConnectClient.getSdkStatus(context)
+            } else {
+                HealthConnectClient.getSdkStatus(context, HC_PACKAGE)
+            }
+            return when (status) {
                 HealthConnectClient.SDK_AVAILABLE -> Availability.AVAILABLE
                 HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> Availability.NEEDS_INSTALL_OR_UPDATE
                 else -> Availability.UNAVAILABLE
@@ -201,12 +289,16 @@ object HealthConnectManager {
 
         private fun client(context: Context): HealthConnectClient? {
             if (getAvailability(context) != Availability.AVAILABLE) return null
-            return runCatching { HealthConnectClient.getOrCreate(context) }.getOrNull()
+            return runCatching { HealthConnectClient.getOrCreate(context) }
+                .onFailure { Log.w(TAG, "Failed to get HealthConnectClient: ${it.message}") }
+                .getOrNull()
         }
 
         suspend fun getGrantedPermissions(context: Context): Set<String> {
             val c = client(context) ?: return emptySet()
-            return runCatching { c.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+            return runCatching { c.permissionController.getGrantedPermissions() }
+                .onFailure { Log.w(TAG, "Failed to read granted permissions: ${it.message}") }
+                .getOrDefault(emptySet())
         }
 
         private fun zoneOffset(instant: Instant = Instant.now()): ZoneOffset =
@@ -220,7 +312,12 @@ object HealthConnectManager {
             return start to end
         }
 
-        private fun workoutTypeToHc(type: String): Int = when (type.lowercase()) {
+        private fun clampPastInstant(preferred: Instant, dayStart: Instant, now: Instant): Instant {
+            val upper = maxOf(dayStart, now)
+            return if (preferred.isAfter(upper)) upper else preferred
+        }
+
+        private fun workoutTypeToHc(type: String): Int = when (type.lowercase(Locale.US)) {
             "strength training", "gym/weights", "weights", "gym" -> ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
             "run", "running" -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING
             "walk", "walking" -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
@@ -253,7 +350,15 @@ object HealthConnectManager {
         }
 
         private fun manualMeta(clientRecordId: String): Metadata =
-            Metadata.manualEntry(clientRecordId = clientRecordId)
+            Metadata.manualEntry(
+                clientRecordId = clientRecordId,
+                clientRecordVersion = nextRecordVersion()
+            )
+
+        private fun parseLocalTime(raw: String?, fallback: LocalTime): LocalTime {
+            val (h, m) = parseHourMinute(raw, fallback.hour, fallback.minute)
+            return LocalTime.of(h, m)
+        }
 
         suspend fun pushWorkout(context: Context, workout: WorkoutLog): Boolean {
             val c = client(context) ?: return false
@@ -263,11 +368,16 @@ object HealthConnectManager {
             if (writeEx !in granted && writeCal !in granted) return false
 
             val (dayStart, _) = dayBounds(workout.date)
-            val mins = workout.durationMinutes.coerceIn(1, 600).toLong()
-            val start = dayStart.plus(17, ChronoUnit.HOURS)
-            val end = start.plus(mins, ChronoUnit.MINUTES)
+            val now = Instant.now()
+            val (startMs, endMs) = computeWorkoutWindowsMs(
+                dayStartMs = dayStart.toEpochMilli(),
+                durationsMinutes = listOf(workout.durationMinutes),
+                nowMs = now.toEpochMilli()
+            ).first()
+            val start = Instant.ofEpochMilli(startMs)
+            val end = Instant.ofEpochMilli(endMs)
             val offset = zoneOffset(start)
-            val records = mutableListOf<androidx.health.connect.client.records.Record>()
+            val records = mutableListOf<Record>()
 
             if (writeEx in granted) {
                 records.add(
@@ -296,7 +406,9 @@ object HealthConnectManager {
                 )
             }
             if (records.isEmpty()) return false
-            return runCatching { c.insertRecords(records); true }.getOrDefault(false)
+            return runCatching { c.insertRecords(records); true }
+                .onFailure { Log.w(TAG, "pushWorkout failed: ${it.message}") }
+                .getOrDefault(false)
         }
 
         suspend fun pushWeight(context: Context, log: WeightLog): Boolean {
@@ -305,14 +417,17 @@ object HealthConnectManager {
             if (HealthPermission.getWritePermission(WeightRecord::class) !in granted) return false
             if (log.weight !in 2.0..500.0) return false
             val (dayStart, _) = dayBounds(log.date)
-            val time = dayStart.plus(7, ChronoUnit.HOURS)
+            val now = Instant.now()
+            val time = clampPastInstant(dayStart.plus(7, ChronoUnit.HOURS), dayStart, now)
             val rec = WeightRecord(
                 time = time,
                 zoneOffset = zoneOffset(time),
                 weight = Mass.kilograms(log.weight),
                 metadata = manualMeta("wp_wt_${log.id}")
             )
-            return runCatching { c.insertRecords(listOf(rec)); true }.getOrDefault(false)
+            return runCatching { c.insertRecords(listOf(rec)); true }
+                .onFailure { Log.w(TAG, "pushWeight failed: ${it.message}") }
+                .getOrDefault(false)
         }
 
         suspend fun pushWater(context: Context, log: HydrationLog): Boolean {
@@ -321,10 +436,14 @@ object HealthConnectManager {
             if (HealthPermission.getWritePermission(HydrationRecord::class) !in granted) return false
             if (log.amountMl <= 0) return false
             val (dayStart, _) = dayBounds(log.date)
-            val parsedTime = runCatching { LocalTime.parse(log.timestamp) }.getOrElse { LocalTime.NOON }
-            val start = dayStart.plus(parsedTime.hour.toLong(), ChronoUnit.HOURS)
+            val now = Instant.now()
+            val parsedTime = parseLocalTime(log.timestamp, LocalTime.NOON)
+            val preferredStart = dayStart
+                .plus(parsedTime.hour.toLong(), ChronoUnit.HOURS)
                 .plus(parsedTime.minute.toLong(), ChronoUnit.MINUTES)
-            val end = start.plus(1, ChronoUnit.MINUTES)
+            val maxEnd = maxOf(dayStart.plusSeconds(60), now)
+            val start = if (preferredStart.plusSeconds(60).isAfter(maxEnd)) maxEnd.minusSeconds(60) else preferredStart
+            val end = start.plusSeconds(60)
             val offset = zoneOffset(start)
             val rec = HydrationRecord(
                 startTime = start,
@@ -334,7 +453,9 @@ object HealthConnectManager {
                 volume = Volume.milliliters(log.amountMl.toDouble()),
                 metadata = manualMeta("wp_water_${log.id}")
             )
-            return runCatching { c.insertRecords(listOf(rec)); true }.getOrDefault(false)
+            return runCatching { c.insertRecords(listOf(rec)); true }
+                .onFailure { Log.w(TAG, "pushWater failed: ${it.message}") }
+                .getOrDefault(false)
         }
 
         suspend fun pushSleep(context: Context, log: SleepLog): Boolean {
@@ -343,8 +464,14 @@ object HealthConnectManager {
             if (HealthPermission.getWritePermission(SleepSessionRecord::class) !in granted) return false
             if (log.totalHours <= 0.0 || log.totalHours > 24.0) return false
             val (dayStart, _) = dayBounds(log.date)
-            val end = dayStart.plus(7, ChronoUnit.HOURS)
-            val start = end.minus((log.totalHours * 60.0).roundToInt().toLong(), ChronoUnit.MINUTES)
+            val now = Instant.now()
+            val wake = parseLocalTime(log.wakeTime, LocalTime.of(7, 0))
+            val preferredEnd = dayStart
+                .plus(wake.hour.toLong(), ChronoUnit.HOURS)
+                .plus(wake.minute.toLong(), ChronoUnit.MINUTES)
+            val end = clampPastInstant(preferredEnd, dayStart.plusSeconds(60), now)
+            val mins = (log.totalHours * 60.0).roundToInt().coerceIn(1, 1440).toLong()
+            val start = end.minus(mins, ChronoUnit.MINUTES)
             val offset = zoneOffset(end)
             val rec = SleepSessionRecord(
                 startTime = start,
@@ -354,28 +481,56 @@ object HealthConnectManager {
                 title = "Sleep (Weight Pro)",
                 metadata = manualMeta("wp_sleep_${log.id}")
             )
-            return runCatching { c.insertRecords(listOf(rec)); true }.getOrDefault(false)
+            return runCatching { c.insertRecords(listOf(rec)); true }
+                .onFailure { Log.w(TAG, "pushSleep failed: ${it.message}") }
+                .getOrDefault(false)
+        }
+
+        suspend fun pushSteps(context: Context, steps: Int, date: String): Boolean {
+            if (steps <= 0) return false
+            val c = client(context) ?: return false
+            val granted = runCatching { c.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+            if (HealthPermission.getWritePermission(StepsRecord::class) !in granted) return false
+            val (dayStart, dayEnd) = dayBounds(date)
+            val now = Instant.now()
+            val end = minOf(now, dayEnd.minusSeconds(1)).coerceAtLeast(dayStart.plusSeconds(60))
+            val off = zoneOffset(dayStart)
+            val rec = StepsRecord(
+                count = steps.toLong(),
+                startTime = dayStart,
+                startZoneOffset = off,
+                endTime = end,
+                endZoneOffset = off,
+                metadata = manualMeta("wp_steps_$date")
+            )
+            return runCatching { c.insertRecords(listOf(rec)); true }
+                .onFailure { Log.w(TAG, "pushSteps failed: ${it.message}") }
+                .getOrDefault(false)
         }
 
         suspend fun syncAll(
             context: Context,
             snapshot: AppDataSnapshot,
-            gym: GymStoreData
+            @Suppress("UNUSED_PARAMETER") gym: GymStoreData
         ): SyncSummary {
             val c = client(context)
                 ?: return SyncSummary(error = "Health Connect is not installed or unavailable on this device.")
             val granted = runCatching { c.permissionController.getGrantedPermissions() }
-                .getOrElse { return SyncSummary(error = "Could not check Health Connect permissions: ${it.message}") }
+                .getOrElse {
+                    Log.w(TAG, "Permission lookup failed: ${it.message}")
+                    return SyncSummary(error = "Could not check Health Connect permissions: ${it.message}")
+                }
             if (granted.isEmpty()) {
                 return SyncSummary(error = "No Health Connect permissions granted yet. Tap Connect first.")
             }
 
             val today = DateUtils.todayStr()
-            val (todayStart, todayEnd) = dayBounds(today)
+            val (todayStart, _) = dayBounds(today)
             val now = Instant.now()
             val last14Start = now.minus(14, ChronoUnit.DAYS)
             val last7Start = now.minus(7, ChronoUnit.DAYS)
             val zone = ZoneId.systemDefault()
+            val hmFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
             var stepsRead = 0
             var pulledSteps: Int? = null
@@ -385,8 +540,9 @@ object HealthConnectManager {
             val pulledWorkouts = mutableListOf<WorkoutLog>()
             var pulledVital: VitalsLog? = null
             var recordsWritten = 0
+            val warnings = mutableListOf<String>()
 
-            // 1. Read today's aggregated steps (deduplicates across phone + watch!)
+            // 1. Read today's aggregated steps (deduplicates across phone + watch)
             if (HealthPermission.getReadPermission(StepsRecord::class) in granted) {
                 runCatching {
                     val agg = c.aggregate(
@@ -400,6 +556,9 @@ object HealthConnectManager {
                         stepsRead = total
                         pulledSteps = total
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading steps failed: ${it.message}")
+                    warnings.add("steps read failed")
                 }
             }
 
@@ -413,6 +572,9 @@ object HealthConnectManager {
                         )
                     )
                     activeCalRead = agg[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.roundToInt() ?: 0
+                }.onFailure {
+                    Log.w(TAG, "Reading active calories failed: ${it.message}")
+                    warnings.add("calories read failed")
                 }
             }
 
@@ -434,7 +596,7 @@ object HealthConnectManager {
                         if (date !in existingDates && kg in 2.0..500.0 && pulledWeights.none { it.date == date }) {
                             pulledWeights.add(
                                 WeightLog(
-                                    id = "hc_wt_${date}",
+                                    id = "hc_wt_$date",
                                     date = date,
                                     weight = kg,
                                     notes = "Synced from Health Connect"
@@ -442,6 +604,9 @@ object HealthConnectManager {
                             )
                         }
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading weight failed: ${it.message}")
+                    warnings.add("weight read failed")
                 }
             }
 
@@ -490,11 +655,14 @@ object HealthConnectManager {
                                 lightHours = (lightH * 10.0).roundToInt() / 10.0,
                                 awakeHours = awakeH,
                                 quality = score,
-                                bedtime = "%02d:%02d".format(startLocal.hour, startLocal.minute),
-                                wakeTime = "%02d:%02d".format(endLocal.hour, endLocal.minute)
+                                bedtime = startLocal.format(hmFormatter),
+                                wakeTime = endLocal.format(hmFormatter)
                             )
                         )
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading sleep failed: ${it.message}")
+                    warnings.add("sleep read failed")
                 }
             }
 
@@ -506,7 +674,7 @@ object HealthConnectManager {
                     val res = c.readRecords(
                         ReadRecordsRequest(
                             ExerciseSessionRecord::class,
-                            timeRangeFilter = TimeRangeFilter.between(last7Start, todayEnd)
+                            timeRangeFilter = TimeRangeFilter.between(last7Start, now)
                         )
                     )
                     res.records.forEach { rec ->
@@ -538,6 +706,9 @@ object HealthConnectManager {
                             )
                         )
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading workouts failed: ${it.message}")
+                    warnings.add("workouts read failed")
                 }
             }
 
@@ -563,6 +734,9 @@ object HealthConnectManager {
                         hrMax = bpms.maxOrNull()
                         hrRest = bpms.sorted().take((bpms.size / 5).coerceAtLeast(1)).average().roundToInt()
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading heart rate failed: ${it.message}")
+                    warnings.add("heart rate read failed")
                 }
             }
             if (HealthPermission.getReadPermission(BloodPressureRecord::class) in granted) {
@@ -577,6 +751,9 @@ object HealthConnectManager {
                         bpSys = rec.systolic.inMillimetersOfMercury.roundToInt()
                         bpDia = rec.diastolic.inMillimetersOfMercury.roundToInt()
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading blood pressure failed: ${it.message}")
+                    warnings.add("BP read failed")
                 }
             }
             if (HealthPermission.getReadPermission(OxygenSaturationRecord::class) in granted) {
@@ -590,6 +767,9 @@ object HealthConnectManager {
                     res.records.maxByOrNull { it.time }?.let { rec ->
                         spo2 = rec.percentage.value.roundToInt().coerceIn(50, 100)
                     }
+                }.onFailure {
+                    Log.w(TAG, "Reading SpO2 failed: ${it.message}")
+                    warnings.add("SpO2 read failed")
                 }
             }
             if (hrRest != null || bpSys != null || spo2 != null) {
@@ -606,8 +786,8 @@ object HealthConnectManager {
                 )
             }
 
-            // 7. Push today's Weight Pro workouts, water, latest weight, sleep
-            val toPush = mutableListOf<androidx.health.connect.client.records.Record>()
+            // 7. Push today's Weight Pro workouts, steps, weight, water, sleep (non-overlapping, never future)
+            val toPush = mutableListOf<Record>()
             val writeEx = HealthPermission.getWritePermission(ExerciseSessionRecord::class) in granted
             val writeCal = HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class) in granted
             val writeSteps = HealthPermission.getWritePermission(StepsRecord::class) in granted
@@ -615,92 +795,158 @@ object HealthConnectManager {
             val writeWater = HealthPermission.getWritePermission(HydrationRecord::class) in granted
             val writeSleep = HealthPermission.getWritePermission(SleepSessionRecord::class) in granted
 
-            snapshot.workoutLogs.filter { it.date == today && !it.id.startsWith("hc_") }.forEach { w ->
-                val mins = w.durationMinutes.coerceIn(1, 600).toLong()
-                val start = todayStart.plus(17, ChronoUnit.HOURS)
-                val end = start.plus(mins, ChronoUnit.MINUTES)
-                val off = zoneOffset(start)
-                if (writeEx) {
-                    toPush.add(
-                        ExerciseSessionRecord(
-                            startTime = start, startZoneOffset = off,
-                            endTime = end, endZoneOffset = off,
-                            exerciseType = workoutTypeToHc(w.type),
-                            title = w.type,
-                            notes = w.notes ?: "Logged in Weight Pro",
-                            metadata = manualMeta("wp_ex_${w.id}")
+            val todayWorkouts = snapshot.workoutLogs.filter { it.date == today && !it.id.startsWith("hc_") }
+            val workoutWindows = computeWorkoutWindowsMs(
+                dayStartMs = todayStart.toEpochMilli(),
+                durationsMinutes = todayWorkouts.map { it.durationMinutes },
+                nowMs = now.toEpochMilli()
+            )
+            todayWorkouts.forEachIndexed { idx, w ->
+                    val (startMs, endMs) = workoutWindows[idx]
+                    val start = Instant.ofEpochMilli(startMs)
+                    val end = Instant.ofEpochMilli(endMs)
+                    val off = zoneOffset(start)
+                    if (writeEx) {
+                        toPush.add(
+                            ExerciseSessionRecord(
+                                startTime = start,
+                                startZoneOffset = off,
+                                endTime = end,
+                                endZoneOffset = off,
+                                exerciseType = workoutTypeToHc(w.type),
+                                title = w.type,
+                                notes = w.notes ?: "Logged in Weight Pro",
+                                metadata = manualMeta("wp_ex_${w.id}")
+                            )
                         )
-                    )
-                }
-                if (writeCal && w.caloriesBurned > 0) {
-                    toPush.add(
-                        ActiveCaloriesBurnedRecord(
-                            startTime = start, startZoneOffset = off,
-                            endTime = end, endZoneOffset = off,
-                            energy = Energy.kilocalories(w.caloriesBurned.toDouble()),
-                            metadata = manualMeta("wp_kcal_${w.id}")
+                    }
+                    if (writeCal && w.caloriesBurned > 0) {
+                        toPush.add(
+                            ActiveCaloriesBurnedRecord(
+                                startTime = start,
+                                startZoneOffset = off,
+                                endTime = end,
+                                endZoneOffset = off,
+                                energy = Energy.kilocalories(w.caloriesBurned.toDouble()),
+                                metadata = manualMeta("wp_kcal_${w.id}")
+                            )
                         )
-                    )
+                    }
                 }
-            }
             if (writeSteps && snapshot.todaySteps > 0 && (pulledSteps == null || snapshot.todaySteps > pulledSteps)) {
                 val end = now.coerceAtLeast(todayStart.plusSeconds(60))
                 val off = zoneOffset(todayStart)
                 toPush.add(
                     StepsRecord(
                         count = snapshot.todaySteps.toLong(),
-                        startTime = todayStart, startZoneOffset = off,
-                        endTime = end, endZoneOffset = off,
+                        startTime = todayStart,
+                        startZoneOffset = off,
+                        endTime = end,
+                        endZoneOffset = off,
                         metadata = manualMeta("wp_steps_$today")
                     )
                 )
             }
             if (writeWt) {
-                snapshot.weightLogs.filter { it.date == today && !it.id.startsWith("hc_") && it.weight in 2.0..500.0 }.forEach { w ->
-                    val t = todayStart.plus(7, ChronoUnit.HOURS)
-                    toPush.add(
-                        WeightRecord(time = t, zoneOffset = zoneOffset(t), weight = Mass.kilograms(w.weight), metadata = manualMeta("wp_wt_${w.id}"))
-                    )
-                }
+                snapshot.weightLogs
+                    .filter { it.date == today && !it.id.startsWith("hc_") && it.weight in 2.0..500.0 }
+                    .forEach { w ->
+                        val t = clampPastInstant(todayStart.plus(7, ChronoUnit.HOURS), todayStart, now)
+                        toPush.add(
+                            WeightRecord(
+                                time = t,
+                                zoneOffset = zoneOffset(t),
+                                weight = Mass.kilograms(w.weight),
+                                metadata = manualMeta("wp_wt_${w.id}")
+                            )
+                        )
+                    }
             }
             if (writeWater) {
-                snapshot.hydrationLogs.filter { it.date == today && it.amountMl > 0 }.forEach { h ->
-                    val lt = runCatching { LocalTime.parse(h.timestamp) }.getOrElse { LocalTime.NOON }
-                    val st = todayStart.plus(lt.hour.toLong(), ChronoUnit.HOURS).plus(lt.minute.toLong(), ChronoUnit.MINUTES)
-                    val en = st.plus(1, ChronoUnit.MINUTES)
-                    val off = zoneOffset(st)
-                    toPush.add(
-                        HydrationRecord(startTime = st, startZoneOffset = off, endTime = en, endZoneOffset = off, volume = Volume.milliliters(h.amountMl.toDouble()), metadata = manualMeta("wp_water_${h.id}"))
-                    )
-                }
+                val maxEnd = maxOf(todayStart.plusSeconds(60), now)
+                snapshot.hydrationLogs
+                    .filter { it.date == today && it.amountMl > 0 }
+                    .forEach { h ->
+                        val lt = parseLocalTime(h.timestamp, LocalTime.NOON)
+                        val prefStart = todayStart
+                            .plus(lt.hour.toLong(), ChronoUnit.HOURS)
+                            .plus(lt.minute.toLong(), ChronoUnit.MINUTES)
+                        val st = if (prefStart.plusSeconds(60).isAfter(maxEnd)) maxEnd.minusSeconds(60) else prefStart
+                        val en = st.plusSeconds(60)
+                        val off = zoneOffset(st)
+                        toPush.add(
+                            HydrationRecord(
+                                startTime = st,
+                                startZoneOffset = off,
+                                endTime = en,
+                                endZoneOffset = off,
+                                volume = Volume.milliliters(h.amountMl.toDouble()),
+                                metadata = manualMeta("wp_water_${h.id}")
+                            )
+                        )
+                    }
             }
             if (writeSleep) {
-                snapshot.sleepLogs.filter { it.date == today && !it.id.startsWith("hc_") && it.totalHours in 0.5..24.0 }.forEach { sl ->
-                    val en = todayStart.plus(7, ChronoUnit.HOURS)
-                    val st = en.minus((sl.totalHours * 60.0).roundToInt().toLong(), ChronoUnit.MINUTES)
-                    val off = zoneOffset(en)
-                    toPush.add(
-                        SleepSessionRecord(startTime = st, startZoneOffset = off, endTime = en, endZoneOffset = off, title = "Sleep (Weight Pro)", metadata = manualMeta("wp_sleep_${sl.id}"))
-                    )
-                }
+                snapshot.sleepLogs
+                    .filter { it.date == today && !it.id.startsWith("hc_") && it.totalHours in 0.5..24.0 }
+                    .forEach { sl ->
+                        val wake = parseLocalTime(sl.wakeTime, LocalTime.of(7, 0))
+                        val prefEnd = todayStart
+                            .plus(wake.hour.toLong(), ChronoUnit.HOURS)
+                            .plus(wake.minute.toLong(), ChronoUnit.MINUTES)
+                        val en = clampPastInstant(prefEnd, todayStart.plusSeconds(60), now)
+                        val mins = (sl.totalHours * 60.0).roundToInt().coerceIn(1, 1440).toLong()
+                        val st = en.minus(mins, ChronoUnit.MINUTES)
+                        val off = zoneOffset(en)
+                        toPush.add(
+                            SleepSessionRecord(
+                                startTime = st,
+                                startZoneOffset = off,
+                                endTime = en,
+                                endZoneOffset = off,
+                                title = "Sleep (Weight Pro)",
+                                metadata = manualMeta("wp_sleep_${sl.id}")
+                            )
+                        )
+                    }
             }
 
             if (toPush.isNotEmpty()) {
-                runCatching {
-                    toPush.chunked(500).forEach { chunk -> c.insertRecords(chunk) }
-                    recordsWritten = toPush.size
+                var writeFailures = 0
+                toPush.chunked(500).forEach { chunk ->
+                    val ok = runCatching { c.insertRecords(chunk); true }
+                        .onFailure { Log.w(TAG, "Batch write of ${chunk.size} records failed: ${it.message}") }
+                        .getOrDefault(false)
+                    if (ok) {
+                        recordsWritten += chunk.size
+                    } else {
+                        // Retry individually so one problematic record never drops the entire sync
+                        chunk.forEach { rec ->
+                            runCatching { c.insertRecords(listOf(rec)) }
+                                .onSuccess { recordsWritten += 1 }
+                                .onFailure {
+                                    writeFailures += 1
+                                    Log.w(TAG, "Single write failed (${rec::class.simpleName}): ${it.message}")
+                                }
+                        }
+                    }
+                }
+                if (writeFailures > 0) {
+                    warnings.add("$writeFailures write(s) failed")
                 }
             }
 
             val parts = mutableListOf<String>()
             if (stepsRead > 0) parts.add("%,d steps".format(stepsRead))
+            if (activeCalRead > 0) parts.add("$activeCalRead active kcal")
             if (pulledWeights.isNotEmpty()) parts.add("${pulledWeights.size} weight")
             if (pulledSleep.isNotEmpty()) parts.add("${pulledSleep.size} sleep")
             if (pulledWorkouts.isNotEmpty()) parts.add("${pulledWorkouts.size} workouts")
             if (pulledVital != null) parts.add("vitals")
             if (recordsWritten > 0) parts.add("pushed $recordsWritten")
 
-            val summaryMsg = if (parts.isEmpty()) "Connected · everything up to date" else "Synced: ${parts.joinToString(" · ")}"
+            val baseMsg = if (parts.isEmpty()) "Connected · everything up to date" else "Synced: ${parts.joinToString(" · ")}"
+            val summaryMsg = if (warnings.isEmpty()) baseMsg else "$baseMsg (warning: ${warnings.joinToString(", ")})"
             return SyncSummary(
                 stepsRead = stepsRead,
                 activeCaloriesRead = activeCalRead,
@@ -710,6 +956,7 @@ object HealthConnectManager {
                 vitalsRead = pulledVital != null,
                 recordsWritten = recordsWritten,
                 message = summaryMsg,
+                warnings = warnings,
                 pulledSteps = pulledSteps,
                 pulledWeights = pulledWeights,
                 pulledSleep = pulledSleep,

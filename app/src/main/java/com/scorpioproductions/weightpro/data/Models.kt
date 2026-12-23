@@ -251,7 +251,8 @@ data class ChatMessage(
     val role: String, // "user" | "assistant"
     val content: String,
     val timestamp: String,
-    val isError: Boolean = false
+    val isError: Boolean = false,
+    val loggedSummary: List<String> = emptyList()
 )
 
 @Serializable

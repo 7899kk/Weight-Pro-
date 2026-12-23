@@ -21,7 +21,7 @@ object DateUtils {
         SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
 
     private fun timeFormat(): SimpleDateFormat =
-        SimpleDateFormat("HH:mm", Locale.getDefault())
+        SimpleDateFormat("HH:mm", Locale.US)
 
     fun todayStr(): String = dateFormat().format(Date())
 

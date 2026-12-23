@@ -250,29 +250,27 @@ fun FoodPhotoDialog(
                         }
                     }
                 }
-                if (quota.providers.isEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                "Built-in Gemini AI ready (no key needed)",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = StatusSuccess
-                            )
-                        }
-                        if (onOpenSettings != null) {
-                            TextButton(
-                                onClick = onOpenSettings,
-                                modifier = Modifier.testTag("photo_open_settings_button")
-                            ) {
-                                Text("Keys", fontSize = 11.sp)
-                            }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (quota.providers.isEmpty()) "Built-in Gemini AI ready (no key needed)" else "Built-in Gemini + backup key ready",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = StatusSuccess
+                        )
+                    }
+                    if (onOpenSettings != null) {
+                        TextButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier.testTag("photo_open_settings_button")
+                        ) {
+                            Text("Keys", fontSize = 11.sp)
                         }
                     }
                 }

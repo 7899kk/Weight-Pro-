@@ -162,12 +162,12 @@ fun AIChatScreen(
             if (messages.isEmpty()) {
                 item {
                     EdgeCard(modifier = Modifier.padding(top = 12.dp)) {
-                        Text("Ask me about Indian meals, macros, calorie goals, or your gym plan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Ask me about Indian meals, macros, or your gym plan — or tell me what you ate, lifted, or drank and I'll log it automatically to Home & Analytics.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(10.dp))
                         listOf(
+                            "I did 3 sets of 10 bench press at 60kg",
+                            "I ate 2 boiled eggs and 1 masala dosa for breakfast",
                             "High-protein vegetarian dinner under 500 kcal",
-                            "How can I hit my daily protein goal with Indian food?",
-                            "Suggest a 4-day muscle gain split",
                             "Review my gym & protein progress today"
                         ).forEach { prompt ->
                             OutlinedButton(
@@ -183,9 +183,9 @@ fun AIChatScreen(
             }
             items(messages, key = { it.id }) { msg ->
                 val isUser = msg.role == "user"
-                Box(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart
+                    horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
                 ) {
                     Box(
                         modifier = Modifier
@@ -209,6 +209,27 @@ fun AIChatScreen(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
+                    if (!isUser && msg.loggedSummary.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Column(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(StatusSuccess.copy(alpha = 0.12f))
+                                .border(1.dp, StatusSuccess.copy(alpha = 0.30f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                "✓ Synced to Home & Analytics",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusSuccess
+                            )
+                            msg.loggedSummary.forEach { item ->
+                                Text("• $item", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    }
                 }
             }
             if (state.aiLoading) {
@@ -231,7 +252,7 @@ fun AIChatScreen(
         ) {
             OutlinedTextField(
                 value = input, onValueChange = { input = it },
-                placeholder = { Text("Ask your nutrition coach...") },
+                placeholder = { Text("Ask coach or log food, gym, water...") },
                 singleLine = true,
                 modifier = Modifier.weight(1f).testTag("ai_chat_input")
             )

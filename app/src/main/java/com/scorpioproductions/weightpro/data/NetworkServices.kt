@@ -102,16 +102,25 @@ object NetworkServices {
 
     private fun r1(v: Double): Double = (v * 10.0).roundToInt() / 10.0
 
-    /** Strips accidental whitespace, newlines, zero-width chars, quotes, or case-insensitive "Bearer " prefix. */
+    /** Strips accidental whitespace, newlines, zero-width chars, quotes, "Bearer " or "KEY=..." prefixes. */
     internal fun sanitizeApiKey(raw: String): String = raw
         .replace(Regex("[\\u200B-\\u200D\\uFEFF\\r\\n\\t]"), "")
         .trim()
         .trim('"', '\'')
         .trim()
-        .replace(Regex("^(?i)bearer(\\s+|$)"), "")
+        .replace(Regex("^(?i)(bearer(\\s+|$)|bearer[:=]\\s*|[a-z0-9_]*api[_-]?key\\s*[:=]\\s*)"), "")
         .trim()
         .trim('"', '\'')
         .trim()
+
+    internal fun isInvalidGeminiKeyError(code: Int, message: String): Boolean {
+        if (code == 401 || code == 403) return true
+        if (code == 400) {
+            val lower = message.lowercase()
+            return "api key" in lower || "api_key_invalid" in lower || "invalid key" in lower
+        }
+        return false
+    }
 
     internal fun extractDataUrlMimeAndBase64(dataUrl: String): Pair<String, String> {
         val clean = dataUrl.trim()
@@ -459,7 +468,7 @@ object NetworkServices {
         val openRouterKey = sanitizeApiKey(keys.openRouterApiKey)
         if (glmKey.isEmpty() && groqKey.isEmpty() && geminiKey.isEmpty() && openRouterKey.isEmpty()) {
             return@withContext AiResult.Error(
-                message = "No AI key yet. Open Settings → AI Keys (passcode protected) and paste a free key from Groq (gsk_...), Gemini (AIza...), OpenRouter (sk-or-...), or GLM (id.secret).",
+                message = "No AI key yet. Open Profile & Settings → AI Coach & Backup Keys (passcode protected) and paste a free key from Groq (gsk_...), Gemini (AIza...), OpenRouter (sk-or-...), or GLM (id.secret).",
                 noKeys = true
             )
         }
@@ -505,7 +514,7 @@ object NetworkServices {
         val orKey = sanitizeApiKey(keys.openRouterApiKey)
         if (geminiKey.isEmpty() && groqKey.isEmpty() && glmKey.isEmpty() && orKey.isEmpty()) {
             return@withContext AiResult.Error(
-                "No AI key configured. Add a Gemini, Groq, GLM, or OpenRouter key in Settings → AI Keys to analyze food photos.",
+                "No AI key configured. Add a Gemini, Groq, GLM, or OpenRouter key in Profile & Settings → AI Coach & Backup Keys to analyze food photos.",
                 noKeys = true
             )
         }
@@ -541,7 +550,7 @@ object NetworkServices {
                         })
                         put("generationConfig", buildJsonObject {
                             put("temperature", 0.0)
-                            put("maxOutputTokens", 1600)
+                            put("maxOutputTokens", 2500)
                             put("responseMimeType", "application/json")
                             if (model.contains("2.5")) {
                                 put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
@@ -559,14 +568,14 @@ object NetworkServices {
                     recordLiveRemaining("gemini", resp.rateLimitRemaining)
                     if (resp.code !in 200..299) {
                         val err = extractErrorMessage(resp.body, resp.code)
-                        if (resp.code == 401 || resp.code == 403) return@runCatching null to (err to true)
-                        return@runCatching null to (err to false)
+                        val fatal = isInvalidGeminiKeyError(resp.code, err)
+                        return@runCatching null to (err to fatal)
                     }
                     val text = extractGeminiText(resp.body) ?: error(extractGeminiBlockReason(resp.body) ?: "Empty response")
                     parsePhotoEstimate(text, "Gemini Vision ($model)") to ("" to false)
                 }
                 val pair = res.getOrNull()
-                if (pair?.first != null) return@withContext AiResult.Success(pair.first!!, "gemini")
+                pair?.first?.let { return@withContext AiResult.Success(it, "gemini") }
                 val errText = pair?.second?.first ?: formatNetworkError(res.exceptionOrNull())
                 val fatal = pair?.second?.second == true
                 errors.add("Gemini ($model): $errText")
@@ -621,7 +630,7 @@ object NetworkServices {
                         )
                     }
                     val triple = res.getOrNull()
-                    if (triple?.first != null) return@withContext AiResult.Success(triple.first!!, "groq")
+                    triple?.first?.let { return@withContext AiResult.Success(it, "groq") }
                     val errText = triple?.second ?: formatNetworkError(res.exceptionOrNull())
                     val statusCode = triple?.third ?: 0
                     if (statusCode == 401) {
@@ -640,7 +649,9 @@ object NetworkServices {
 
         // 3. GLM Vision (glm-4v-flash -> glm-4v-plus fallback across both hosts)
         if (glmKey.isNotEmpty()) {
+            var glmAuthFailed = false
             for (host in glmHosts) {
+                if (glmAuthFailed) break
                 for (model in glmVisionModels) {
                     val res = runCatching {
                         val payload = buildJsonObject {
@@ -668,11 +679,24 @@ object NetworkServices {
                             timeoutMs = 35_000
                         )
                         recordLiveRemaining("glm", resp.rateLimitRemaining)
-                        if (resp.code !in 200..299) error(extractErrorMessage(resp.body, resp.code))
-                        parsePhotoEstimate(extractOpenAiText(resp.body) ?: error("Empty response"), "GLM Vision ($model)")
+                        if (resp.code !in 200..299) {
+                            val err = extractErrorMessage(resp.body, resp.code)
+                            return@runCatching Triple(null as FoodPhotoEstimate?, err, resp.code)
+                        }
+                        Triple(
+                            parsePhotoEstimate(extractOpenAiText(resp.body) ?: error("Empty response"), "GLM Vision ($model)"),
+                            "",
+                            resp.code
+                        )
                     }
-                    res.getOrNull()?.let { return@withContext AiResult.Success(it, "glm") }
-                    errors.add("GLM ($model): ${formatNetworkError(res.exceptionOrNull())}")
+                    val triple = res.getOrNull()
+                    triple?.first?.let { return@withContext AiResult.Success(it, "glm") }
+                    val errText = triple?.second ?: formatNetworkError(res.exceptionOrNull())
+                    errors.add("GLM ($model): $errText")
+                    if (triple?.third == 401 || triple?.third == 403) {
+                        glmAuthFailed = true
+                        break
+                    }
                 }
             }
         }
@@ -712,12 +736,12 @@ object NetworkServices {
                     recordLiveRemaining("openrouter", resp.rateLimitRemaining)
                     if (resp.code !in 200..299) {
                         val err = extractErrorMessage(resp.body, resp.code)
-                        return@runCatching null to (err to (resp.code == 401))
+                        return@runCatching null to (err to (resp.code == 401 || resp.code == 402))
                     }
                     parsePhotoEstimate(extractOpenAiText(resp.body) ?: error("Empty response"), "OpenRouter Vision") to ("" to false)
                 }
                 val pair = res.getOrNull()
-                if (pair?.first != null) return@withContext AiResult.Success(pair.first!!, "openrouter")
+                pair?.first?.let { return@withContext AiResult.Success(it, "openrouter") }
                 val errText = pair?.second?.first ?: formatNetworkError(res.exceptionOrNull())
                 val fatal = pair?.second?.second == true
                 errors.add("OpenRouter ($model): $errText")
@@ -1048,7 +1072,7 @@ object NetworkServices {
                 recordLiveRemaining("gemini", resp.rateLimitRemaining)
                 if (resp.code !in 200..299) {
                     val err = extractErrorMessage(resp.body, resp.code)
-                    if (resp.code == 401 || resp.code == 403) return AiResult.Error(err)
+                    if (isInvalidGeminiKeyError(resp.code, err)) return AiResult.Error(err)
                     lastError = err
                     return@runCatching null
                 }
@@ -1091,7 +1115,9 @@ object NetworkServices {
                     )
                     recordLiveRemaining("glm", resp.rateLimitRemaining)
                     if (resp.code !in 200..299) {
-                        lastError = extractErrorMessage(resp.body, resp.code)
+                        val err = extractErrorMessage(resp.body, resp.code)
+                        if (resp.code == 401 || resp.code == 403) return AiResult.Error(err)
+                        lastError = err
                         return@runCatching null
                     }
                     val text = extractOpenAiText(resp.body)

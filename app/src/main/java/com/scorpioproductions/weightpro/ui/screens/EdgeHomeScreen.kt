@@ -115,11 +115,12 @@ fun EdgeHomeScreen(
     val latestSleepToday = remember(data.sleepLogs, today) { data.sleepLogs.lastOrNull { it.date == today } }
     val sleepHours = latestSleepToday?.totalHours ?: 0.0
     val latestSleepAny = data.sleepLogs.lastOrNull()
-    val gymBurn = remember(data.workoutLogs, today) {
-        data.workoutLogs.filter { it.date == today && it.type == "Strength Training" }.sumOf { it.caloriesBurned }
+    val gymBurn = remember(data.workoutLogs, state.gym.sets, today) {
+        val logged = data.workoutLogs.filter { it.date == today && HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
+        if (logged > 0) logged else state.gym.sets.filter { it.date == today }.sumOf { it.calories }
     }
     val cardioBurn = remember(data.workoutLogs, today) {
-        data.workoutLogs.filter { it.date == today && it.type != "Strength Training" }.sumOf { it.caloriesBurned }
+        data.workoutLogs.filter { it.date == today && !HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
     }
     val stepBurn = remember(data.todaySteps, state.bodyWeightKg) {
         HealthCalculations.stepsToCalories(data.todaySteps, state.bodyWeightKg)
@@ -128,7 +129,12 @@ fun EdgeHomeScreen(
         HealthCalculations.calculateDailyEnergyBalance(eaten, calorieGoal, gymBurn, cardioBurn, stepBurn)
     }
     val todayGymSets = remember(state.gym.sets, today) { state.gym.sets.filter { it.date == today } }
-    val todayGymMins = remember(todayGymSets) { todayGymSets.sumOf { if (it.minutes > 0) it.minutes else 3 } }
+    val todayGymMins = remember(todayGymSets) {
+        todayGymSets.sumOf { s ->
+            val effRpe = s.rpe ?: s.rir?.let { (10 - it).coerceIn(1, 10).toDouble() }
+            if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, effRpe)
+        }
+    }
     val restingHr = data.vitalsLogs.lastOrNull()?.heartRateResting
     val workoutsLast3 = remember(data.workoutLogs, today) {
         val last3Days = DateUtils.lastNDays(3, today).toSet()
@@ -489,7 +495,7 @@ fun EdgeHomeScreen(
                     Text(
                         text = buildString {
                             if (targetWeight > 0) append("Target ${"%.1f".format(targetWeight)} kg") else append("Set a target in Profile")
-                            if (!data.bodyStats?.targetDate.isNullOrBlank()) append(" by ${data.bodyStats!!.targetDate}")
+                            data.bodyStats?.targetDate?.takeIf { it.isNotBlank() }?.let { append(" by $it") }
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = mutedColor

@@ -44,6 +44,7 @@ import com.scorpioproductions.weightpro.data.VitalsLog
 import com.scorpioproductions.weightpro.data.WeightLog
 import com.scorpioproductions.weightpro.data.WorkoutLog
 import com.scorpioproductions.weightpro.domain.AuthCrypto
+import com.scorpioproductions.weightpro.domain.CoachActionParser
 import com.scorpioproductions.weightpro.domain.DateUtils
 import com.scorpioproductions.weightpro.domain.FoodPortions
 import com.scorpioproductions.weightpro.domain.HealthCalculations
@@ -532,6 +533,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeFoodLog(id: String) {
         persist { it.copy(foodLogs = it.foodLogs.filterNot { f -> f.id == id }) }
+        refreshAchievementsAndStreak()
     }
 
     fun addCustomFood(name: String, category: String, cal: Double, p: Double, c: Double, f: Double): CustomFood? {
@@ -720,7 +722,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             cur.copy(weightLogs = updatedLogs, bodyStats = bs)
         }
         if (updatedCurrent != previousCurrent && _state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
-            syncDailyGymWorkout(_state.value.gym.sets, DateUtils.todayStr())
+            recalculateGymSetsForDate(DateUtils.todayStr(), updatedCurrent)
         }
         autoPushIfEnabled { ctx -> HealthConnectManager.pushWeight(ctx, log) }
         refreshAchievementsAndStreak()
@@ -760,7 +762,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             cur.copy(weightLogs = updatedLogs, bodyStats = bs)
         }
         if (updatedCurrent != previousCurrent && _state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
-            syncDailyGymWorkout(_state.value.gym.sets, DateUtils.todayStr())
+            recalculateGymSetsForDate(DateUtils.todayStr(), updatedCurrent)
         }
         editedLog?.let { log ->
             autoPushIfEnabled { ctx -> HealthConnectManager.pushWeight(ctx, log) }
@@ -778,7 +780,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             cur.copy(weightLogs = remaining, bodyStats = bs)
         }
         if (updatedCurrent != previousCurrent && _state.value.gym.sets.any { it.date == DateUtils.todayStr() }) {
-            syncDailyGymWorkout(_state.value.gym.sets, DateUtils.todayStr())
+            recalculateGymSetsForDate(DateUtils.todayStr(), updatedCurrent)
         }
         refreshAchievementsAndStreak()
         showMessage("Weight entry removed.")
@@ -829,6 +831,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeWater(id: String) {
         persist { it.copy(hydrationLogs = it.hydrationLogs.filterNot { h -> h.id == id }) }
+        refreshAchievementsAndStreak()
     }
 
     // ---- Sleep ----
@@ -856,11 +859,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeSleepLog(id: String) {
         persist { it.copy(sleepLogs = it.sleepLogs.filterNot { s -> s.id == id }) }
+        refreshAchievementsAndStreak()
     }
 
     // ---- Activity & Steps ----
     fun setTodaySteps(steps: Int) {
-        persist { it.copy(todaySteps = steps.coerceIn(0, 200_000)) }
+        val clamped = steps.coerceIn(0, 200_000)
+        persist { it.copy(todaySteps = clamped) }
+        if (clamped > 0) {
+            autoPushIfEnabled { ctx -> HealthConnectManager.pushSteps(ctx, clamped, DateUtils.todayStr()) }
+        }
         refreshAchievementsAndStreak()
     }
 
@@ -883,6 +891,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeWorkoutLog(id: String) {
         persist { it.copy(workoutLogs = it.workoutLogs.filterNot { w -> w.id == id }) }
+        refreshAchievementsAndStreak()
     }
 
     // ---- Vitals ----
@@ -894,16 +903,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeVitalsLog(id: String) {
         persist { it.copy(vitalsLogs = it.vitalsLogs.filterNot { v -> v.id == id }) }
+        refreshAchievementsAndStreak()
     }
 
     // ---- Gym ----
     private fun effectiveRpe(rpe: Double?, rir: Int?): Double? =
         rpe ?: rir?.let { (10 - it).coerceIn(1, 10).toDouble() }
 
-    private fun syncDailyGymWorkout(sets: List<StrengthSet>, targetDate: String = DateUtils.todayStr()) {
+    private fun recalculateGymSetsForDate(targetDate: String, bodyWeightKg: Double) {
+        val currentSets = _state.value.gym.sets
+        if (currentSets.none { it.date == targetDate }) return
+        val updated = currentSets.map { s ->
+            if (s.date == targetDate) {
+                val effRpe = effectiveRpe(s.rpe, s.rir)
+                val mins = if (s.minutes > 0) s.minutes else HealthCalculations.estimateStrengthSetMinutes(s.setType, s.reps, effRpe)
+                val cals = HealthCalculations.calculateStrengthSetCalories(bodyWeightKg, s.muscle, s.setType, s.reps, effRpe, mins)
+                s.copy(minutes = mins, calories = cals)
+            } else s
+        }
+        persistGym { it.copy(sets = updated) }
+        syncDailyGymWorkout(updated, targetDate, bodyWeightKg)
+    }
+
+    private fun syncDailyGymWorkout(
+        sets: List<StrengthSet>,
+        targetDate: String = DateUtils.todayStr(),
+        bodyWeight: Double = _state.value.bodyWeightKg
+    ) {
         val daySets = sets.filter { it.date == targetDate }
         val working = daySets.filter { it.setType != "warmup" }
-        val bodyWeight = _state.value.bodyWeightKg
         val totalMinutes = daySets.sumOf {
             val effRpe = effectiveRpe(it.rpe, it.rir)
             if (it.minutes > 0) it.minutes else HealthCalculations.estimateStrengthSetMinutes(it.setType, it.reps, effRpe)
@@ -917,7 +945,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         var syncedWorkout: WorkoutLog? = null
         persist { cur ->
-            val withoutOld = cur.workoutLogs.filterNot { it.id == "gym-$targetDate" || (it.date == targetDate && it.type == "Strength Training" && !it.id.startsWith("hc_")) }
+            // Only replace the auto-synced gym entry (or legacy "Gym: " synced entries).
+            // Never delete manual Activity workouts or AI-Coach logged strength workouts!
+            val withoutOld = cur.workoutLogs.filterNot {
+                it.id == "gym-$targetDate" ||
+                    (it.date == targetDate && it.type == "Strength Training" && !it.id.startsWith("hc_") && it.notes?.startsWith("Gym: ") == true)
+            }
             if (daySets.isEmpty()) cur.copy(workoutLogs = withoutOld)
             else {
                 val gymWorkout = WorkoutLog(
@@ -948,15 +981,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         rir: Int?,
         bodyweight: Boolean
     ): String {
+        val cleanReps = reps.coerceIn(1, 500)
+        val cleanRpe = rpe?.takeIf { it.isFinite() && it in 1.0..10.0 }
+        val cleanRir = rir?.takeIf { it in 0..10 }
+        val isBw = bodyweight || weight <= 0.0
+        val cleanWeight = if (bodyweight) 0.0 else weight.coerceIn(0.0, 1000.0)
         val today = DateUtils.todayStr()
         val existingSet = editId?.let { id -> _state.value.gym.sets.firstOrNull { it.id == id } }
         val targetDate = existingSet?.date ?: today
-        val effRpe = effectiveRpe(rpe, rir)
-        val mins = HealthCalculations.estimateStrengthSetMinutes(setType, reps, effRpe)
-        val cals = HealthCalculations.calculateStrengthSetCalories(_state.value.bodyWeightKg, muscle, setType, reps, effRpe, mins)
+        val effRpe = effectiveRpe(cleanRpe, cleanRir)
+        val mins = HealthCalculations.estimateStrengthSetMinutes(setType, cleanReps, effRpe)
+        val cals = HealthCalculations.calculateStrengthSetCalories(_state.value.bodyWeightKg, muscle, setType, cleanReps, effRpe, mins)
         val currentSets = _state.value.gym.sets
         val previousForEx = currentSets.filter { it.exercise == exercise && it.setType != "warmup" && it.id != editId }
-        val beforeBest = if (bodyweight) {
+        val beforeBest = if (isBw) {
             previousForEx.maxOfOrNull { it.reps.toDouble() } ?: 0.0
         } else {
             previousForEx.maxOfOrNull { HealthCalculations.e1rm(it.weight, it.reps) } ?: 0.0
@@ -966,15 +1004,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             currentSets.map { s ->
                 if (s.id == editId) s.copy(
                     exercise = exercise, muscle = muscle, setType = setType,
-                    weight = if (bodyweight) 0.0 else weight, reps = reps,
-                    rpe = rpe, rir = rir, bodyweight = bodyweight, minutes = mins, calories = cals
+                    weight = cleanWeight, reps = cleanReps,
+                    rpe = cleanRpe, rir = cleanRir, bodyweight = bodyweight, minutes = mins, calories = cals
                 ) else s
             }
         } else {
             currentSets + StrengthSet(
                 id = uid(), date = targetDate, exercise = exercise, muscle = muscle,
-                setType = setType, weight = if (bodyweight) 0.0 else weight,
-                reps = reps, rpe = rpe, rir = rir, bodyweight = bodyweight,
+                setType = setType, weight = cleanWeight,
+                reps = cleanReps, rpe = cleanRpe, rir = cleanRir, bodyweight = bodyweight,
                 minutes = mins, calories = cals, timestamp = DateUtils.nowIso()
             )
         }
@@ -984,12 +1022,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (editId == null && (setType == "working" || setType == "superset")) {
             startRestTimer(_state.value.gym.restSeconds)
         }
-        val after = if (bodyweight) reps.toDouble() else HealthCalculations.e1rm(weight, reps)
+        val after = if (isBw) cleanReps.toDouble() else HealthCalculations.e1rm(cleanWeight, cleanReps)
         val sessionBurn = updated.filter { it.date == targetDate }.sumOf { it.calories }
         return when {
             editId != null -> "Set updated · Session burn: $sessionBurn kcal est."
-            setType != "warmup" && beforeBest > 0 && after > beforeBest && bodyweight ->
-                "New PR for $exercise! $reps reps BW · +$cals kcal"
+            setType != "warmup" && beforeBest > 0 && after > beforeBest && isBw ->
+                "New PR for $exercise! $cleanReps reps BW · +$cals kcal"
             setType != "warmup" && beforeBest > 0 && after > beforeBest ->
                 "New PR for $exercise! e1RM $after kg · +$cals kcal"
             else -> "Set saved (+$cals kcal) · Session total: $sessionBurn kcal"
@@ -1044,6 +1082,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val updated = _state.value.gym.sets.filterNot { it.id == id }
         persistGym { it.copy(sets = updated) }
         syncDailyGymWorkout(updated, targetDate)
+        refreshAchievementsAndStreak()
     }
 
     fun addCustomRoutine(name: String, exercises: List<RoutineExercise>) {
@@ -1159,8 +1198,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             when (res) {
                 is NetworkServices.AiResult.Success -> {
-                    val reply = ChatMessage(uid(), "assistant", res.data, DateUtils.nowIso(), isError = false)
+                    val parsed = CoachActionParser.parse(res.data)
+                    val summary = if (parsed.actions.isNotEmpty()) {
+                        applyCoachActions(parsed.actions)
+                    } else emptyList()
+                    val reply = ChatMessage(
+                        id = uid(),
+                        role = "assistant",
+                        content = parsed.visibleText,
+                        timestamp = DateUtils.nowIso(),
+                        isError = false,
+                        loggedSummary = summary
+                    )
                     persist { it.copy(chatMessages = it.chatMessages + reply) }
+                    if (summary.isNotEmpty()) {
+                        showMessage("Synced ${summary.size} update${if (summary.size == 1) "" else "s"} to Home & Analytics!")
+                    }
                 }
                 is NetworkServices.AiResult.Error -> {
                     val reply = ChatMessage(uid(), "assistant", res.message, DateUtils.nowIso(), isError = true)
@@ -1171,6 +1224,179 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal fun applyCoachActions(actions: List<CoachActionParser.CoachAction>): List<String> {
+        val today = DateUtils.todayStr()
+        val nowIso = DateUtils.nowIso()
+        val nowTime = DateUtils.nowTime()
+        val summary = mutableListOf<String>()
+        val bw = _state.value.bodyWeightKg
+        val allExercises = com.scorpioproductions.weightpro.data.DEFAULT_EXERCISES + _state.value.gym.customExercises
+
+        val newFoods = mutableListOf<FoodLogEntry>()
+        val newGymSets = mutableListOf<StrengthSet>()
+        val newWorkouts = mutableListOf<WorkoutLog>()
+        val newWater = mutableListOf<HydrationLog>()
+        val newSleep = mutableListOf<SleepLog>()
+        val newWeights = mutableListOf<WeightLog>()
+        val newVitals = mutableListOf<VitalsLog>()
+        var updatedSteps: Int? = null
+        var latestWeightLogged: Double? = null
+
+        for (action in actions) {
+            when (action) {
+                is CoachActionParser.CoachAction.LogFood -> {
+                    newFoods += FoodLogEntry(
+                        id = uid(),
+                        date = today,
+                        meal = action.meal,
+                        foodId = "coach_${uid()}",
+                        foodName = action.name,
+                        quantity = action.quantity,
+                        unit = action.unit,
+                        calories = action.calories,
+                        protein = action.protein,
+                        carbs = action.carbs,
+                        fat = action.fat,
+                        timestamp = nowIso
+                    )
+                    summary += "${action.name} · ${action.calories.roundToInt()} kcal (${action.meal})"
+                }
+                is CoachActionParser.CoachAction.LogGymSet -> {
+                    val resolvedMuscle = CoachActionParser.resolveExerciseMuscle(action.exercise, allExercises, action.muscle)
+                    val effRpe = effectiveRpe(action.rpe, action.rir)
+                    val mins = HealthCalculations.estimateStrengthSetMinutes(action.setType, action.reps, effRpe)
+                    val cals = HealthCalculations.calculateStrengthSetCalories(bw, resolvedMuscle, action.setType, action.reps, effRpe, mins)
+                    repeat(action.sets) { idx ->
+                        newGymSets += StrengthSet(
+                            id = uid(),
+                            date = today,
+                            exercise = action.exercise,
+                            muscle = resolvedMuscle,
+                            setType = action.setType,
+                            weight = if (action.bodyweight) 0.0 else action.weight,
+                            reps = action.reps,
+                            rpe = action.rpe,
+                            rir = action.rir,
+                            bodyweight = action.bodyweight,
+                            minutes = mins,
+                            calories = cals,
+                            timestamp = "${nowIso}_c$idx"
+                        )
+                    }
+                    val totalCals = cals * action.sets
+                    val loadLabel = if (action.bodyweight) "BW" else "${action.weight}kg"
+                    summary += "${action.exercise} ${action.sets}×${action.reps} @ $loadLabel (+$totalCals kcal)"
+                }
+                is CoachActionParser.CoachAction.LogWorkout -> {
+                    val cals = HealthCalculations.calculateCaloriesFromMET(action.met, bw, action.durationMinutes)
+                    newWorkouts += WorkoutLog(
+                        id = uid(),
+                        date = today,
+                        type = action.activity,
+                        durationMinutes = action.durationMinutes,
+                        caloriesBurned = cals,
+                        notes = action.notes ?: "Logged via AI Coach"
+                    )
+                    summary += "${action.activity} ${action.durationMinutes} min (+$cals kcal)"
+                }
+                is CoachActionParser.CoachAction.LogWater -> {
+                    newWater += HydrationLog(id = uid(), date = today, amountMl = action.amountMl, timestamp = nowTime)
+                    summary += "Water +${action.amountMl} ml"
+                }
+                is CoachActionParser.CoachAction.LogSleep -> {
+                    val light = max(0.0, action.totalHours - action.deepHours - action.remHours - action.awakeHours)
+                    val quality = HealthCalculations.calculateSleepQuality(action.totalHours, action.deepHours, action.remHours, action.awakeHours)
+                    newSleep += SleepLog(
+                        id = uid(),
+                        date = today,
+                        totalHours = action.totalHours,
+                        deepHours = action.deepHours,
+                        remHours = action.remHours,
+                        lightHours = light,
+                        awakeHours = action.awakeHours,
+                        quality = quality,
+                        bedtime = action.bedtime,
+                        wakeTime = action.wakeTime
+                    )
+                    summary += "Sleep ${"%.1f".format(action.totalHours)} h (Score $quality)"
+                }
+                is CoachActionParser.CoachAction.LogWeight -> {
+                    newWeights += WeightLog(
+                        id = uid(),
+                        date = today,
+                        weight = action.weightKg,
+                        bodyFat = action.bodyFat,
+                        notes = action.notes ?: "Logged via AI Coach"
+                    )
+                    latestWeightLogged = action.weightKg
+                    summary += "Weight ${"%.1f".format(action.weightKg)} kg"
+                }
+                is CoachActionParser.CoachAction.LogSteps -> {
+                    val cur = updatedSteps ?: _state.value.data.todaySteps
+                    updatedSteps = (if (action.addToCurrent) cur + action.steps else action.steps).coerceIn(0, 200_000)
+                    summary += "Steps ${"%,d".format(updatedSteps)}"
+                }
+                is CoachActionParser.CoachAction.LogVitals -> {
+                    newVitals += VitalsLog(
+                        id = uid(),
+                        date = today,
+                        timestamp = nowIso,
+                        heartRateResting = action.heartRateResting,
+                        spo2 = action.spo2,
+                        bpSystolic = action.bpSystolic,
+                        bpDiastolic = action.bpDiastolic,
+                        bloodGlucose = action.bloodGlucose,
+                        bloodGlucoseType = action.bloodGlucoseType
+                    )
+                    val parts = buildList {
+                        action.heartRateResting?.let { add("HR $it") }
+                        if (action.bpSystolic != null && action.bpDiastolic != null) add("BP ${action.bpSystolic}/${action.bpDiastolic}")
+                        action.spo2?.let { add("SpO2 $it%") }
+                        action.bloodGlucose?.let { add("Glucose $it") }
+                    }.joinToString(" · ")
+                    summary += "Vitals: $parts"
+                }
+            }
+        }
+
+        if (summary.isEmpty()) return emptyList()
+
+        persist { cur ->
+            val mergedWeights = if (newWeights.isNotEmpty()) (cur.weightLogs + newWeights).sortedBy { it.date } else cur.weightLogs
+            val nextBodyStats = if (latestWeightLogged != null) {
+                (cur.bodyStats ?: BodyStats()).copy(currentWeight = latestWeightKg(mergedWeights, latestWeightLogged))
+            } else cur.bodyStats
+            cur.copy(
+                foodLogs = cur.foodLogs + newFoods,
+                workoutLogs = cur.workoutLogs + newWorkouts,
+                hydrationLogs = cur.hydrationLogs + newWater,
+                sleepLogs = cur.sleepLogs + newSleep,
+                weightLogs = mergedWeights,
+                bodyStats = nextBodyStats,
+                todaySteps = updatedSteps ?: cur.todaySteps,
+                vitalsLogs = cur.vitalsLogs + newVitals
+            )
+        }
+
+        if (newGymSets.isNotEmpty()) {
+            val updatedSets = _state.value.gym.sets + newGymSets
+            persistGym { it.copy(sets = updatedSets) }
+            syncDailyGymWorkout(updatedSets, today, latestWeightLogged ?: bw)
+        } else if (latestWeightLogged != null && _state.value.gym.sets.any { it.date == today }) {
+            recalculateGymSetsForDate(today, latestWeightLogged)
+        }
+
+        newWater.forEach { w -> autoPushIfEnabled { ctx -> HealthConnectManager.pushWater(ctx, w) } }
+        newSleep.forEach { s -> autoPushIfEnabled { ctx -> HealthConnectManager.pushSleep(ctx, s) } }
+        newWeights.forEach { w -> autoPushIfEnabled { ctx -> HealthConnectManager.pushWeight(ctx, w) } }
+        newWorkouts.forEach { w -> autoPushIfEnabled { ctx -> HealthConnectManager.pushWorkout(ctx, w) } }
+        updatedSteps?.let { st ->
+            if (st > 0) autoPushIfEnabled { ctx -> HealthConnectManager.pushSteps(ctx, st, today) }
+        }
+        refreshAchievementsAndStreak()
+        return summary
+    }
+
     fun clearChat() {
         persist { it.copy(chatMessages = emptyList()) }
     }
@@ -1178,11 +1404,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun buildUserContextString(): String {
         val s = _state.value.data
         val today = DateUtils.todayStr()
-        val eaten = s.foodLogs.filter { it.date == today }.sumOf { it.calories }.roundToInt()
+        val days7 = DateUtils.lastNDays(7, today)
+        val todayFoods = s.foodLogs.filter { it.date == today }
+        val eaten = todayFoods.sumOf { it.calories }.roundToInt()
+        val protein = todayFoods.sumOf { it.protein }.roundToInt()
+        val carbs = todayFoods.sumOf { it.carbs }.roundToInt()
+        val fat = todayFoods.sumOf { it.fat }.roundToInt()
+        val mealList = todayFoods.takeLast(8).joinToString(", ") { "${it.foodName} (${it.calories.roundToInt()} kcal)" }
+            .ifBlank { "None logged yet" }
         val water = s.hydrationLogs.filter { it.date == today }.sumOf { it.amountMl }
-        val sleep = s.sleepLogs.lastOrNull { it.date == today }?.totalHours ?: 0.0
-        val workoutBurn = s.workoutLogs.filter { it.date == today }.sumOf { it.caloriesBurned }
+        val sleep = s.sleepLogs.lastOrNull { it.date == today }
+        val todayWorkouts = s.workoutLogs.filter { it.date == today }
+        val gymBurn = todayWorkouts.filter { HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
+        val cardioBurn = todayWorkouts.filterNot { HealthCalculations.isStrengthWorkoutType(it.type) }.sumOf { it.caloriesBurned }
+        val workoutBurn = gymBurn + cardioBurn
         val stepBurn = HealthCalculations.stepsToCalories(s.todaySteps, _state.value.bodyWeightKg)
+        val burn7 = s.workoutLogs.filter { it.date in days7 }.sumOf { it.caloriesBurned }
+        val workoutCount7 = s.workoutLogs.count { it.date in days7 }
         val bs = s.bodyStats
         val bmi = if (bs != null) HealthCalculations.calculateBMI(bs.currentWeight, bs.height) else 0.0
         val conds = s.healthConditions?.summaryList()?.joinToString(", ").orEmpty().ifBlank { "None" }
@@ -1196,9 +1434,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val working = gymTodaySets.count { it.setType != "warmup" }
             val muscles = gymTodaySets.map { it.muscle }.distinct().joinToString(", ")
             val burn = gymTodaySets.sumOf { it.calories }
-            "$working working sets (${gymTodaySets.size} total) · $muscles · ~$burn kcal est."
+            val lifts = gymTodaySets.groupBy { it.exercise }.entries.take(6).joinToString("; ") { (ex, list) ->
+                val sample = list.last()
+                val load = if (sample.bodyweight) "BW" else "${sample.weight}kg"
+                "$ex ${list.size}×${sample.reps} @$load"
+            }
+            "$working working sets (${gymTodaySets.size} total) · $muscles · ~$burn kcal est. [$lifts]"
         } else "None logged yet"
+        val latestVital = s.vitalsLogs.lastOrNull()
+        val vitalSummary = latestVital?.let { v ->
+            buildList {
+                v.heartRateResting?.let { add("HR $it bpm") }
+                if (v.bpSystolic != null && v.bpDiastolic != null) add("BP ${v.bpSystolic}/${v.bpDiastolic}")
+                v.spo2?.let { add("SpO2 $it%") }
+                v.bloodGlucose?.let { add("Glucose $it mg/dL") }
+            }.joinToString(", ").ifBlank { "None" }
+        } ?: "None"
         return """
+            - Today's Date: $today
             - Name: ${s.user?.name ?: "User"}
             - Age: ${s.user?.age ?: "N/A"}, Gender: ${s.user?.gender ?: "N/A"}
             - Height: ${bs?.height ?: "N/A"} cm, Weight: ${bs?.currentWeight ?: "N/A"} kg, Target: ${bs?.targetWeight ?: "N/A"} kg
@@ -1207,10 +1460,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             - Conditions: $conds
             - Favorite Foods: ${favNames.ifBlank { "None saved yet" }}
             - Today's Gym Session: $gymSummary
-            - Daily Calorie Goal: ${s.dailyGoals?.calorieGoal ?: 2000} kcal, Eaten today: $eaten kcal
-            - Active Energy Burned: ${workoutBurn + stepBurn} kcal (Workouts: $workoutBurn, Steps: $stepBurn)
+            - Daily Calorie Goal: ${s.dailyGoals?.calorieGoal ?: 2000} kcal, Eaten today: $eaten kcal (Protein ${protein}g, Carbs ${carbs}g, Fat ${fat}g)
+            - Today's Logged Foods: $mealList
+            - Active Energy Burned Today: ${workoutBurn + stepBurn} kcal (Gym: $gymBurn, Cardio: $cardioBurn, Steps: $stepBurn)
             - Net Calories: ${eaten - workoutBurn - stepBurn} kcal
-            - Water today: $water ml, Steps: ${s.todaySteps}, Sleep: $sleep h
+            - Last 7 Days: $workoutCount7 workouts, $burn7 kcal burned
+            - Water today: $water ml (goal ${s.dailyGoals?.waterGoalMl ?: 2500} ml), Steps: ${s.todaySteps}
+            - Sleep today: ${sleep?.totalHours ?: 0.0} h${sleep?.let { " (Score ${it.quality}/100)" } ?: ""}
+            - Latest Vitals: $vitalSummary
+            - Current Streak: ${s.streaks.currentStreak} days
+
+            ${CoachActionParser.AUTO_LOG_PROTOCOL}
         """.trimIndent()
     }
 
@@ -1231,17 +1491,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (avail == HealthConnectManager.Availability.AVAILABLE) {
                 val granted = HealthConnectManager.getGrantedPermissions(ctx)
                 _state.update { it.copy(hcGrantedPermissions = granted) }
-                if (granted.isNotEmpty() && !_state.value.data.healthConnectStatus.connected) {
+                val curStatus = _state.value.data.healthConnectStatus
+                val isConnectedNow = granted.isNotEmpty()
+                val permsChanged = granted != curStatus.permissions.toSet()
+                if (isConnectedNow != curStatus.connected || permsChanged) {
                     persist {
                         it.copy(
                             healthConnectStatus = it.healthConnectStatus.copy(
-                                connected = true,
-                                provider = "health_connect",
+                                connected = isConnectedNow,
+                                provider = if (isConnectedNow) "health_connect" else "none",
                                 permissions = granted.toList()
                             )
                         )
                     }
-                } else if (granted.isEmpty() && _state.value.data.healthConnectStatus.connected) {
+                }
+            } else {
+                _state.update { it.copy(hcGrantedPermissions = emptySet()) }
+                if (_state.value.data.healthConnectStatus.connected) {
                     persist {
                         it.copy(
                             healthConnectStatus = it.healthConnectStatus.copy(
@@ -1364,27 +1630,54 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---- Streaks & Achievements ----
+    internal fun computeStreaksFromSnapshot(s: AppDataSnapshot, today: String): StreakData {
+        val activeDates = buildSet {
+            s.foodLogs.forEach { if (it.date.isNotBlank()) add(it.date) }
+            s.workoutLogs.forEach { if (it.date.isNotBlank()) add(it.date) }
+            s.hydrationLogs.forEach { if (it.date.isNotBlank()) add(it.date) }
+            s.sleepLogs.forEach { if (it.date.isNotBlank()) add(it.date) }
+        }
+        if (activeDates.isEmpty()) return StreakData()
+
+        val sorted = activeDates.sorted()
+        var longest = 1
+        var run = 1
+        for (i in 1 until sorted.size) {
+            if (DateUtils.addDays(sorted[i - 1], 1) == sorted[i]) {
+                run += 1
+                if (run > longest) longest = run
+            } else {
+                run = 1
+            }
+        }
+
+        val anchor = when {
+            today in activeDates -> today
+            DateUtils.addDays(today, -1) in activeDates -> DateUtils.addDays(today, -1)
+            else -> null
+        }
+        var current = 0
+        if (anchor != null) {
+            var cursor: String = anchor
+            while (cursor in activeDates) {
+                current += 1
+                cursor = DateUtils.addDays(cursor, -1)
+            }
+        }
+
+        return StreakData(
+            currentStreak = current,
+            longestStreak = max(longest, current),
+            lastActiveDate = sorted.last(),
+            startDate = sorted.first(),
+            totalActiveDays = activeDates.size
+        )
+    }
+
     private fun refreshAchievementsAndStreak() {
         val s = _state.value.data
         val today = DateUtils.todayStr()
-        val hasActivity = s.foodLogs.any { it.date == today } ||
-            s.workoutLogs.any { it.date == today } ||
-            s.hydrationLogs.any { it.date == today } ||
-            s.sleepLogs.any { it.date == today }
-
-        val updatedStreaks = if (!hasActivity || s.streaks.lastActiveDate == today) {
-            s.streaks
-        } else {
-            val yesterday = DateUtils.addDays(today, -1)
-            val newCurrent = if (s.streaks.lastActiveDate == yesterday) s.streaks.currentStreak + 1 else 1
-            StreakData(
-                currentStreak = newCurrent,
-                longestStreak = max(s.streaks.longestStreak, newCurrent),
-                lastActiveDate = today,
-                startDate = s.streaks.startDate ?: today,
-                totalActiveDays = s.streaks.totalActiveDays + 1
-            )
-        }
+        val updatedStreaks = computeStreaksFromSnapshot(s, today)
 
         val calToday = s.foodLogs.filter { it.date == today }.sumOf { it.calories }
         val waterToday = s.hydrationLogs.filter { it.date == today }.sumOf { it.amountMl }

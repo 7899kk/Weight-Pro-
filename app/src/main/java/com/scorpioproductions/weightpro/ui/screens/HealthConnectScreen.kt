@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,6 +46,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.scorpioproductions.weightpro.data.HealthConnectManager
 import com.scorpioproductions.weightpro.ui.components.AuroraPrimaryButton
 import com.scorpioproductions.weightpro.ui.components.EdgeCard
@@ -77,8 +82,18 @@ fun HealthConnectScreen(
         vm.onHealthConnectPermissionsResult(granted)
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
         vm.refreshHealthConnectStatus()
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                vm.refreshHealthConnectStatus()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val avail = state.hcAvailability
@@ -177,7 +192,9 @@ fun HealthConnectScreen(
                                             permissionLauncher.launch(permissions)
                                         }
                                     },
-                                    modifier = Modifier.height(52.dp),
+                                    modifier = Modifier
+                                        .height(52.dp)
+                                        .testTag("hc_permissions_button"),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Text("Permissions", fontSize = 12.sp)
@@ -190,7 +207,7 @@ fun HealthConnectScreen(
                         AuroraPrimaryButton(
                             text = "Install / Update Health Connect",
                             onClick = {
-                                runCatching { context.startActivity(HealthConnectManager.openInstallOrUpdateIntent()) }
+                                runCatching { context.startActivity(HealthConnectManager.openInstallOrUpdateIntent(context)) }
                                     .onFailure { vm.showMessage("Open Google Play Store and search for Health Connect.") }
                             },
                             testTag = "hc_install_button"
@@ -226,18 +243,23 @@ fun HealthConnectScreen(
                 val lastMsg = state.hcLastSyncMessage
                 val lastAt = state.data.healthConnectStatus.lastSyncAt
                 if (!lastMsg.isNullOrBlank() || !lastAt.isNullOrBlank()) {
+                    val lowerMsg = lastMsg.orEmpty().lowercase()
+                    val isWarningOrError = listOf("could not", "no health connect", "not installed", "unavailable", "warning:", "failed", "requires android")
+                        .any { it in lowerMsg }
+                    val bannerBg = if (isWarningOrError) StatusWarning.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                    val bannerTint = if (isWarningOrError) StatusWarning else MaterialTheme.colorScheme.primary
                     Spacer(Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                            .background(bannerBg)
                             .padding(10.dp)
                     ) {
                         Column {
                             lastMsg?.let {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Sync, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Filled.Sync, null, tint = bannerTint, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
                                 }
@@ -281,7 +303,10 @@ fun HealthConnectScreen(
                         runCatching { context.startActivity(HealthConnectManager.openHealthConnectSettingsIntent(context)) }
                             .onFailure { vm.showMessage("Open Android Settings → Security & Privacy → Health Connect.") }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("hc_manage_settings_button"),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(16.dp))
@@ -327,7 +352,7 @@ fun HealthConnectScreen(
                 Text("Privacy & Deduplication", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Weight Pro uses deterministic record IDs when writing workouts and logs so syncing twice never creates duplicates. Steps are aggregated across your phone and watch automatically, and health records stay on your device unless you export a backup or explicitly send a prompt/photo using your own AI API key.",
+                    "Weight Pro uses deterministic record IDs with increasing versions when writing workouts, steps, sleep, water, and weight so syncing twice updates records cleanly without creating duplicates. Steps are aggregated across your phone and watch automatically, and health records stay on your device unless you export a backup or ask the built-in AI Coach / Food Scanner (powered by Gemini via Firebase AI Logic with optional backup keys in Settings).",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -289,6 +289,16 @@ object HealthCalculations {
 
     // ---- Unified Gym & Energy Balance Formulas ----
 
+    fun isStrengthWorkoutType(type: String): Boolean {
+        val t = type.trim().lowercase()
+        return t == "strength training" ||
+            t == "gym/weights" ||
+            t == "gym" ||
+            t == "weights" ||
+            t == "weightlifting" ||
+            t == "resistance training"
+    }
+
     fun estimateStrengthSetMinutes(setType: String, reps: Int, rpe: Double? = null): Int {
         val base = when (setType.lowercase()) {
             "warmup" -> 1.5

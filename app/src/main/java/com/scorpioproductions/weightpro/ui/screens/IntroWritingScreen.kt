@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,10 +67,10 @@ import kotlinx.coroutines.delay
 
 /**
  * First-launch cinematic writing-text intro:
- *   1. Writes "AK Productions" with a glowing pen cursor
- *   2. Draws a calligraphic Aurora signature flourish underneath
+ *   1. Softly reveals eyebrow label, then writes "AK Productions" with a glowing pen cursor
+ *   2. Draws a calligraphic Aurora signature flourish underneath with a subtle glow halo
  *   3. Writes "Made By Karthik"
- *   4. Gently reveals the Weight Pro emblem, then transitions cleanly into the app
+ *   4. Gently reveals the Weight Pro emblem, then fades smoothly into the app
  */
 @Composable
 fun IntroWritingScreen(
@@ -77,12 +79,14 @@ fun IntroWritingScreen(
 ) {
     val primaryTitle = "AK Productions"
     val secondaryTitle = "Made By Karthik"
+    val currentOnFinished by rememberUpdatedState(onFinished)
 
     var primaryCount by remember { mutableIntStateOf(0) }
     var secondaryCount by remember { mutableIntStateOf(0) }
     var activeLine by remember { mutableIntStateOf(1) } // 1 = primary, 2 = secondary, 0 = done
     var finished by remember { mutableStateOf(false) }
 
+    val eyebrowAlpha = remember { Animatable(0f) }
     val flourishProgress = remember { Animatable(0f) }
     val brandBadgeAlpha = remember { Animatable(0f) }
     val screenAlpha = remember { Animatable(1f) }
@@ -91,7 +95,7 @@ fun IntroWritingScreen(
         initialValue = 1f,
         targetValue = 0.2f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 420, easing = LinearEasing),
+            animation = tween(durationMillis = 400, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pen_cursor_alpha"
@@ -100,22 +104,28 @@ fun IntroWritingScreen(
     fun finishOnce() {
         if (!finished) {
             finished = true
-            onFinished()
+            currentOnFinished()
         }
     }
 
     LaunchedEffect(Unit) {
-        delay(220)
+        eyebrowAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        )
+        if (finished) return@LaunchedEffect
+
         // Step 1: Write "AK Productions"
         activeLine = 1
         for (i in 1..primaryTitle.length) {
             if (finished) return@LaunchedEffect
             primaryCount = i
             val ch = primaryTitle[i - 1]
-            delay(if (ch == ' ') 110L else 72L)
+            delay(if (ch == ' ') 105L else 68L)
         }
 
         // Step 2: Calligraphic signature flourish stroke
+        if (finished) return@LaunchedEffect
         flourishProgress.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
@@ -128,19 +138,21 @@ fun IntroWritingScreen(
             if (finished) return@LaunchedEffect
             secondaryCount = i
             val ch = secondaryTitle[i - 1]
-            delay(if (ch == ' ') 85L else 54L)
+            delay(if (ch == ' ') 82L else 52L)
         }
         activeLine = 0
 
         // Step 4: Reveal app mark subtly, pause, then fade out cleanly
+        if (finished) return@LaunchedEffect
         brandBadgeAlpha.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
         )
-        delay(900)
+        delay(850)
+        if (finished) return@LaunchedEffect
         screenAlpha.animateTo(
             targetValue = 0f,
-            animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
         )
         finishOnce()
     }
@@ -158,14 +170,34 @@ fun IntroWritingScreen(
     val accentColor = if (darkTheme) AuroraSoftViolet else AuroraPrimary
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = screenAlpha.value }
             .background(bgBrush)
             .testTag("intro_writing_screen")
     ) {
-        // Skip button (48.dp touch target)
+        val compact = maxWidth < 360.dp
+        val medium = maxWidth < 410.dp
+        val primaryFontSize = when {
+            compact -> 27.sp
+            medium -> 31.sp
+            else -> 36.sp
+        }
+        val primaryLineHeight = when {
+            compact -> 34.sp
+            medium -> 38.sp
+            else -> 44.sp
+        }
+        val primaryCursorHeight = when {
+            compact -> 24.dp
+            medium -> 28.dp
+            else -> 32.dp
+        }
+        val secondaryFontSize = if (compact) 17.sp else 20.sp
+        val flourishWidth = (maxWidth * 0.56f).coerceIn(160.dp, 230.dp)
+
+        // Skip button (48.dp+ touch target via TextButton)
         TextButton(
             onClick = { finishOnce() },
             modifier = Modifier
@@ -182,42 +214,48 @@ fun IntroWritingScreen(
                 .align(Alignment.Center)
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Subtle eyebrow label fading in with the writing
+            // Subtle eyebrow label fading in right at launch
             Text(
                 text = "PRESENTING",
                 fontSize = 11.sp,
                 letterSpacing = 3.2.sp,
-                color = mutedColor.copy(alpha = 0.7f),
-                fontWeight = FontWeight.Medium
+                color = mutedColor.copy(alpha = 0.72f),
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.graphicsLayer { alpha = eyebrowAlpha.value }
             )
             Spacer(Modifier.height(14.dp))
 
-            // Primary handwriting-style line: "AK Productions"
+            // Primary handwriting-style line: "AK Productions" (never wraps mid-animation)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(primaryLineHeight.value.dp)
             ) {
                 Text(
                     text = primaryTitle.take(primaryCount),
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Bold,
                     fontStyle = FontStyle.Italic,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = 0.4.sp,
+                    fontSize = primaryFontSize,
+                    lineHeight = primaryLineHeight,
+                    letterSpacing = 0.3.sp,
                     color = inkColor,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.testTag("intro_primary_text")
                 )
                 if (activeLine == 1) {
                     Spacer(Modifier.width(2.dp))
                     Box(
                         modifier = Modifier
                             .width(2.5.dp)
-                            .height(32.dp)
+                            .height(primaryCursorHeight)
                             .graphicsLayer { alpha = cursorBlink }
                             .clip(RoundedCornerShape(2.dp))
                             .background(accentColor)
@@ -227,10 +265,10 @@ fun IntroWritingScreen(
 
             Spacer(Modifier.height(6.dp))
 
-            // Animated calligraphic underline flourish (zero per-frame Path/Brush allocations)
+            // Animated calligraphic underline flourish with subtle glow halo
             Spacer(
                 modifier = Modifier
-                    .width(210.dp)
+                    .width(flourishWidth)
                     .height(18.dp)
                     .drawWithCache {
                         val w = size.width
@@ -247,8 +285,20 @@ fun IntroWritingScreen(
                         val totalLen = measure.length
                         val segment = Path()
                         val brush = Brush.horizontalGradient(listOf(AuroraPrimary, AuroraViolet, AuroraSoftViolet))
+                        val glowBrush = Brush.horizontalGradient(
+                            listOf(
+                                AuroraPrimary.copy(alpha = 0.28f),
+                                AuroraViolet.copy(alpha = 0.28f),
+                                AuroraSoftViolet.copy(alpha = 0.28f)
+                            )
+                        )
                         val stroke = Stroke(
                             width = 3.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                        val glowStroke = Stroke(
+                            width = 7.dp.toPx(),
                             cap = StrokeCap.Round,
                             join = StrokeJoin.Round
                         )
@@ -257,6 +307,7 @@ fun IntroWritingScreen(
                             if (p > 0f) {
                                 segment.reset()
                                 measure.getSegment(0f, totalLen * p, segment, true)
+                                drawPath(path = segment, brush = glowBrush, style = glowStroke)
                                 drawPath(path = segment, brush = brush, style = stroke)
                             }
                         }
@@ -265,28 +316,33 @@ fun IntroWritingScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Secondary writing line: "Made By Karthik"
+            // Secondary writing line: "Made By Karthik" (single line)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.height(30.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(30.dp)
             ) {
                 Text(
                     text = secondaryTitle.take(secondaryCount),
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Medium,
                     fontStyle = FontStyle.Italic,
-                    fontSize = 20.sp,
-                    letterSpacing = 0.6.sp,
+                    fontSize = secondaryFontSize,
+                    letterSpacing = 0.5.sp,
                     color = accentColor,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.testTag("intro_secondary_text")
                 )
                 if (activeLine == 2) {
                     Spacer(Modifier.width(2.dp))
                     Box(
                         modifier = Modifier
                             .width(2.dp)
-                            .height(20.dp)
+                            .height(19.dp)
                             .graphicsLayer { alpha = cursorBlink }
                             .clip(RoundedCornerShape(2.dp))
                             .background(accentColor)
@@ -300,7 +356,9 @@ fun IntroWritingScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.graphicsLayer { alpha = brandBadgeAlpha.value }
+                modifier = Modifier
+                    .graphicsLayer { alpha = brandBadgeAlpha.value }
+                    .testTag("intro_brand_badge")
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_fg_img),
