@@ -151,6 +151,8 @@ fun EdgeHomeScreen(
         )
     }
 
+    val isLbs = (data.bodyStats?.weightUnit ?: "kg").equals("lbs", ignoreCase = true)
+    val unitLabel = if (isLbs) "lbs" else "kg"
     val sortedWeights = remember(data.weightLogs) { data.weightLogs.sortedBy { it.date } }
     val lastWeight = sortedWeights.lastOrNull()?.weight ?: data.bodyStats?.currentWeight ?: 0.0
     val startWeight = sortedWeights.firstOrNull()?.weight ?: lastWeight
@@ -159,6 +161,10 @@ fun EdgeHomeScreen(
         HealthCalculations.calculateWeightProgress(lastWeight, startWeight, targetWeight)
     }
     val kgToGo = max(0.0, abs(lastWeight - targetWeight))
+    val displayLastWeight = if (isLbs) HealthCalculations.kgToLbs(lastWeight) else lastWeight
+    val displayTargetWeight = if (isLbs) HealthCalculations.kgToLbs(targetWeight) else targetWeight
+    val displayToGo = if (isLbs) HealthCalculations.kgToLbs(kgToGo) else kgToGo
+    val weightPctInt = (weightProgress * 100f).roundToInt().coerceIn(0, 100)
 
     val stepsPct = if (stepGoal > 0) ((data.todaySteps.toDouble() / stepGoal) * 100.0).roundToInt().coerceAtMost(100) else 0
     val kcalLeft = balance.remainingVsGoalKcal
@@ -484,17 +490,17 @@ fun EdgeHomeScreen(
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = if (lastWeight > 0) "%.1f".format(lastWeight) else "—",
+                            text = if (lastWeight > 0) "%.1f".format(displayLastWeight) else "—",
                             style = MaterialTheme.typography.displayLarge.copy(fontSize = 31.sp),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("kg", color = mutedColor, modifier = Modifier.padding(bottom = 5.dp))
+                        Text(unitLabel, color = mutedColor, modifier = Modifier.padding(bottom = 5.dp))
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = buildString {
-                            if (targetWeight > 0) append("Target ${"%.1f".format(targetWeight)} kg") else append("Set a target in Profile")
+                            if (targetWeight > 0) append("Target ${"%.1f".format(displayTargetWeight)} $unitLabel") else append("Tap to set goal weight")
                             data.bodyStats?.targetDate?.takeIf { it.isNotBlank() }?.let { append(" by $it") }
                         },
                         style = MaterialTheme.typography.labelMedium,
@@ -505,21 +511,29 @@ fun EdgeHomeScreen(
                     AuroraRing(
                         value = weightProgress,
                         max = 1f,
-                        color = RingWeight,
+                        color = if (targetWeight > 0 && kgToGo <= 0.05) RingSleep else RingWeight,
                         size = 62.dp,
                         strokeWidth = 7.dp
                     ) {
-                        Icon(Icons.Filled.MonitorWeight, contentDescription = null, tint = RingWeight, modifier = Modifier.size(18.dp))
+                        if (targetWeight > 0) {
+                            Text(
+                                text = "$weightPctInt%",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        } else {
+                            Icon(Icons.Filled.MonitorWeight, contentDescription = null, tint = RingWeight, modifier = Modifier.size(18.dp))
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = when {
                             targetWeight <= 0 -> "No target set"
-                            kgToGo > 0.05 -> "${"%.1f".format(kgToGo)} kg to go"
+                            kgToGo > 0.05 -> "${"%.1f".format(displayToGo)} $unitLabel to go"
                             else -> "Target reached"
                         },
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
-                        color = mutedColor
+                        color = if (targetWeight > 0 && kgToGo <= 0.05) RingSleep else mutedColor
                     )
                 }
             }
@@ -646,7 +660,11 @@ fun EdgeHomeScreen(
                 icon = Icons.Filled.MonitorWeight,
                 tintColors = listOf(Color(0xFFEAB308), RingWeight),
                 title = "Daily weigh-in",
-                subtitle = if (targetWeight > 0 && kgToGo > 0.05) "${"%.1f".format(kgToGo)} kg to target" else "Track your weight",
+                subtitle = when {
+                    targetWeight > 0 && kgToGo > 0.05 -> "${"%.1f".format(displayToGo)} $unitLabel to target · $weightPctInt%"
+                    targetWeight > 0 -> "Target reached!"
+                    else -> "Tap to set goal weight"
+                },
                 rightLabel = "Weigh",
                 onClick = { onNavigate("weight_tracker") },
                 testTag = "plan_weigh"

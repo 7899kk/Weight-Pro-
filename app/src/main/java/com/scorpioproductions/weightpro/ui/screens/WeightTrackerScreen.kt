@@ -166,6 +166,8 @@ fun WeightTrackerScreen(
     var hipInput by remember { mutableStateOf("") }
     var photoNotes by remember { mutableStateOf("") }
     var showHeightDialog by remember { mutableStateOf(false) }
+    var showGoalDialog by remember { mutableStateOf(false) }
+    val targetDate = state.data.bodyStats?.targetDate ?: ""
 
     val activeWeightKg = remember(weightInput, isLbs, latestWeightKg) {
         val entered = weightInput.toDoubleOrNull()
@@ -306,11 +308,22 @@ fun WeightTrackerScreen(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp)),
-                        color = RingWeight,
+                        color = if (abs(latestWeightKg - targetWeightKg) <= 0.05) StatusSuccess else RingWeight,
                         trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                     )
                 }
             }
+
+            // 1b. Goal Weight Setting & Milestone Progress Card
+            GoalWeightProgressCard(
+                currentWeightKg = latestWeightKg,
+                startWeightKg = startWeightKg,
+                targetWeightKg = targetWeightKg,
+                targetDate = targetDate,
+                today = today,
+                isLbs = isLbs,
+                onEditGoal = { showGoalDialog = true }
+            )
 
             // 2. Log / Edit Daily Weight Entry Card
             EdgeCard {
@@ -998,6 +1011,23 @@ fun WeightTrackerScreen(
             dismissButton = {
                 TextButton(onClick = { showHeightDialog = false }) { Text("Cancel") }
             }
+        )
+    }
+
+    if (showGoalDialog) {
+        GoalWeightDialog(
+            currentWeightKg = latestWeightKg,
+            initialTargetKg = targetWeightKg,
+            initialTargetDate = targetDate,
+            heightCm = heightCm,
+            today = today,
+            isLbs = isLbs,
+            onDismiss = { showGoalDialog = false },
+            onSave = { newTargetKg, newTargetDate ->
+                vm.updateWeightGoal(newTargetKg, newTargetDate)
+                showGoalDialog = false
+            },
+            onError = { msg -> vm.showMessage(msg) }
         )
     }
 

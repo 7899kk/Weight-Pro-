@@ -714,6 +714,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         showMessage("Height updated to ${"%.1f".format(Locale.US, rounded)} cm.")
     }
 
+    fun updateWeightGoal(targetWeightKg: Double, targetDate: String) {
+        if (!targetWeightKg.isFinite() || targetWeightKg !in 2.0..500.0) return
+        val cleanDate = targetDate.trim()
+        if (cleanDate.isNotEmpty() && !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(cleanDate)) return
+        val rounded = (targetWeightKg * 10.0).roundToInt() / 10.0
+        persist { cur ->
+            val bs = (cur.bodyStats ?: BodyStats()).copy(
+                targetWeight = rounded,
+                targetDate = cleanDate
+            )
+            cur.copy(bodyStats = bs)
+        }
+        val unit = _state.value.data.bodyStats?.weightUnit ?: "kg"
+        val display = if (unit.equals("lbs", ignoreCase = true)) {
+            "${"%.1f".format(Locale.US, HealthCalculations.kgToLbs(rounded))} lbs"
+        } else {
+            "${"%.1f".format(Locale.US, rounded)} kg"
+        }
+        showMessage("Goal weight set to $display")
+    }
+
     fun addWeightLog(weightKg: Double, bodyFat: Double? = null, notes: String? = null, date: String = DateUtils.todayStr()) {
         if (!weightKg.isFinite() || weightKg < 2.0 || weightKg > 500.0) return
         val cleanBf = bodyFat?.takeIf { it.isFinite() && it in 1.0..75.0 }

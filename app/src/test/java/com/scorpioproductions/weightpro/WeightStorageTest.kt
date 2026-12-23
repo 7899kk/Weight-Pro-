@@ -106,6 +106,27 @@ class WeightStorageTest {
         vm.updateHeightCm(400.0)
         assertEquals(180.4, vm.state.value.data.bodyStats?.height ?: 0.0, 0.01)
 
+        // Update goal weight & target date (reject invalid weight and date)
+        vm.updateWeightGoal(70.2, "2027-03-01")
+        assertEquals(70.2, vm.state.value.data.bodyStats?.targetWeight ?: 0.0, 0.01)
+        assertEquals("2027-03-01", vm.state.value.data.bodyStats?.targetDate)
+        vm.updateWeightGoal(0.5, "2027-03-01")
+        vm.updateWeightGoal(600.0, "2027-03-01")
+        vm.updateWeightGoal(68.0, "not-a-date")
+        assertEquals(70.2, vm.state.value.data.bodyStats?.targetWeight ?: 0.0, 0.01)
+        assertEquals("2027-03-01", vm.state.value.data.bodyStats?.targetDate)
+
+        // Progress calculation across weight loss, gain, and reached states
+        assertEquals(0.5f, com.scorpioproductions.weightpro.domain.HealthCalculations.calculateWeightProgress(75.0, 80.0, 70.0), 0.01f)
+        assertEquals(1.0f, com.scorpioproductions.weightpro.domain.HealthCalculations.calculateWeightProgress(69.0, 80.0, 70.0), 0.01f)
+        assertEquals(0.5f, com.scorpioproductions.weightpro.domain.HealthCalculations.calculateWeightProgress(65.0, 60.0, 70.0), 0.01f)
+        assertEquals(0.0f, com.scorpioproductions.weightpro.domain.HealthCalculations.calculateWeightProgress(82.0, 80.0, 70.0), 0.01f)
+
+        // Allow clearing optional target date
+        vm.updateWeightGoal(72.0, "")
+        assertEquals(72.0, vm.state.value.data.bodyStats?.targetWeight ?: 0.0, 0.01)
+        assertEquals("", vm.state.value.data.bodyStats?.targetDate)
+
         vm.clearAllData()
         Thread.sleep(100)
     }
