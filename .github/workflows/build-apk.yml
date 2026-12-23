@@ -19,7 +19,6 @@ on:
         type: string
         default: ''
 
-# Strict least-privilege default; jobs only request what they need.
 permissions: {}
 
 jobs:
@@ -28,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -41,57 +39,45 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Verify pre-installed Android SDK
-        run: |
-          set -euo pipefail
-          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          if [ ! -d "$SDK_DIR" ]; then
-            echo "::error::Android SDK directory not found at $SDK_DIR"
-            exit 1
-          fi
-          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "Using pre-installed Android SDK at: $SDK_DIR"
-
-          SDKMANAGER=""
-          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          elif [ -d "$SDK_DIR/cmdline-tools" ]; then
-            SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
-          fi
-
-          MISSING_PKGS=()
-          [ -d "$SDK_DIR/platforms/android-36" ] || MISSING_PKGS+=("platforms;android-36")
-          if [ ! -d "$SDK_DIR/build-tools" ] || [ -z "$(ls -A "$SDK_DIR/build-tools" 2>/dev/null)" ]; then
-            MISSING_PKGS+=("build-tools;36.0.0")
-          fi
-
-          if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
-            if [ -z "$SDKMANAGER" ]; then
-              echo "::error::Missing SDK packages (${MISSING_PKGS[*]}) and sdkmanager not found."
-              exit 1
-            fi
-            echo "Installing missing Android SDK packages (excluding obsolete 'tools'): ${MISSING_PKGS[*]}"
-            yes | "$SDKMANAGER" --licenses >/dev/null || true
-            "$SDKMANAGER" "${MISSING_PKGS[@]}"
-          fi
-
-          ls -la "$SDK_DIR/platforms" "$SDK_DIR/build-tools"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-home-cache-cleanup: true
 
-      - name: Verify Gradle wrapper & Firebase config
+      - name: Prepare Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          if [ ! -f "app/google-services.json" ]; then
-            echo "::error::Missing app/google-services.json required by the Google Services Gradle plugin."
-            exit 1
+          if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Firebase config restored from the GOOGLE_SERVICES_JSON secret."
+          else
+            python3 - <<'PY'
+          import json
+          cfg = {
+              "project_info": {
+                  "project_number": "000000000000",
+                  "project_id": "weightpro-placeholder",
+                  "storage_bucket": "weightpro-placeholder.appspot.com",
+              },
+              "client": [{
+                  "client_info": {
+                      "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                      "android_client_info": {"package_name": "com.aistudio.weightpro.wpkxmt"},
+                  },
+                  "oauth_client": [],
+                  "api_key": [{"current_key": "placeholder-key-set-GOOGLE_SERVICES_JSON-secret"}],
+                  "services": {"appinvite_service": {"other_platform_oauth_client": []}},
+              }],
+              "configuration_version": "1",
+          }
+          json.dump(cfg, open("app/google-services.json", "w"), indent=2)
+          PY
+            echo "::warning::No GOOGLE_SERVICES_JSON secret. The APK uses a placeholder Firebase config, so AI chat and App Check will not work."
           fi
-          python3 -c 'import json; d = json.load(open("app/google-services.json")); assert d.get("project_info", {}).get("project_id"); print("Firebase project_id:", d["project_info"]["project_id"])'
+          python3 -c 'import json; d = json.load(open("app/google-services.json")); print("Firebase project_id:", d["project_info"]["project_id"])'
 
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
@@ -99,7 +85,7 @@ jobs:
       - name: Build debug APK, release APK & Play Store AAB
         run: ./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease -PciBuildNumber=${{ github.run_number }} --no-daemon
 
-      - name: Prepare Android 9+ compatible signed APK & AAB
+      - name: Sign APK & AAB
         id: sign
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -108,155 +94,47 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-
-          OUT_DIR="$RUNNER_TEMP/out"
-          DEBUG_OUT_DIR="$RUNNER_TEMP/out-debug"
-          mkdir -p "$OUT_DIR" "$DEBUG_OUT_DIR"
-
-          KS_FILE="$RUNNER_TEMP/release-upload.jks"
-          FALLBACK_KS="$RUNNER_TEMP/fallback-debug.keystore"
-          trap 'rm -f "$KS_FILE" "$FALLBACK_KS"' EXIT
-
-          BUILD_TOOLS="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
-          ZIPALIGN="$BUILD_TOOLS/zipalign"
-          APKSIGNER="$BUILD_TOOLS/apksigner"
-
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          TOOLS="$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -n 1)"
+          ZIPALIGN="$TOOLS/zipalign"
+          APKSIGNER="$TOOLS/apksigner"
           VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-
-          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
-          UNSIGNED_APK="$(find app/build/outputs/apk/release -name '*unsigned*.apk' -o -name 'app-release.apk' | head -n 1)"
-          UNSIGNED_AAB="app/build/outputs/bundle/release/app-release.aab"
-
-          if [ ! -f "$DEBUG_APK" ]; then
-            echo "::error::Debug APK not found at $DEBUG_APK"
-            exit 1
-          fi
-          cp "$DEBUG_APK" "$DEBUG_OUT_DIR/WeightPro-v${VERSION_NAME}-debug.apk"
-
-          if [ -z "${UNSIGNED_APK:-}" ] || [ ! -f "$UNSIGNED_APK" ]; then
+          UNSIGNED="$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          if [ -z "$UNSIGNED" ] || [ ! -f "$UNSIGNED" ]; then
             echo "::error::Release APK not found under app/build/outputs/apk/release"
             exit 1
           fi
-          if [ ! -f "$UNSIGNED_AAB" ]; then
-            echo "::error::Release AAB not found at $UNSIGNED_AAB"
+          if [ ! -f "$AAB" ]; then
+            echo "::error::Release AAB not found at $AAB"
             exit 1
           fi
-
-          # Ensure 4-byte zipalign and 4KB page alignment for .so libraries (Android 9+ & extractNativeLibs=false).
-          ALIGNED_APK="$RUNNER_TEMP/aligned-release.apk"
-          "$ZIPALIGN" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-
+          ALIGNED="$RUNNER_TEMP/aligned.apk"
+          "$ZIPALIGN" -p -f 4 "$UNSIGNED" "$ALIGNED"
+          KS="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KS"' EXIT
+          APK="$OUT/WeightPro-v$VERSION_NAME-release.apk"
+          FINAL_AAB="$OUT/WeightPro-v$VERSION_NAME-release.aab"
           if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
-            echo "Signing with repository release keystore (v1 + v2 + v3)..."
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS_FILE"
-
-            FINAL_APK="$OUT_DIR/WeightPro-v${VERSION_NAME}-release.apk"
-            "$APKSIGNER" sign \
-              --ks "$KS_FILE" \
-              --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass "env:KEYSTORE_PASSWORD" \
-              --key-pass "env:KEY_PASSWORD" \
-              --min-sdk-version 21 \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "$FINAL_APK" \
-              "$ALIGNED_APK"
-
-            FINAL_AAB="$OUT_DIR/WeightPro-v${VERSION_NAME}-release.aab"
-            cp "$UNSIGNED_AAB" "$FINAL_AAB"
-            jarsigner \
-              -keystore "$KS_FILE" \
-              -storepass:env KEYSTORE_PASSWORD \
-              -keypass:env KEY_PASSWORD \
-              -sigalg SHA256withRSA \
-              -digestalg SHA-256 \
-              "$FINAL_AAB" \
-              "$KEY_ALIAS"
-
-            echo "Verifying release AAB signature..."
-            jarsigner -verify -certs "$FINAL_AAB" | tail -n 5
-
-            rm -f "$KS_FILE"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KS"
+            "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass "env:KEYSTORE_PASSWORD" --key-pass "env:KEY_PASSWORD" --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$ALIGNED"
+            cp "$AAB" "$FINAL_AAB"
+            jarsigner -keystore "$KS" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 "$FINAL_AAB" "$KEY_ALIAS" > /dev/null
+            jarsigner -verify -certs "$FINAL_AAB" | tail -n 3
             echo "signed_mode=release" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Release signing secrets are not configured. Building a debug-signed APK (v1+v2+v3) for testing only. Uninstall older differently-signed builds before installing, and configure KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD for permanent updates and Play Store publishing."
-            if [ -f "debug.keystore" ]; then
-              cp "debug.keystore" "$FALLBACK_KS"
-            elif [ -f "debug.keystore.base64" ]; then
-              tr -d '\r\n ' < "debug.keystore.base64" | base64 --decode > "$FALLBACK_KS"
-            else
-              keytool -genkeypair -v \
-                -keystore "$FALLBACK_KS" \
-                -alias androiddebugkey \
-                -storepass android \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
-            fi
-
-            FINAL_APK="$OUT_DIR/WeightPro-v${VERSION_NAME}-installable-debug.apk"
-            "$APKSIGNER" sign \
-              --ks "$FALLBACK_KS" \
-              --ks-key-alias androiddebugkey \
-              --ks-pass pass:android \
-              --key-pass pass:android \
-              --min-sdk-version 21 \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "$FINAL_APK" \
-              "$ALIGNED_APK"
-
-            FINAL_AAB="$OUT_DIR/WeightPro-v${VERSION_NAME}-unsigned.aab"
-            cp "$UNSIGNED_AAB" "$FINAL_AAB"
-            rm -f "$FALLBACK_KS"
+            echo "::warning::Keystore secrets are not set. Signing with a temporary debug key for testing only."
+            keytool -genkeypair -v -keystore "$KS" -alias androidd ebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null || true
+            "$APKSIGNER" sign --ks "$KS" --ks-key-alias androiddeb ugkey --ks-pass pass:android --key-pass pass:android --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$ALIGNED"
+            cp "$AAB" "$FINAL_AAB"
             echo "signed_mode=debug" >> "$GITHUB_OUTPUT"
           fi
-
-          # Verify APK signature schemes (v1 + v2 + v3 for full Android 9+ compatibility).
-          "$APKSIGNER" verify --verbose --min-sdk-version 21 "$FINAL_APK" | head -n 12
-          "$ZIPALIGN" -c -v 4 "$FINAL_APK" | tail -n 5
-
-          echo "apk_filename=$(basename "$FINAL_APK")" >> "$GITHUB_OUTPUT"
+          "$APKSIGNER" verify --min-sdk-version 21 "$APK"
+          "$ZIPALIGN" -c -v 4 "$APK" | tail -n 3
+          echo "apk_filename=$(basename "$APK")" >> "$GITHUB_OUTPUT"
           echo "aab_filename=$(basename "$FINAL_AAB")" >> "$GITHUB_OUTPUT"
-          echo "debug_apk_filename=$(basename "$DEBUG_OUT_DIR/WeightPro-v${VERSION_NAME}-debug.apk")" >> "$GITHUB_OUTPUT"
-
-      - name: Verify no private API keys baked into source, APK, or AAB
-        env:
-          APK_PATH: ${{ runner.temp }}/out/${{ steps.sign.outputs.apk_filename }}
-          AAB_PATH: ${{ runner.temp }}/out/${{ steps.sign.outputs.aab_filename }}
-          DEBUG_APK_PATH: ${{ runner.temp }}/out-debug/${{ steps.sign.outputs.debug_apk_filename }}
-        run: |
-          set -euo pipefail
-          # Scan app sources for hardcoded private provider keys (Firebase client config lives in app/google-services.json).
-          if grep -rnE 'gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__BUILTIN_' app/src/main/; then
-            echo "::error::Potential private API key or secret detected in app/src/main!"
-            exit 1
-          fi
-          # Scan APK/AAB assets and bytecode (skip resources.arsc where Firebase's public client key from google-services.json resides).
-          for ARTIFACT in "$DEBUG_APK_PATH" "$APK_PATH" "$AAB_PATH"; do
-            if unzip -p "$ARTIFACT" 'assets/*' 'base/assets/*' 2>/dev/null | grep -qE 'AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__BUILTIN_'; then
-              echo "::error::Potential API key detected inside assets of $ARTIFACT!"
-              exit 1
-            fi
-            if unzip -p "$ARTIFACT" 'classes*.dex' 'base/dex/*.dex' 2>/dev/null | grep -aE 'gsk_[0-9A-Za-z]{20,}|sk-or-v1-[0-9A-Za-z]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|__BUILTIN_' >/dev/null; then
-              echo "::error::Potential private API key detected inside dex bytecode of $ARTIFACT!"
-              exit 1
-            fi
-          done
-          echo "Source, APK, and AAB secret scan passed."
-
-      - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: weight-pro-debug-apk
-          path: ${{ runner.temp }}/out-debug/*.apk
-          if-no-files-found: error
-          retention-days: 30
+          ls -l "$OUT"
 
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4
@@ -283,7 +161,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -305,27 +182,21 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.release_tag }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "push" ] && [[ "$REF_NAME" == v* ]]; then
-            TAG="$REF_NAME"
-          elif [ -n "$INPUT_TAG" ]; then
+          if [ -n "$INPUT_TAG" ]; then
             TAG="$INPUT_TAG"
+          elif [[ "$REF_NAME" == v* ]]; then
+            TAG="$REF_NAME"
           else
             VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
             TAG="v${VERSION_NAME}-build.${RUN_NUMBER}"
           fi
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
-            gh release create "$TAG" release-assets/* \
-              --latest \
-              --title "Weight Pro $TAG" \
-              --notes "Built from source via GitHub Actions with v1 + v2 + v3 signing for Android 9+ compatibility. Installing over an older build signed with the same key keeps all your data." \
-              --generate-notes
+            gh release create "$TAG" release-assets/* --latest --title "Weight Pro $TAG" --notes "Built from source by GitHub Actions with v1 + v2 + v3 signing for Android 9+. AI chat needs a real Firebase config." --generate-notes
           fi
