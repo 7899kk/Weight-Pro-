@@ -1290,7 +1290,9 @@ object NetworkServices {
                 ),
                 timeoutMs = 10_000
             )
-            if (code == 404) return@runCatching AiResult.Success(null, "GitHub")
+            if (code == 404) {
+                return@runCatching AiResult.Error("No public GitHub release found yet. Confirm GitHub Actions published a Release and the repo is public.")
+            }
             if (code !in 200..299) return@runCatching AiResult.Error("Update check failed (HTTP $code)")
             val info = parseLatestReleaseJson(body, currentVersionName, currentBuildNumber)
             AiResult.Success(info, "GitHub")

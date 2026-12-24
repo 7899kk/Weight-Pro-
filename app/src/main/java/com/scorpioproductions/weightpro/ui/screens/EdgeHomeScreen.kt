@@ -556,6 +556,67 @@ fun EdgeHomeScreen(
             }
         }
 
+        // Personalized AI Tips card (zero-key Firebase AI Logic)
+        Spacer(Modifier.height(12.dp))
+        EdgeCard(
+            onClick = { onNavigate("ai_tips") },
+            padding = 14.dp,
+            modifier = Modifier.testTag("home_ai_tips_card")
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(AuroraPrimary.copy(alpha = 0.22f), AuroraSoftViolet.copy(alpha = 0.16f))
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = "Personalized AI Tips",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Personalized AI Tips",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Fitness & weight advice from your real logs",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = mutedColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "View",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
         // At a glance 2x2 grid
         Spacer(Modifier.height(20.dp))
         Text("At a glance", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)

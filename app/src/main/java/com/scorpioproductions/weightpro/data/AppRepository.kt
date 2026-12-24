@@ -292,6 +292,7 @@ class AppRepository(private val context: Context) {
         }
         timerPrefs.edit().clear().apply()
         quotaPrefs.edit().clear().apply()
+        context.getSharedPreferences("wp_ai_tips_cache", Context.MODE_PRIVATE).edit().clear().apply()
     }
 
     /** Export backup JSON (keys excluded). */

@@ -52,12 +52,14 @@ import com.scorpioproductions.weightpro.ui.screens.AnalyticsScreen
 import com.scorpioproductions.weightpro.ui.screens.AuthScreen
 import com.scorpioproductions.weightpro.ui.screens.BMIScreen
 import com.scorpioproductions.weightpro.ui.screens.EdgeHomeScreen
+import com.scorpioproductions.weightpro.ui.screens.FirebaseAiDiagnosticsScreen
 import com.scorpioproductions.weightpro.ui.screens.FoodLogScreen
 import com.scorpioproductions.weightpro.ui.screens.IntroWritingScreen
 import com.scorpioproductions.weightpro.ui.screens.GymScreen
 import com.scorpioproductions.weightpro.ui.screens.HealthConnectScreen
 import com.scorpioproductions.weightpro.ui.screens.HydrationScreen
 import com.scorpioproductions.weightpro.ui.screens.OnboardingScreen
+import com.scorpioproductions.weightpro.ui.screens.PersonalizedTipsScreen
 import com.scorpioproductions.weightpro.ui.screens.SettingsScreen
 import com.scorpioproductions.weightpro.ui.screens.SleepScreen
 import com.scorpioproductions.weightpro.ui.screens.SplashScreen
@@ -214,7 +216,7 @@ fun WeightProApp(
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route ?: "dashboard"
-        val hideChrome = currentRoute == "ai_chat"
+        val hideChrome = currentRoute == "ai_chat" || currentRoute == "ai_diagnostics" || currentRoute == "ai_tips"
 
         val navigateTop: (String) -> Unit = remember(navController, vm) {
             { route: String ->
@@ -269,7 +271,18 @@ fun WeightProApp(
                     AIChatScreen(
                         state = state, vm = vm,
                         onBack = { navController.popBackStack() },
-                        onOpenSettings = { navigateTop("settings") }
+                        onOpenSettings = { navigateTop("settings") },
+                        onOpenDiagnostics = { navigateTop("ai_diagnostics") }
+                    )
+                }
+                composable("ai_diagnostics") {
+                    FirebaseAiDiagnosticsScreen(onBack = { navController.popBackStack() })
+                }
+                composable("ai_tips") {
+                    PersonalizedTipsScreen(
+                        state = state,
+                        onBack = { navController.popBackStack() },
+                        onNavigate = navigateTop
                     )
                 }
                 composable("settings") { SettingsScreen(state, vm, navigateTop) }

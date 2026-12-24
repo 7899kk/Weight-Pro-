@@ -53,6 +53,8 @@ jobs:
           if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             echo "Firebase config restored from the GOOGLE_SERVICES_JSON secret."
+          elif [ -f "app/google-services.json" ]; then
+            echo "Using committed app/google-services.json from repository."
           else
             python3 - <<'PY'
           import json
@@ -75,7 +77,7 @@ jobs:
           }
           json.dump(cfg, open("app/google-services.json", "w"), indent=2)
           PY
-            echo "::warning::No GOOGLE_SERVICES_JSON secret. The APK uses a placeholder Firebase config, so AI chat and App Check will not work."
+            echo "::warning::No GOOGLE_SERVICES_JSON secret or committed app/google-services.json found. The APK uses a placeholder Firebase config, so built-in Gemini AI and App Check will not work."
           fi
           python3 -c 'import json; d = json.load(open("app/google-services.json")); print("Firebase project_id:", d["project_info"]["project_id"])'
 

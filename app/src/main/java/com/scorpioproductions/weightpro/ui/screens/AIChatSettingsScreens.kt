@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -102,7 +103,8 @@ fun AIChatScreen(
     state: AppUiState,
     vm: MainViewModel,
     onBack: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenDiagnostics: () -> Unit = {}
 ) {
     var input by remember { mutableStateOf("") }
     val messages = state.data.chatMessages
@@ -126,6 +128,9 @@ fun AIChatScreen(
             title = "AI Coach",
             onBack = onBack,
             trailing = {
+                IconButton(onClick = onOpenDiagnostics, modifier = Modifier.testTag("ai_chat_diagnostics_button")) {
+                    Icon(Icons.Filled.VerifiedUser, contentDescription = "AI diagnostics", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("ai_chat_settings_button")) {
                     Icon(Icons.Filled.Key, contentDescription = "AI keys & status", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -450,6 +455,16 @@ fun SettingsScreen(
                     rightLabel = "Manage",
                     onClick = { passInput = ""; passError = null; showPassDialog = true },
                     testTag = "settings_ai_keys_row"
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                PlanRow(
+                    icon = Icons.Filled.VerifiedUser,
+                    tintColors = listOf(StatusSuccess, AuroraPrimary),
+                    title = "Firebase AI Diagnostics",
+                    subtitle = "Verify zero-key Gemini & App Check live",
+                    rightLabel = "Test",
+                    onClick = { onNavigate("ai_diagnostics") },
+                    testTag = "settings_ai_diagnostics_row"
                 )
             }
 

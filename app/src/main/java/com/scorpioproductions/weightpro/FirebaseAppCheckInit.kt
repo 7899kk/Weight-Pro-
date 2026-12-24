@@ -67,3 +67,65 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
     }
 }
+
+data class AppCheckDiagnosticStatus(
+    val firebaseInitialized: Boolean,
+    val projectId: String,
+    val packageName: String,
+    val isPlaceholderConfig: Boolean,
+    val isDebugBuild: Boolean,
+    val providerLabel: String,
+    val debugTokenStored: Boolean,
+    val recaptchaKeyPresent: Boolean,
+    val recaptchaKeyPendingPublish: Boolean
+) {
+    val isReady: Boolean
+        get() = firebaseInitialized && !isPlaceholderConfig && (
+            if (isDebugBuild) true else (recaptchaKeyPresent && !recaptchaKeyPendingPublish)
+        )
+}
+
+/**
+ * Inspects local Firebase & App Check configuration without ever returning raw secrets or tokens.
+ */
+fun inspectAppCheckStatus(context: Context): AppCheckDiagnosticStatus {
+    val app = runCatching {
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(context)
+        }
+        FirebaseApp.getInstance()
+    }.getOrNull()
+
+    val projectId = app?.options?.projectId.orEmpty().ifBlank { "Not configured" }
+    val isPlaceholder = projectId.contains("placeholder", ignoreCase = true) ||
+        projectId.contains("remixed-project-id", ignoreCase = true) ||
+        projectId == "Not configured"
+
+    val debugTokenStored = if (BuildConfig.DEBUG && app != null) {
+        runCatching {
+            val prefs = context.getSharedPreferences(
+                "$DEBUG_STORE_PREFIX${app.persistenceKey}",
+                Context.MODE_PRIVATE
+            )
+            !prefs.getString(DEBUG_SECRET_KEY, null).isNullOrBlank()
+        }.getOrDefault(false)
+    } else false
+
+    val recaptchaValue = runCatching {
+        val resId = context.resources.getIdentifier(RECAPTCHA_SITE_KEY_RES, "string", context.packageName)
+        if (resId != 0) context.getString(resId).trim() else ""
+    }.getOrDefault("")
+    val recaptchaPending = recaptchaValue.equals("recaptcha-site-key-pending-publish", ignoreCase = true)
+
+    return AppCheckDiagnosticStatus(
+        firebaseInitialized = app != null,
+        projectId = projectId,
+        packageName = context.packageName,
+        isPlaceholderConfig = isPlaceholder,
+        isDebugBuild = BuildConfig.DEBUG,
+        providerLabel = if (BuildConfig.DEBUG) "DebugAppCheckProvider" else "reCAPTCHA Enterprise",
+        debugTokenStored = debugTokenStored,
+        recaptchaKeyPresent = recaptchaValue.isNotBlank(),
+        recaptchaKeyPendingPublish = recaptchaPending
+    )
+}
