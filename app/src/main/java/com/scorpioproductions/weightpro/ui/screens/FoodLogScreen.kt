@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
@@ -266,7 +268,7 @@ fun FoodLogScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(log.foodName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        "${log.quantity} ${log.unit} · P ${log.protein}g · C ${log.carbs}g · F ${log.fat}g",
+                                        "${FoodPortions.formatPortionNumber(log.quantity)} ${log.unit} · P ${log.protein}g · C ${log.carbs}g · F ${log.fat}g",
                                         style = MaterialTheme.typography.labelMedium, color = mutedColor
                                     )
                                 }
@@ -447,52 +449,149 @@ private fun AddFoodPortionDialog(
     onConfirm: (Double, String, Double?) -> Unit
 ) {
     val defaultPiece = remember(food) { FoodPortions.pieceGrams(food) }
-    var unit by remember(food) { mutableStateOf(if (food.isPer100ml) "ml" else if (defaultPiece != null) "pieces" else "g") }
-    var qtyText by remember(food) { mutableStateOf(if (unit == "g" || unit == "ml") "100" else "1") }
-    var pieceWeightText by remember(food) { mutableStateOf((defaultPiece ?: 100.0).let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }) }
+    val initialUnit = remember(food) { if (food.isPer100ml) "ml" else if (defaultPiece != null) "pieces" else "g" }
+    val initialBaseQty = remember(initialUnit) { if (initialUnit == "g" || initialUnit == "ml") 100.0 else 1.0 }
+    val defaultPieceStr = remember(defaultPiece) { FoodPortions.formatPortionNumber(defaultPiece ?: 100.0) }
 
-    val qty = qtyText.toDoubleOrNull() ?: 0.0
-    val pieceOverride = pieceWeightText.toDoubleOrNull()?.takeIf { it > 0 }
-    val nut = FoodPortions.calculateNutrition(food, qty, unit, pieceOverride)
+    var unit by remember(food) { mutableStateOf(initialUnit) }
+    var baseServingQty by remember(food) { mutableStateOf(initialBaseQty) }
+    var qtyText by remember(food) { mutableStateOf(FoodPortions.formatPortionNumber(initialBaseQty)) }
+    var pieceWeightText by remember(food) { mutableStateOf(defaultPieceStr) }
+    var selectedFraction by remember(food) { mutableStateOf<Double?>(1.0) }
+    var usingExactGrams by remember(food) { mutableStateOf(false) }
+
+    val exactUnitLabel = if (food.isPer100ml && unit == "ml") "ml" else "g"
+    val initialExactGrams = remember(food) {
+        val g = FoodPortions.gramsFor(food, initialBaseQty, initialUnit, defaultPiece)
+        FoodPortions.formatPortionNumber(g)
+    }
+    var exactGramsText by remember(food) { mutableStateOf(initialExactGrams) }
+
+    val pieceOverride = FoodPortions.parsePositiveDecimal(pieceWeightText, 2000.0)
+    val parsedQty = FoodPortions.parsePositiveDecimal(qtyText, 5000.0) ?: 0.0
+    val parsedExact = FoodPortions.parsePositiveDecimal(exactGramsText, 5000.0)
+
+    val effectiveQty = if (usingExactGrams) (parsedExact ?: 0.0) else parsedQty
+    val effectiveUnit = if (usingExactGrams) exactUnitLabel else unit
+    val effectivePieceOverride = if (usingExactGrams) null else pieceOverride
+    val nut = FoodPortions.calculateNutrition(food, effectiveQty, effectiveUnit, effectivePieceOverride)
+    val exactError = usingExactGrams && exactGramsText.isNotBlank() && parsedExact == null
+    val canConfirm = if (usingExactGrams) parsedExact != null else parsedQty > 0.0
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to $meal: ${food.name}", maxLines = 2) },
+        title = { Text("Add to $meal: ${food.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("g", "ml", "pieces", "cups", "tbsp").forEach { u ->
                         FilterChip(
-                            selected = unit == u,
+                            selected = !usingExactGrams && unit == u,
                             onClick = {
                                 unit = u
-                                qtyText = if (u == "g" || u == "ml") "100" else "1"
+                                val newBase = if (u == "g" || u == "ml") 100.0 else 1.0
+                                baseServingQty = newBase
+                                selectedFraction = 1.0
+                                usingExactGrams = false
+                                qtyText = FoodPortions.formatPortionNumber(newBase)
+                                val g = FoodPortions.gramsFor(food, newBase, u, pieceOverride)
+                                exactGramsText = FoodPortions.formatPortionNumber(g)
                             },
                             label = { Text(u) }
                         )
                     }
                 }
                 OutlinedTextField(
-                    value = qtyText, onValueChange = { qtyText = it },
-                    label = { Text("Quantity ($unit)") },
-                    isError = qtyText.isNotBlank() && qty <= 0.0,
+                    value = qtyText,
+                    onValueChange = { raw ->
+                        val cleaned = FoodPortions.sanitizeDecimalInput(raw)
+                        qtyText = cleaned
+                        usingExactGrams = false
+                        selectedFraction = 1.0
+                        val q = FoodPortions.parsePositiveDecimal(cleaned, 5000.0)
+                        if (q != null) {
+                            baseServingQty = q
+                            val g = FoodPortions.gramsFor(food, q, unit, pieceOverride)
+                            exactGramsText = FoodPortions.formatPortionNumber(g)
+                        } else {
+                            exactGramsText = ""
+                        }
+                    },
+                    label = { Text("Serving size ($unit)") },
+                    isError = !usingExactGrams && qtyText.isNotBlank() && parsedQty <= 0.0,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("food_qty_input")
                 )
                 if (unit == "pieces") {
                     OutlinedTextField(
-                        value = pieceWeightText, onValueChange = { pieceWeightText = it },
+                        value = pieceWeightText,
+                        onValueChange = { raw ->
+                            val cleaned = FoodPortions.sanitizeDecimalInput(raw)
+                            pieceWeightText = cleaned
+                            val newPw = FoodPortions.parsePositiveDecimal(cleaned, 2000.0)
+                            if (!usingExactGrams && newPw != null && parsedQty > 0.0) {
+                                exactGramsText = FoodPortions.formatPortionNumber(
+                                    FoodPortions.gramsFor(food, parsedQty, unit, newPw)
+                                )
+                            }
+                        },
                         label = { Text("Grams per piece (editable)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                val servingHint = if (!usingExactGrams && baseServingQty > 0.0) {
+                    val baseGrams = FoodPortions.gramsFor(food, baseServingQty, unit, pieceOverride)
+                    "Full serving = ${FoodPortions.formatPortionNumber(baseServingQty)} $unit (${FoodPortions.formatPortionNumber(baseGrams)} $exactUnitLabel)"
+                } else {
+                    "Calculating directly from exact $exactUnitLabel entered"
+                }
+
+                EatenPortionSelector(
+                    prompt = "How much did you eat?",
+                    unitLabel = exactUnitLabel,
+                    selectedFraction = if (usingExactGrams) null else selectedFraction,
+                    onSelectFraction = { factor ->
+                        selectedFraction = factor
+                        usingExactGrams = false
+                        val nextQty = (baseServingQty * factor * 100.0).roundToInt() / 100.0
+                        qtyText = FoodPortions.formatPortionNumber(nextQty)
+                        val grams = FoodPortions.gramsFor(food, nextQty, unit, pieceOverride)
+                        exactGramsText = FoodPortions.formatPortionNumber(grams)
+                    },
+                    exactGramsText = exactGramsText,
+                    onExactGramsChange = { cleaned ->
+                        exactGramsText = cleaned
+                        usingExactGrams = true
+                        selectedFraction = null
+                    },
+                    exactGramsError = exactError,
+                    helperText = servingHint,
+                    tagPrefix = "add_food"
+                )
+
                 Box(
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).padding(12.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("${nut.calories.roundToInt()} kcal  (${nut.grams} g)", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "${nut.calories.roundToInt()} kcal  (${FoodPortions.formatPortionNumber(nut.grams)} g)",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("add_food_calc_summary")
+                        )
                         MacroDistributionBar(
                             proteinG = nut.protein,
                             carbsG = nut.carbs,
@@ -507,7 +606,11 @@ private fun AddFoodPortionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(qty, unit, pieceOverride) }, enabled = qty > 0.0) { Text("Add") }
+            TextButton(
+                onClick = { onConfirm(effectiveQty, effectiveUnit, effectivePieceOverride) },
+                enabled = canConfirm,
+                modifier = Modifier.testTag("add_food_confirm_button")
+            ) { Text("Add (${nut.calories.roundToInt()} kcal)") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
@@ -563,14 +666,22 @@ private fun BarcodeDialog(
     var code by remember { mutableStateOf("") }
     val prod = state.barcodeResult
     val parsedServing = remember(prod) { FoodPortions.parseServingGrams(prod?.servingQuantity) }
-    var servingText by remember(prod) { mutableStateOf((parsedServing?.first ?: 100).toString()) }
+    val baseServing = (parsedServing?.first ?: 100).toDouble()
     val servingUnit = parsedServing?.second ?: "g"
+    var servingText by remember(prod) { mutableStateOf(FoodPortions.formatPortionNumber(baseServing)) }
+    var selectedFraction by remember(prod) { mutableStateOf<Double?>(1.0) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Barcode Lookup (Open Food Facts)") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = code, onValueChange = { code = it },
                     label = { Text("6–14 digit barcode") },
@@ -587,26 +698,45 @@ private fun BarcodeDialog(
                 }
                 state.barcodeError?.let { Text(it, color = StatusError, style = MaterialTheme.typography.bodyMedium) }
                 if (prod != null) {
-                    val qty = servingText.toDoubleOrNull()?.takeIf { it > 0 } ?: 0.0
-                    val scaledKcal = (prod.caloriesPer100g * qty / 100.0).roundToInt()
+                    val parsedQty = FoodPortions.parsePositiveDecimal(servingText, 5000.0)
+                    val qty = parsedQty ?: 0.0
+                    val factor = qty / 100.0
+                    val scaledKcal = (prod.caloriesPer100g * factor).roundToInt()
+                    val scaledP = ((prod.proteinPer100g * factor) * 10.0).roundToInt() / 10.0
+                    val scaledC = ((prod.carbsPer100g * factor) * 10.0).roundToInt() / 10.0
+                    val scaledF = ((prod.fatPer100g * factor) * 10.0).roundToInt() / 10.0
                     EdgeCard(padding = 12.dp) {
                         Text(prod.name, fontWeight = FontWeight.SemiBold)
                         if (prod.brand.isNotBlank()) Text(prod.brand, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Text("${prod.caloriesPer100g.roundToInt()} kcal / 100g · P ${prod.proteinPer100g}g · C ${prod.carbsPer100g}g · F ${prod.fatPer100g}g", fontSize = 12.sp)
                         if (prod.servingQuantity.isNotBlank()) Text("Packet label: ${prod.servingQuantity}", color = RingSleep, fontSize = 11.sp)
                         Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = servingText,
-                            onValueChange = { servingText = it },
-                            label = { Text("Amount ($servingUnit)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        EatenPortionSelector(
+                            prompt = "How much did you eat?",
+                            unitLabel = servingUnit,
+                            selectedFraction = selectedFraction,
+                            onSelectFraction = { f ->
+                                selectedFraction = f
+                                val scaled = (baseServing * f * 10.0).roundToInt() / 10.0
+                                servingText = FoodPortions.formatPortionNumber(scaled)
+                            },
+                            exactGramsText = servingText,
+                            onExactGramsChange = { cleaned ->
+                                servingText = cleaned
+                                selectedFraction = null
+                            },
+                            exactGramsError = servingText.isNotBlank() && parsedQty == null,
+                            helperText = "Full serving = ${FoodPortions.formatPortionNumber(baseServing)} $servingUnit",
+                            tagPrefix = "barcode"
                         )
+                        if (qty > 0.0) {
+                            Spacer(Modifier.height(6.dp))
+                            Text("P ${scaledP}g · C ${scaledC}g · F ${scaledF}g", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Spacer(Modifier.height(8.dp))
                         AuroraPrimaryButton(
                             "Log $scaledKcal kcal",
-                            enabled = qty > 0.0,
+                            enabled = parsedQty != null,
                             onClick = { onAddProduct(prod, qty, servingUnit) }
                         )
                     }

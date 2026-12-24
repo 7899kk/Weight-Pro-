@@ -16,8 +16,8 @@ android {
         applicationId = "com.aistudio.weightpro.wpkxmt"
         minSdk = 24
         targetSdk = 36
-        versionCode = 13 + ciBuildNumber
-        versionName = "1.6.3"
+        versionCode = 14 + ciBuildNumber
+        versionName = "1.6.4"
         buildConfigField("int", "BUILD_NUMBER", ciBuildNumber.toString())
 
         vectorDrawables {

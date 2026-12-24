@@ -119,6 +119,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile private var latestGym: GymStoreData? = null
     private var snapshotSaveJob: Job? = null
     private var gymSaveJob: Job? = null
+    private var lastUpdateCheckMs: Long = 0L
 
     init {
         viewModelScope.launch {
@@ -226,8 +227,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ---- GitHub Release Update Check ----
-    fun checkForUpdates(manual: Boolean = true) {
+    fun checkForUpdates(manual: Boolean = true, minIntervalMs: Long = 0L) {
         if (_state.value.updateChecking) return
+        val now = System.currentTimeMillis()
+        if (!manual && minIntervalMs > 0L && lastUpdateCheckMs > 0L && (now - lastUpdateCheckMs) < minIntervalMs) {
+            return
+        }
+        lastUpdateCheckMs = now
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -248,10 +254,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 updateStatusMessage = "Update available: v${update.versionLabel}"
                             )
                         } else {
+                            val currentLabel = if (BuildConfig.BUILD_NUMBER > 0) {
+                                "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD_NUMBER})"
+                            } else {
+                                "v${BuildConfig.VERSION_NAME}"
+                            }
                             cur.copy(
                                 updateChecking = false,
                                 availableUpdate = null,
-                                updateStatusMessage = if (manual) "You're on the latest version (v${BuildConfig.VERSION_NAME})." else null
+                                updateStatusMessage = if (manual) "You're on the latest version ($currentLabel)." else null
                             )
                         }
                     }
@@ -625,18 +636,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val res = try {
-                val firebaseRes = FirebaseAiService.analyzeFoodPhoto(aiBitmap, userHint)
-                when {
-                    firebaseRes is NetworkServices.AiResult.Success -> firebaseRes
-                    _state.value.apiKeys.hasAnyKey() -> {
-                        val dataUrl = repo.compressBitmapToBase64DataUrl(aiBitmap).getOrNull()
-                        if (dataUrl != null) {
-                            NetworkServices.analyzeFoodPhoto(_state.value.apiKeys, dataUrl, userHint)
-                        } else {
-                            firebaseRes
+                val savedKeys = _state.value.apiKeys
+                if (savedKeys.hasAnyKey()) {
+                    val dataUrl = repo.compressBitmapToBase64DataUrl(aiBitmap).getOrNull()
+                    val keyRes = if (dataUrl != null) {
+                        NetworkServices.analyzeFoodPhoto(savedKeys, dataUrl, userHint)
+                    } else {
+                        NetworkServices.AiResult.Error("Could not compress this image for upload.")
+                    }
+                    if (keyRes is NetworkServices.AiResult.Success) {
+                        keyRes
+                    } else {
+                        val fbRes = FirebaseAiService.analyzeFoodPhoto(aiBitmap, userHint)
+                        when {
+                            fbRes is NetworkServices.AiResult.Success -> fbRes
+                            keyRes is NetworkServices.AiResult.Error && fbRes is NetworkServices.AiResult.Error ->
+                                NetworkServices.AiResult.Error("${keyRes.message} | Built-in Gemini: ${fbRes.message}")
+                            else -> keyRes
                         }
                     }
-                    else -> firebaseRes
+                } else {
+                    FirebaseAiService.analyzeFoodPhoto(aiBitmap, userHint)
                 }
             } finally {
                 if (aiBitmap !== preview && !aiBitmap.isRecycled) aiBitmap.recycle()
@@ -1223,11 +1243,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = buildUserContextString()
         val apiHistory = updatedHistory.filterNot { it.isError }
         viewModelScope.launch {
-            val firebaseRes = FirebaseAiService.chat(apiHistory, ctx)
-            val res = when {
-                firebaseRes is NetworkServices.AiResult.Success -> firebaseRes
-                _state.value.apiKeys.hasAnyKey() -> NetworkServices.chat(_state.value.apiKeys, apiHistory, ctx)
-                else -> firebaseRes
+            val savedKeys = _state.value.apiKeys
+            val res = if (savedKeys.hasAnyKey()) {
+                val keyRes = NetworkServices.chat(savedKeys, apiHistory, ctx)
+                if (keyRes is NetworkServices.AiResult.Success) {
+                    keyRes
+                } else {
+                    val fbRes = FirebaseAiService.chat(apiHistory, ctx)
+                    when {
+                        fbRes is NetworkServices.AiResult.Success -> fbRes
+                        keyRes is NetworkServices.AiResult.Error && fbRes is NetworkServices.AiResult.Error ->
+                            NetworkServices.AiResult.Error("${keyRes.message} | Built-in Gemini: ${fbRes.message}")
+                        else -> keyRes
+                    }
+                }
+            } else {
+                FirebaseAiService.chat(apiHistory, ctx)
             }
             when (res) {
                 is NetworkServices.AiResult.Success -> {

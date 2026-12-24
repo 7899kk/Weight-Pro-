@@ -124,4 +124,92 @@ object FoodPortions {
         ) "ml" else "g"
         return value.roundToInt() to unit
     }
+
+    data class PortionFraction(
+        val factor: Double,
+        val shortLabel: String,
+        val label: String
+    )
+
+    val EATEN_PORTION_FRACTIONS: List<PortionFraction> = listOf(
+        PortionFraction(0.25, "¼", "Quarter"),
+        PortionFraction(0.5, "½", "Half"),
+        PortionFraction(0.75, "¾", "3/4"),
+        PortionFraction(1.0, "1×", "Full"),
+        PortionFraction(1.5, "1½×", "1.5×"),
+        PortionFraction(2.0, "2×", "2×")
+    )
+
+    /** Formats e.g. 100.0 -> "100", 12.5 -> "12.5", 0.25 -> "0.25". */
+    fun formatPortionNumber(value: Double): String {
+        if (!value.isFinite()) return "0"
+        val rounded2 = (value * 100.0).roundToInt() / 100.0
+        return when {
+            rounded2 % 1.0 == 0.0 -> rounded2.toInt().toString()
+            (rounded2 * 10.0) % 1.0 == 0.0 -> "%.1f".format(java.util.Locale.US, rounded2)
+            else -> "%.2f".format(java.util.Locale.US, rounded2)
+        }
+    }
+
+    /** Filters decimal text input so at most one decimal point and up to 2 fractional digits are allowed. */
+    fun sanitizeDecimalInput(raw: String, maxIntegerDigits: Int = 4, maxFractionDigits: Int = 2): String {
+        if (raw.isEmpty()) return ""
+        val sb = StringBuilder()
+        var dotSeen = false
+        var intDigits = 0
+        var fracDigits = 0
+        for (ch in raw) {
+            when {
+                ch.isDigit() && !dotSeen && intDigits < maxIntegerDigits -> {
+                    sb.append(ch)
+                    intDigits++
+                }
+                ch.isDigit() && dotSeen && fracDigits < maxFractionDigits -> {
+                    sb.append(ch)
+                    fracDigits++
+                }
+                ch == '.' && !dotSeen -> {
+                    if (sb.isEmpty()) sb.append('0')
+                    sb.append('.')
+                    dotSeen = true
+                }
+            }
+        }
+        return sb.toString()
+    }
+
+    /** Parses a strictly positive finite decimal within (0, maxVal]. Returns null for invalid input. */
+    fun parsePositiveDecimal(raw: String, maxVal: Double = 5000.0): Double? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty() || trimmed == ".") return null
+        val v = trimmed.toDoubleOrNull() ?: return null
+        return v.takeIf { it.isFinite() && it > 0.0 && it <= maxVal }
+    }
+
+    /**
+     * Scales a list of positive base gram weights proportionally so their sum equals
+     * [targetTotalGrams] (rounded to 0.1g, placing any tiny rounding residue on the
+     * largest item so the total always matches what the user typed).
+     */
+    fun scaleGramsProportionally(baseGrams: List<Double>, targetTotalGrams: Double): List<Double> {
+        if (baseGrams.isEmpty()) return emptyList()
+        if (!targetTotalGrams.isFinite() || targetTotalGrams <= 0.0) {
+            return List(baseGrams.size) { 0.0 }
+        }
+        val cleanBase = baseGrams.map { if (it.isFinite() && it > 0.0) it else 0.0 }
+        val baseTotal = cleanBase.sum()
+        if (baseTotal <= 0.0) return List(baseGrams.size) { 0.0 }
+
+        val targetR1 = (targetTotalGrams * 10.0).roundToInt() / 10.0
+        val scaled = cleanBase.map { g ->
+            if (g <= 0.0) 0.0 else ((g / baseTotal) * targetR1 * 10.0).roundToInt() / 10.0
+        }.toMutableList()
+
+        val diff = ((targetR1 - scaled.sum()) * 10.0).roundToInt() / 10.0
+        if (diff != 0.0) {
+            val largestIdx = cleanBase.indices.maxByOrNull { cleanBase[it] } ?: 0
+            scaled[largestIdx] = ((scaled[largestIdx] + diff) * 10.0).roundToInt().coerceAtLeast(0) / 10.0
+        }
+        return scaled
+    }
 }

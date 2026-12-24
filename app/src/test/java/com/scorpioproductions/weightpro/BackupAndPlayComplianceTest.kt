@@ -165,5 +165,10 @@ class BackupAndPlayComplianceTest {
         val parsed = ns.parseLatestReleaseJson(okJson, "1.6.3", 19)
         assertTrue(parsed != null && parsed.versionLabel == "1.6.3-build.20")
         assertTrue(parsed!!.apkAssetUrl?.startsWith("https://github.com/7899kk/Weight-Pro-/releases/download/") == true)
+
+        assertTrue(ns.isNewerRelease("v1.6.4-build.60", "1.6.3", 0))
+        assertTrue(ns.isNewerRelease("v1.6.4-build.60", "1.6.3", 52))
+        assertTrue(ns.isNewerRelease("v1.6.4-build.61", "1.6.4", 60))
+        assertEquals(parsed.apkAssetUrl, ns.sanitizeGitHubReleaseUrl(parsed.apkAssetUrl))
     }
 }

@@ -41,7 +41,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.scorpioproductions.weightpro.data.FoodLogEntry
 import com.scorpioproductions.weightpro.data.NetworkServices
 import com.scorpioproductions.weightpro.domain.DateUtils
+import com.scorpioproductions.weightpro.domain.FoodPortions
 import com.scorpioproductions.weightpro.ui.components.AuroraPrimaryButton
 import com.scorpioproductions.weightpro.ui.components.MacroDistributionBar
 import com.scorpioproductions.weightpro.ui.theme.AuroraPrimary
@@ -85,7 +85,7 @@ private data class EditablePhotoItem(
     val fPer100g: Double,
     val included: Boolean = true
 ) {
-    fun currentGrams(): Double = gramsText.toDoubleOrNull()?.coerceIn(0.0, 3000.0) ?: 0.0
+    fun currentGrams(): Double = FoodPortions.parsePositiveDecimal(gramsText, 3000.0) ?: 0.0
     fun scaledCalories(): Double = (calPer100g * currentGrams() / 100.0).roundToInt().toDouble()
     fun scaledProtein(): Double = ((pPer100g * currentGrams() / 100.0) * 10.0).roundToInt() / 10.0
     fun scaledCarbs(): Double = ((cPer100g * currentGrams() / 100.0) * 10.0).roundToInt() / 10.0
@@ -104,19 +104,19 @@ fun FoodPhotoDialog(
 ) {
     val est = state.photoResult
     var hintText by remember(state.photoPreviewUri) { mutableStateOf(state.photoUserHint) }
-    var multiplier by remember(est) { mutableDoubleStateOf(1.0) }
+    var selectedFraction by remember(est) { mutableStateOf<Double?>(1.0) }
 
     val editableItems = remember(est) {
         mutableStateListOf<EditablePhotoItem>().apply {
             est?.items?.forEach { item ->
-                val g = item.estimatedGrams.coerceAtLeast(1.0)
+                val g = item.estimatedGrams.coerceAtLeast(0.1)
                 val f = 100.0 / g
                 add(
                     EditablePhotoItem(
                         name = item.name,
                         portionDescription = item.portionDescription,
                         baseGrams = g,
-                        gramsText = g.roundToInt().toString(),
+                        gramsText = FoodPortions.formatPortionNumber(g),
                         calPer100g = item.calories * f,
                         pPer100g = item.protein * f,
                         cPer100g = item.carbs * f,
@@ -127,6 +127,12 @@ fun FoodPhotoDialog(
             }
         }
     }
+
+    val initialPlateGrams = remember(est) {
+        val sum = est?.items?.sumOf { it.estimatedGrams.coerceAtLeast(0.1) } ?: 0.0
+        if (sum > 0.0) FoodPortions.formatPortionNumber(sum) else ""
+    }
+    var exactPlateGramsText by remember(est) { mutableStateOf(initialPlateGrams) }
 
     val activeItems by remember(editableItems) {
         derivedStateOf { editableItems.filter { it.included && it.currentGrams() > 0.0 } }
@@ -144,7 +150,10 @@ fun FoodPhotoDialog(
         derivedStateOf { ((activeItems.sumOf { it.scaledFat() }) * 10.0).roundToInt() / 10.0 }
     }
     val totalG by remember(editableItems) {
-        derivedStateOf { activeItems.sumOf { it.currentGrams() }.roundToInt() }
+        derivedStateOf { ((activeItems.sumOf { it.currentGrams() }) * 10.0).roundToInt() / 10.0 }
+    }
+    val plateBaseG by remember(editableItems) {
+        derivedStateOf { editableItems.filter { it.included }.sumOf { it.baseGrams } }
     }
 
     AlertDialog(
@@ -259,7 +268,7 @@ fun FoodPhotoDialog(
                         Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            if (quota.providers.isEmpty()) "Built-in Gemini AI ready (no key needed)" else "Built-in Gemini + backup key ready",
+                            if (quota.providers.isEmpty()) "Built-in Gemini AI ready (no key needed)" else "Your saved key active · Built-in Gemini fallback",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = StatusSuccess
@@ -435,7 +444,11 @@ fun FoodPhotoDialog(
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text("$totalG g total", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    "${FoodPortions.formatPortionNumber(totalG)} g total",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             MacroDistributionBar(
                                 proteinG = totalP,
@@ -466,27 +479,50 @@ fun FoodPhotoDialog(
                         }
                     }
 
-                    // Portion multiplier chips
-                    Text("Scale entire plate", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0).forEach { m ->
-                            val label = if (m % 1.0 == 0.0) "${m.toInt()}×" else "${m}×"
-                            FilterChip(
-                                selected = multiplier == m,
-                                onClick = {
-                                    multiplier = m
-                                    for (i in editableItems.indices) {
-                                        val it = editableItems[i]
-                                        editableItems[i] = it.copy(gramsText = (it.baseGrams * m).roundToInt().coerceAtLeast(1).toString())
+                    // Portion question: Quarter / Half / 3/4 / Full / 1.5x / 2x OR exact grams eaten
+                    val parsedPlateG = FoodPortions.parsePositiveDecimal(exactPlateGramsText, 5000.0)
+                    EatenPortionSelector(
+                        prompt = "How much of this meal did you eat?",
+                        unitLabel = "g",
+                        selectedFraction = selectedFraction,
+                        onSelectFraction = { m ->
+                            selectedFraction = m
+                            var sumScaled = 0.0
+                            for (i in editableItems.indices) {
+                                val it = editableItems[i]
+                                val scaledG = ((it.baseGrams * m) * 10.0).roundToInt().coerceAtLeast(1) / 10.0
+                                editableItems[i] = it.copy(gramsText = FoodPortions.formatPortionNumber(scaledG))
+                                if (it.included) sumScaled += scaledG
+                            }
+                            exactPlateGramsText = if (sumScaled > 0.0) FoodPortions.formatPortionNumber(sumScaled) else ""
+                        },
+                        exactGramsText = exactPlateGramsText,
+                        onExactGramsChange = { cleaned ->
+                            exactPlateGramsText = cleaned
+                            selectedFraction = null
+                            val targetG = FoodPortions.parsePositiveDecimal(cleaned, 5000.0)
+                            if (targetG != null) {
+                                val includedIndices = editableItems.indices.filter { editableItems[it].included }
+                                if (includedIndices.isNotEmpty()) {
+                                    val scaledList = FoodPortions.scaleGramsProportionally(
+                                        includedIndices.map { editableItems[it].baseGrams },
+                                        targetG
+                                    )
+                                    includedIndices.forEachIndexed { pos, itemIdx ->
+                                        val orig = editableItems[itemIdx]
+                                        editableItems[itemIdx] = orig.copy(
+                                            gramsText = FoodPortions.formatPortionNumber(scaledList[pos])
+                                        )
                                     }
-                                },
-                                label = { Text(label, fontSize = 11.sp) }
-                            )
-                        }
-                    }
+                                }
+                            }
+                        },
+                        exactGramsError = exactPlateGramsText.isNotBlank() && parsedPlateG == null,
+                        helperText = if (plateBaseG > 0.0) {
+                            "Full plate estimate = ${FoodPortions.formatPortionNumber(plateBaseG)} g · scales all checked items proportionally"
+                        } else null,
+                        tagPrefix = "photo"
+                    )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
@@ -513,6 +549,10 @@ fun FoodPhotoDialog(
                                 checked = item.included,
                                 onCheckedChange = { checked ->
                                     editableItems[idx] = item.copy(included = checked)
+                                    val newSum = editableItems
+                                        .filter { it.included }
+                                        .sumOf { it.currentGrams() }
+                                    exactPlateGramsText = if (newSum > 0.0) FoodPortions.formatPortionNumber(newSum) else ""
                                 }
                             )
                             Column(modifier = Modifier.weight(1f)) {
@@ -537,12 +577,19 @@ fun FoodPhotoDialog(
                             OutlinedTextField(
                                 value = item.gramsText,
                                 onValueChange = { txt ->
-                                    editableItems[idx] = item.copy(gramsText = txt.filter { ch -> ch.isDigit() || ch == '.' })
+                                    val cleaned = FoodPortions.sanitizeDecimalInput(txt, maxIntegerDigits = 4, maxFractionDigits = 1)
+                                    editableItems[idx] = item.copy(gramsText = cleaned)
+                                    selectedFraction = null
+                                    val newSum = editableItems
+                                        .filter { it.included }
+                                        .sumOf { it.currentGrams() }
+                                    exactPlateGramsText = if (newSum > 0.0) FoodPortions.formatPortionNumber(newSum) else ""
                                 },
                                 label = { Text("g", fontSize = 10.sp) },
+                                isError = item.included && item.gramsText.isNotBlank() && FoodPortions.parsePositiveDecimal(item.gramsText, 3000.0) == null,
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.width(72.dp)
+                                modifier = Modifier.width(76.dp)
                             )
                         }
                     }
@@ -576,7 +623,7 @@ fun FoodPhotoDialog(
                                 meal = meal,
                                 foodId = "photo_${UUID.randomUUID().toString().take(8)}",
                                 foodName = item.name,
-                                quantity = item.currentGrams().roundToInt().toDouble(),
+                                quantity = (item.currentGrams() * 10.0).roundToInt() / 10.0,
                                 unit = "g",
                                 calories = item.scaledCalories(),
                                 protein = item.scaledProtein(),

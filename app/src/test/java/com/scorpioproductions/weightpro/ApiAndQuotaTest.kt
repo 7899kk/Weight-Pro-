@@ -197,4 +197,69 @@ class ApiAndQuotaTest {
         )
         assertEquals(3, selectBestDisplayMode(modes))
     }
+
+    @Test
+    fun `configured Gemini and Groq models are active and use valid thinking levels`() {
+        val deprecatedGemini = setOf("gemini-1.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-2.5-flash")
+        assertTrue(NetworkServices.geminiChatModels.isNotEmpty())
+        assertTrue(NetworkServices.geminiChatModels.none { it in deprecatedGemini })
+
+        assertTrue(NetworkServices.groqVisionModels.isNotEmpty())
+        assertFalse(NetworkServices.groqVisionModels.contains("meta-llama/llama-4-scout-17b-16e-instruct"))
+
+        assertEquals("LOW", NetworkServices.geminiThinkingLevelFor("gemini-4-hydrogen"))
+        assertEquals("LOW", NetworkServices.geminiThinkingLevelFor("gemini-3.8-flash"))
+        assertEquals("LOW", NetworkServices.geminiThinkingLevelFor("gemini-3.6-flash"))
+        assertEquals("MINIMAL", NetworkServices.geminiThinkingLevelFor("gemini-3.5-flash-lite"))
+    }
+
+    @Test
+    fun `parsePhotoEstimate parses fenced multi-item Indian thali and reconciles Atwater math`() {
+        val raw = """
+            ```json
+            {
+              "detectedNonFood": false,
+              "foodName": "North Indian Thali",
+              "isIndianFood": true,
+              "cookingMethod": "tadka",
+              "estimatedOilTbsp": 1.0,
+              "estimatedServingSize": "1 plate (340 g)",
+              "estimatedServingGrams": 340,
+              "items": [
+                {"name": "Chapati", "estimatedGrams": 80, "portionDescription": "2 rotis", "calories": 240, "protein": 7.0, "carbs": 45.0, "fat": 3.0},
+                {"name": "Dal Tadka", "estimatedGrams": 200, "portionDescription": "1 katori", "calories": 999, "protein": 12.0, "carbs": 30.0, "fat": 7.0}
+              ],
+              "confidence": "medium",
+              "confidenceReason": "Home-style tadka oil estimated"
+            }
+            ```
+        """.trimIndent()
+        val est = NetworkServices.parsePhotoEstimate(raw, "Gemini Vision (gemini-4-hydrogen)")
+        assertFalse(est.detectedNonFood)
+        assertTrue(est.isIndianFood)
+        assertTrue("Wildly mismatched 999 kcal item should reconcile to Atwater", est.macroAdjusted)
+        assertEquals(2, est.items.size)
+        // Dal Tadka: 12*4 + 30*4 + 7*9 = 48 + 120 + 63 = 231 kcal
+        assertEquals(231.0, est.items[1].calories, 1.0)
+        assertEquals(280.0, est.estimatedServingGrams, 0.1)
+        assertTrue(est.totalCalories in 460.0..480.0)
+    }
+
+    @Test
+    fun `parsePhotoEstimate detects non-food and rejects zero-calorie payloads`() {
+        val nonFood = NetworkServices.parsePhotoEstimate(
+            """{"detectedNonFood":true,"confidenceReason":"This shows a laptop keyboard."}""",
+            "Gemini"
+        )
+        assertTrue(nonFood.detectedNonFood)
+        assertEquals("low", nonFood.confidence)
+
+        val threw = runCatching {
+            NetworkServices.parsePhotoEstimate(
+                """{"detectedNonFood":false,"foodName":"Water","totalCalories":0,"items":[]}""",
+                "Gemini"
+            )
+        }.isFailure
+        assertTrue("Zero-calorie non-empty food response should fail cleanly", threw)
+    }
 }

@@ -38,18 +38,20 @@ object NetworkServices {
         "https://open.bigmodel.cn/api/paas/v4",
         "https://api.z.ai/api/paas/v4"
     )
-    private val geminiChatModels = listOf(
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-2.0-flash-lite",
-        "gemini-1.5-flash"
+    internal val geminiChatModels = listOf(
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash"
     )
     private val groqChatModels = listOf(
         "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant"
+        "llama-3.1-8b-instant",
+        "meta-llama/llama-3.3-70b-instruct"
     )
-    private val groqVisionModels = listOf(
-        "meta-llama/llama-4-scout-17b-16e-instruct",
+    internal val groqVisionModels = listOf(
+        "qwen/qwen3.8-27b",
+        "qwen/qwen3-vl-32b-instruct",
         "meta-llama/llama-4-maverick-17b-128e-instruct"
     )
     private val openRouterChatModels = listOf(
@@ -120,6 +122,13 @@ object NetworkServices {
             return "api key" in lower || "api_key_invalid" in lower || "invalid key" in lower
         }
         return false
+    }
+
+    /** Returns the supported Gemini REST thinkingLevel for [model], avoiding HTTP 400 errors. */
+    internal fun geminiThinkingLevelFor(model: String): String? = when {
+        model.contains("3.5-flash-lite") -> "MINIMAL"
+        model.contains("4-hydrogen") || model.contains("3.8-flash") || model.contains("3.6-flash") -> "LOW"
+        else -> null
     }
 
     internal fun extractDataUrlMimeAndBase64(dataUrl: String): Pair<String, String> {
@@ -532,54 +541,69 @@ object NetworkServices {
         // 1. Gemini Vision (strongest multi-item Indian plate recognition & native JSON mode)
         if (geminiKey.isNotEmpty()) {
             for (model in geminiChatModels) {
-                val res = runCatching {
-                    val payload = buildJsonObject {
-                        put("contents", buildJsonArray {
-                            add(buildJsonObject {
-                                put("role", "user")
-                                put("parts", buildJsonArray {
-                                    add(buildJsonObject { put("text", prompt) })
-                                    add(buildJsonObject {
-                                        put("inline_data", buildJsonObject {
-                                            put("mime_type", mimeType)
-                                            put("data", base64Data)
+                var fatalAuth = false
+                for (useExtras in listOf(true, false)) {
+                    val res = runCatching {
+                        val payload = buildJsonObject {
+                            put("contents", buildJsonArray {
+                                add(buildJsonObject {
+                                    put("role", "user")
+                                    put("parts", buildJsonArray {
+                                        add(buildJsonObject { put("text", prompt) })
+                                        add(buildJsonObject {
+                                            put("inline_data", buildJsonObject {
+                                                put("mime_type", mimeType)
+                                                put("data", base64Data)
+                                            })
                                         })
                                     })
                                 })
                             })
-                        })
-                        put("generationConfig", buildJsonObject {
-                            put("temperature", 0.0)
-                            put("maxOutputTokens", 2500)
-                            put("responseMimeType", "application/json")
-                            if (model.contains("2.5")) {
-                                put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
-                            }
-                        })
-                    }.toString()
-                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
-                    val resp = httpRequestWithHeaders(
-                        url,
-                        method = "POST",
-                        headers = mapOf("x-goog-api-key" to geminiKey),
-                        body = payload,
-                        timeoutMs = 35_000
-                    )
-                    recordLiveRemaining("gemini", resp.rateLimitRemaining)
-                    if (resp.code !in 200..299) {
-                        val err = extractErrorMessage(resp.body, resp.code)
-                        val fatal = isInvalidGeminiKeyError(resp.code, err)
-                        return@runCatching null to (err to fatal)
+                            put("generationConfig", buildJsonObject {
+                                put("temperature", 0.0)
+                                put("maxOutputTokens", 4096)
+                                if (useExtras) {
+                                    put("responseMimeType", "application/json")
+                                    geminiThinkingLevelFor(model)?.let { lvl ->
+                                        put("thinkingConfig", buildJsonObject { put("thinkingLevel", lvl) })
+                                    }
+                                }
+                            })
+                        }.toString()
+                        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                        val resp = httpRequestWithHeaders(
+                            url,
+                            method = "POST",
+                            headers = mapOf("x-goog-api-key" to geminiKey),
+                            body = payload,
+                            timeoutMs = 35_000
+                        )
+                        recordLiveRemaining("gemini", resp.rateLimitRemaining)
+                        if (resp.code !in 200..299) {
+                            val err = extractErrorMessage(resp.body, resp.code)
+                            val fatal = isInvalidGeminiKeyError(resp.code, err)
+                            return@runCatching Triple(null as FoodPhotoEstimate?, err to fatal, resp.code)
+                        }
+                        val text = extractGeminiText(resp.body) ?: error(extractGeminiBlockReason(resp.body) ?: "Empty response")
+                        Triple(parsePhotoEstimate(text, "Gemini Vision ($model)"), "" to false, resp.code)
                     }
-                    val text = extractGeminiText(resp.body) ?: error(extractGeminiBlockReason(resp.body) ?: "Empty response")
-                    parsePhotoEstimate(text, "Gemini Vision ($model)") to ("" to false)
+                    val triple = res.getOrNull()
+                    triple?.first?.let { return@withContext AiResult.Success(it, "gemini") }
+                    val errText = triple?.second?.first ?: formatNetworkError(res.exceptionOrNull())
+                    val fatal = triple?.second?.second == true
+                    val statusCode = triple?.third ?: 0
+                    if (fatal) {
+                        errors.add("Gemini ($model): $errText")
+                        fatalAuth = true
+                        break
+                    }
+                    if (useExtras && statusCode == 400) {
+                        continue
+                    }
+                    errors.add("Gemini ($model): $errText")
+                    break
                 }
-                val pair = res.getOrNull()
-                pair?.first?.let { return@withContext AiResult.Success(it, "gemini") }
-                val errText = pair?.second?.first ?: formatNetworkError(res.exceptionOrNull())
-                val fatal = pair?.second?.second == true
-                errors.add("Gemini ($model): $errText")
-                if (fatal) break
+                if (fatalAuth) break
             }
         }
 
@@ -762,19 +786,19 @@ object NetworkServices {
         val pingTurn = listOf(ChatMessage("ping", "user", "Reply with exactly: OK", ""))
         val sys = "Reply with OK only."
         when (provider) {
-            "groq" -> when (val res = callGroq(key, sys, pingTurn, maxTokens = 64, timeoutMs = 15_000)) {
+            "groq" -> when (val res = callGroq(key, sys, pingTurn, maxTokens = 128, timeoutMs = 15_000)) {
                 is AiResult.Success -> AiResult.Success("Groq verified & ready (${res.provider})!", "groq")
                 is AiResult.Error -> res
             }
-            "gemini" -> when (val res = callGemini(key, sys, pingTurn, maxTokens = 64, timeoutMs = 15_000)) {
+            "gemini" -> when (val res = callGemini(key, sys, pingTurn, maxTokens = 256, timeoutMs = 15_000)) {
                 is AiResult.Success -> AiResult.Success("Gemini verified & ready (${res.provider})!", "gemini")
                 is AiResult.Error -> res
             }
-            "openrouter" -> when (val res = callOpenRouter(key, sys, pingTurn, maxTokens = 64, timeoutMs = 20_000)) {
+            "openrouter" -> when (val res = callOpenRouter(key, sys, pingTurn, maxTokens = 128, timeoutMs = 20_000)) {
                 is AiResult.Success -> AiResult.Success("OpenRouter verified & ready (${res.provider})!", "openrouter")
                 is AiResult.Error -> res
             }
-            "glm" -> when (val res = callGlm(key, sys, pingTurn, maxTokens = 64, timeoutMs = 15_000)) {
+            "glm" -> when (val res = callGlm(key, sys, pingTurn, maxTokens = 128, timeoutMs = 15_000)) {
                 is AiResult.Success -> AiResult.Success("GLM verified & ready (${res.provider})!", "glm")
                 is AiResult.Error -> res
             }
@@ -1040,50 +1064,60 @@ object NetworkServices {
         if (cleanTurns.isEmpty()) return AiResult.Error("No valid user prompt to send.")
         var lastError = "Network error"
         for (model in geminiChatModels) {
-            val res = runCatching {
-                val payload = buildJsonObject {
-                    put("systemInstruction", buildJsonObject {
-                        put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) })
-                    })
-                    put("contents", buildJsonArray {
-                        cleanTurns.forEach { (role, content) ->
-                            add(buildJsonObject {
-                                put("role", role)
-                                put("parts", buildJsonArray { add(buildJsonObject { put("text", content) }) })
-                            })
-                        }
-                    })
-                    put("generationConfig", buildJsonObject {
-                        put("temperature", if (maxTokens <= 64) 0.0 else 0.7)
-                        put("maxOutputTokens", maxTokens)
-                        if (model.contains("2.5")) {
-                            put("thinkingConfig", buildJsonObject { put("thinkingBudget", 0) })
-                        }
-                    })
-                }.toString()
-                val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
-                val resp = httpRequestWithHeaders(
-                    url,
-                    method = "POST",
-                    headers = mapOf("x-goog-api-key" to key),
-                    body = payload,
-                    timeoutMs = timeoutMs
-                )
-                recordLiveRemaining("gemini", resp.rateLimitRemaining)
-                if (resp.code !in 200..299) {
-                    val err = extractErrorMessage(resp.body, resp.code)
-                    if (isInvalidGeminiKeyError(resp.code, err)) return AiResult.Error(err)
-                    lastError = err
-                    return@runCatching null
+            val thinkingLvl = geminiThinkingLevelFor(model)
+            val attemptFlags = if (thinkingLvl != null) listOf(true, false) else listOf(false)
+            for (useThinking in attemptFlags) {
+                val res = runCatching {
+                    val payload = buildJsonObject {
+                        put("systemInstruction", buildJsonObject {
+                            put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) })
+                        })
+                        put("contents", buildJsonArray {
+                            cleanTurns.forEach { (role, content) ->
+                                add(buildJsonObject {
+                                    put("role", role)
+                                    put("parts", buildJsonArray { add(buildJsonObject { put("text", content) }) })
+                                })
+                            }
+                        })
+                        put("generationConfig", buildJsonObject {
+                            put("temperature", if (maxTokens <= 256) 0.0 else 0.7)
+                            put("maxOutputTokens", maxTokens)
+                            if (useThinking && thinkingLvl != null) {
+                                put("thinkingConfig", buildJsonObject { put("thinkingLevel", thinkingLvl) })
+                            }
+                        })
+                    }.toString()
+                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                    val resp = httpRequestWithHeaders(
+                        url,
+                        method = "POST",
+                        headers = mapOf("x-goog-api-key" to key),
+                        body = payload,
+                        timeoutMs = timeoutMs
+                    )
+                    recordLiveRemaining("gemini", resp.rateLimitRemaining)
+                    if (resp.code !in 200..299) {
+                        val err = extractErrorMessage(resp.body, resp.code)
+                        if (isInvalidGeminiKeyError(resp.code, err)) return AiResult.Error(err)
+                        lastError = err
+                        return@runCatching Triple(null as AiResult<String>?, err, resp.code)
+                    }
+                    val text = extractGeminiText(resp.body)
+                    if (text != null) {
+                        Triple(AiResult.Success(text, model), "", resp.code)
+                    } else {
+                        val reason = extractGeminiBlockReason(resp.body) ?: "Empty response"
+                        lastError = reason
+                        Triple(null as AiResult<String>?, reason, resp.code)
+                    }
                 }
-                val text = extractGeminiText(resp.body)
-                if (text != null) AiResult.Success(text, model) else {
-                    lastError = extractGeminiBlockReason(resp.body) ?: "Empty response"
-                    null
-                }
+                val triple = res.getOrNull()
+                triple?.first?.let { return it }
+                res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
+                if (useThinking && triple?.third == 400) continue
+                break
             }
-            res.getOrNull()?.let { return it }
-            res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
         }
         return AiResult.Error(lastError)
     }

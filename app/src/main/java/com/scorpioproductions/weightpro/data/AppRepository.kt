@@ -190,7 +190,7 @@ class AppRepository(private val context: Context) {
             .putString("groq", encryptSecret(NetworkServices.sanitizeApiKey(keys.groqApiKey)))
             .putString("glm", encryptSecret(NetworkServices.sanitizeApiKey(keys.glmApiKey)))
             .putString("openrouter", encryptSecret(NetworkServices.sanitizeApiKey(keys.openRouterApiKey)))
-            .apply()
+            .commit()
     }
 
     private fun getOrCreateAesKey(): SecretKey? = runCatching {

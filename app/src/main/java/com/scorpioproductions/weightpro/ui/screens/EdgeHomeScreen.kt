@@ -276,7 +276,8 @@ fun EdgeHomeScreen(
                     }
                     TextButton(
                         onClick = {
-                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(availableUpdate.downloadUrl)
+                            val target = availableUpdate.apkAssetUrl ?: availableUpdate.downloadUrl
+                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(target)
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
                             }

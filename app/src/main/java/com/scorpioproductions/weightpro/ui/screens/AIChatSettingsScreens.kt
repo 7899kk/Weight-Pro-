@@ -446,7 +446,7 @@ fun SettingsScreen(
                     icon = Icons.Filled.Lock,
                     tintColors = listOf(AuroraPrimary, AuroraSoftViolet),
                     title = "AI Coach & Backup Keys",
-                    subtitle = if (state.apiKeys.hasAnyKey()) "Built-in Gemini active + backup key saved" else "Built-in Gemini active (no key needed)",
+                    subtitle = if (state.apiKeys.hasAnyKey()) "Your saved key active + built-in Gemini fallback" else "Built-in Gemini active (no key needed)",
                     rightLabel = "Manage",
                     onClick = { passInput = ""; passError = null; showPassDialog = true },
                     testTag = "settings_ai_keys_row"
@@ -515,7 +515,8 @@ fun SettingsScreen(
                     onClick = {
                         val upd = state.availableUpdate
                         if (upd != null) {
-                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(upd.downloadUrl)
+                            val target = upd.apkAssetUrl ?: upd.downloadUrl
+                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(target)
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
                             }
@@ -550,6 +551,7 @@ fun SettingsScreen(
     }
 
     if (showPassDialog) {
+        var passVisible by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showPassDialog = false },
             title = { Text("Enter AI Keys Passcode") },
@@ -559,8 +561,20 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = passInput, onValueChange = { passInput = it; passError = null },
                         label = { Text("Passcode") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true
+                        visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { passVisible = !passVisible },
+                                modifier = Modifier.testTag("ai_passcode_visibility_toggle")
+                            ) {
+                                Icon(
+                                    imageVector = if (passVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = if (passVisible) "Hide passcode" else "Show passcode"
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("ai_passcode_input")
                     )
                     passError?.let { Text(it, color = StatusError, fontSize = 12.sp) }
                 }
@@ -792,7 +806,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    Text("Optional backup keys (used if built-in Gemini is busy)", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Optional personal keys (used first when saved; falls back to built-in Gemini)", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     KeyField("Groq (gsk_...)", groq, { groq = it }, isTesting = testingProvider == "groq", anyTesting = testingProvider != null) {
                         runKeyTest("groq", "Groq", groq)

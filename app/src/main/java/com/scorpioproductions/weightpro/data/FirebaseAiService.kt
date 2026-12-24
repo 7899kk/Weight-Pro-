@@ -172,7 +172,7 @@ object FirebaseAiService {
         val raw = e.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
         return when {
             raw.contains("app check", ignoreCase = true) || raw.contains("403") ->
-                "Gemini App Check verification failed. Restart the app with internet access and try again. ($raw)"
+                "Built-in Gemini App Check verification failed on this build. Check internet access or add your own key in Settings → AI Coach & Backup Keys. ($raw)"
             e is QuotaExceededException || raw.contains("429") || raw.contains("quota", ignoreCase = true) ->
                 "Built-in Gemini is temporarily busy (rate limit). Wait a moment or try again."
             else -> raw
