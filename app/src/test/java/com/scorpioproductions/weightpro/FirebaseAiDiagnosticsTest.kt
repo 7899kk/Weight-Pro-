@@ -157,5 +157,22 @@ class FirebaseAiDiagnosticsTest {
 
         val placeholder = readyDebug.copy(projectId = "weightpro-placeholder", isPlaceholderConfig = true)
         assertFalse(placeholder.isReady)
+
+        val notInstalled = readyRelease.copy(providerInstalled = false)
+        assertFalse(notInstalled.isReady)
+
+        val withInitError = readyRelease.copy(initError = "recaptcha_site_key missing")
+        assertFalse(withInitError.isReady)
+
+        val report = FirebaseAiDiagnostics.formatDiagnosticReport(
+            appCheck = withInitError.copy(signingSha256 = "AA:BB:CC:DD"),
+            online = true,
+            ping = DiagnosticCheckState.Idle,
+            json = DiagnosticCheckState.Idle,
+            stream = DiagnosticCheckState.Idle,
+            vision = DiagnosticCheckState.Idle
+        )
+        assertTrue(report.contains("App Check Init Error: recaptcha_site_key missing"))
+        assertTrue(report.contains("APK Signing SHA-256: AA:BB:CC:DD"))
     }
 }

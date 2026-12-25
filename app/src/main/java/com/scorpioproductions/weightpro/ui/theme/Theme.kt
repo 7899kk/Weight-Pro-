@@ -15,7 +15,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scorpioproductions.weightpro.R
-import com.scorpioproductions.weightpro.ui.components.AutoUpdateHost
 
 // ---- Weight Pro Edge Dark + Aurora v3 (indigo -> violet) ----
 val EdgeBg = Color(0xFF0A0C10)
@@ -182,7 +181,5 @@ fun WeightProTheme(
         shapes = WeightProShapes
     ) {
         content()
-        // In-app GitHub auto update: downloads and installs the newer release APK.
-        AutoUpdateHost()
     }
 }

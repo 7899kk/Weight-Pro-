@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.scorpioproductions.weightpro.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -43,11 +44,27 @@ object AppUpdater {
         runCatching { updatesDir(context).deleteRecursively() }
     }
 
+    internal fun isTrustedInitialUrl(url: String): Boolean {
+        val parsed = runCatching { URL(url) }.getOrNull() ?: return false
+        return parsed.protocol.equals("https", ignoreCase = true) &&
+            parsed.host.equals("github.com", ignoreCase = true) &&
+            parsed.path.startsWith("/7899kk/Weight-Pro-/releases/download/")
+    }
+
+    internal fun isTrustedRedirectUrl(url: URL): Boolean {
+        if (!url.protocol.equals("https", ignoreCase = true)) return false
+        val host = url.host.lowercase()
+        return host == "github.com" || host.endsWith(".githubusercontent.com")
+    }
+
     suspend fun download(
         context: Context,
         url: String,
         onProgress: (Int) -> Unit = {}
     ): DownloadResult = withContext(Dispatchers.IO) {
+        if (!isTrustedInitialUrl(url)) {
+            return@withContext DownloadResult.Failure("Blocked untrusted update URL.")
+        }
         val dir = updatesDir(context)
         if (!dir.exists() && !dir.mkdirs()) {
             return@withContext DownloadResult.Failure("No free space to save the update.")
@@ -58,7 +75,7 @@ object AppUpdater {
                 return@withContext DownloadResult.Failure("Cannot replace the old update file. Free some storage and retry.")
             }
             val conn = openFollowingRedirects(url)
-                ?: return@withContext DownloadResult.Failure("Download failed. Try again.")
+                ?: return@withContext DownloadResult.Failure("Download failed or redirected to an untrusted host. Try again.")
             val code = conn.responseCode
             if (code !in 200..299) {
                 conn.disconnect()
@@ -79,7 +96,7 @@ object AppUpdater {
                             val percent = ((written * 100) / total).toInt().coerceIn(0, 100)
                             if (percent != lastPercent) {
                                 lastPercent = percent
-                                onProgress(percent)
+                                withContext(Dispatchers.Main) { onProgress(percent) }
                             }
                         }
                     }
@@ -95,7 +112,7 @@ object AppUpdater {
                 target.delete()
                 return@withContext DownloadResult.Failure("Downloaded file is not a valid APK. Try again.")
             }
-            onProgress(100)
+            withContext(Dispatchers.Main) { onProgress(100) }
             DownloadResult.Success(target)
         } catch (t: Throwable) {
             runCatching { target.delete() }
@@ -107,12 +124,13 @@ object AppUpdater {
         var current = URL(url)
         var redirects = 0
         while (redirects <= MAX_REDIRECTS) {
+            if (!isTrustedRedirectUrl(current)) return null
             val conn = (current.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20_000
                 readTimeout = 30_000
-                instanceFollowRedirects = true
+                instanceFollowRedirects = false
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "WeightPro-Android")
+                setRequestProperty("User-Agent", "WeightPro-Android/${BuildConfig.VERSION_NAME}")
                 setRequestProperty("Accept", "application/octet-stream")
             }
             val code = conn.responseCode
@@ -120,7 +138,9 @@ object AppUpdater {
                 val location = conn.getHeaderField("Location")
                 conn.disconnect()
                 if (location.isNullOrBlank()) return null
-                current = URL(current, location)
+                val next = runCatching { URL(current, location) }.getOrNull() ?: return null
+                if (!isTrustedRedirectUrl(next)) return null
+                current = next
                 redirects++
                 continue
             }

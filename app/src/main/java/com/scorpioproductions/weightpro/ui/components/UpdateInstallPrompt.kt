@@ -18,10 +18,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.scorpioproductions.weightpro.BuildConfig
 import com.scorpioproductions.weightpro.data.AppUpdater
 import com.scorpioproductions.weightpro.data.NetworkServices
@@ -35,19 +35,26 @@ import java.io.File
  * so the user never leaves the app to download an APK by hand.
  */
 @Composable
-fun AutoUpdateHost(vm: MainViewModel = viewModel()) {
+fun AutoUpdateHost(vm: MainViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val update = state.availableUpdate
     val ready = state.initialized && state.isAuthenticated && state.onboardingComplete
-    if (ready && update != null && !state.updateBannerDismissed) {
-        UpdateInstallPrompt(update = update, onLater = { vm.dismissUpdateBanner() })
+    val shouldShow = ready && update != null && (state.showInAppUpdateDialog || !state.updateBannerDismissed)
+    if (shouldShow && update != null) {
+        UpdateInstallPrompt(
+            update = update,
+            onLater = { vm.dismissUpdateBanner() },
+            onOpenInBrowser = { vm.openUpdateDownload(context, update) }
+        )
     }
 }
 
 @Composable
 fun UpdateInstallPrompt(
     update: NetworkServices.AppUpdateInfo?,
-    onLater: () -> Unit = {}
+    onLater: () -> Unit = {},
+    onOpenInBrowser: (() -> Unit)? = null
 ) {
     if (update == null) return
     val context = LocalContext.current
@@ -104,6 +111,7 @@ fun UpdateInstallPrompt(
 
     AlertDialog(
         onDismissRequest = { if (!downloading) onLater() },
+        modifier = Modifier.testTag("update_install_dialog"),
         title = { Text("Update to v${update.versionLabel}") },
         text = {
             Column {
@@ -118,7 +126,8 @@ fun UpdateInstallPrompt(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "Installed now: $currentLabel",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (downloading) {
                     Spacer(Modifier.height(10.dp))
@@ -130,7 +139,7 @@ fun UpdateInstallPrompt(
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { progress / 100f },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("update_install_progress")
                     )
                 }
                 val message = error
@@ -138,22 +147,35 @@ fun UpdateInstallPrompt(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
                     )
+                    if (onOpenInBrowser != null) {
+                        TextButton(
+                            onClick = onOpenInBrowser,
+                            modifier = Modifier.testTag("update_install_browser")
+                        ) {
+                            Text("Open in browser")
+                        }
+                    }
                 }
             }
         },
         confirmButton = {
             val file = readyApk
             when {
-                downloading -> TextButton(onClick = {}, enabled = false) { Text("Downloading...") }
-                file != null -> TextButton(onClick = { install(file) }) { Text("Install") }
-                error != null -> TextButton(onClick = { startDownload() }) { Text("Retry download") }
-                else -> TextButton(onClick = { startDownload() }) { Text("Download & install") }
+                downloading -> TextButton(onClick = {}, enabled = false, modifier = Modifier.testTag("update_install_confirm")) { Text("Downloading...") }
+                file != null -> TextButton(onClick = { install(file) }, modifier = Modifier.testTag("update_install_confirm")) { Text("Install") }
+                error != null -> TextButton(onClick = { startDownload() }, modifier = Modifier.testTag("update_install_confirm")) { Text("Retry download") }
+                else -> TextButton(onClick = { startDownload() }, modifier = Modifier.testTag("update_install_confirm")) { Text("Download & install") }
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (!downloading) onLater() }, enabled = !downloading) {
+            TextButton(
+                onClick = { if (!downloading) onLater() },
+                enabled = !downloading,
+                modifier = Modifier.testTag("update_install_later")
+            ) {
                 Text("Later")
             }
         }

@@ -97,11 +97,12 @@ data class AppUiState(
     val hcGrantedPermissions: Set<String> = emptySet(),
     val hcSyncing: Boolean = false,
     val hcLastSyncMessage: String? = null,
-    // Play-Store-safe GitHub release update check (opens browser link; never self-installs APKs)
+    // In-app GitHub release updater (downloads APK via FileProvider, with browser fallback)
     val availableUpdate: NetworkServices.AppUpdateInfo? = null,
     val updateChecking: Boolean = false,
     val updateStatusMessage: String? = null,
-    val updateBannerDismissed: Boolean = false
+    val updateBannerDismissed: Boolean = false,
+    val showInAppUpdateDialog: Boolean = false
 ) {
     val isAuthenticated: Boolean get() = data.user != null
     val onboardingComplete: Boolean get() = data.onboardingComplete
@@ -283,8 +284,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openInAppUpdateDialog() {
+        if (_state.value.availableUpdate != null) {
+            _state.update { it.copy(showInAppUpdateDialog = true) }
+        }
+    }
+
     fun dismissUpdateBanner() {
-        _state.update { it.copy(updateBannerDismissed = true) }
+        _state.update { it.copy(updateBannerDismissed = true, showInAppUpdateDialog = false) }
+    }
+
+    fun openUpdateDownload(context: android.content.Context, update: NetworkServices.AppUpdateInfo) {
+        val primaryUrl = NetworkServices.sanitizeGitHubReleaseUrl(update.apkAssetUrl ?: update.downloadUrl)
+        val fallbackUrl = NetworkServices.sanitizeGitHubReleaseUrl(update.downloadUrl)
+        val openedPrimary = runCatching {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(primaryUrl))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }.isSuccess
+        if (openedPrimary) {
+            val msg = if (update.apkAssetUrl != null) {
+                "Opening v${update.versionLabel} APK download in browser..."
+            } else {
+                "Opening v${update.versionLabel} release page in browser..."
+            }
+            showMessage(msg)
+            return
+        }
+        val openedFallback = primaryUrl != fallbackUrl && runCatching {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fallbackUrl))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }.isSuccess
+        if (openedFallback) {
+            showMessage("Opening v${update.versionLabel} release page in browser...")
+        } else {
+            showMessage("Could not open browser. Visit github.com/7899kk/Weight-Pro-/releases")
+        }
     }
 
     fun markIntroSeen() {

@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
 enum class DiagnosticErrorCategory(val label: String, val guidance: String) {
     APP_CHECK_403(
         "App Check / HTTP 403",
-        "App Check rejected this build. Run inside AI Studio preview (debug token injected), or publish with a valid reCAPTCHA Enterprise key."
+        "App Check rejected this build. On a downloaded GitHub APK, register the APK's Signing SHA-256 in Firebase Console / reCAPTCHA Enterprise — or paste a free backup API key in Settings → AI Coach & Backup Keys."
     ),
     QUOTA_429(
         "Rate Limit / HTTP 429",
@@ -513,7 +513,13 @@ object FirebaseAiDiagnostics {
         appendLine("Project ID: ${appCheck.projectId}${if (appCheck.isPlaceholderConfig) " [PLACEHOLDER!]" else ""}")
         appendLine("Package: ${appCheck.packageName}")
         appendLine("Build: ${if (appCheck.isDebugBuild) "DEBUG" else "RELEASE"} · App Check: ${appCheck.providerLabel}")
-        appendLine("FirebaseApp Init: ${if (appCheck.firebaseInitialized) "OK" else "FAIL"} · Network: ${if (online) "Online" else "Offline"}")
+        appendLine("FirebaseApp Init: ${if (appCheck.firebaseInitialized) "OK" else "FAIL"} · Provider Installed: ${if (appCheck.providerInstalled) "Yes" else "No"} · Network: ${if (online) "Online" else "Offline"}")
+        appCheck.initError?.takeIf { it.isNotBlank() }?.let {
+            appendLine("App Check Init Error: $it")
+        }
+        if (appCheck.signingSha256.isNotBlank()) {
+            appendLine("APK Signing SHA-256: ${appCheck.signingSha256}")
+        }
         appendLine("Zero-API-Key Mode: Enabled (No GEMINI_API_KEY used)")
         if (appCheck.isDebugBuild) {
             appendLine("Debug Secret Stored: ${if (appCheck.debugTokenStored) "Yes" else "No"}")

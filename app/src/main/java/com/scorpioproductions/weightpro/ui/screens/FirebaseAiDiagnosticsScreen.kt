@@ -386,6 +386,18 @@ private fun ReadinessCard(
                 label = "Build / App Check",
                 value = "${if (appCheck.isDebugBuild) "DEBUG" else "RELEASE"} · ${appCheck.providerLabel}"
             )
+            InfoRow(
+                label = "Provider Installed",
+                value = if (appCheck.providerInstalled) "Yes" else "No",
+                valueColor = if (appCheck.providerInstalled) StatusSuccess else StatusError
+            )
+            appCheck.initError?.takeIf { it.isNotBlank() }?.let { err ->
+                InfoRow(
+                    label = "App Check Init Error",
+                    value = err,
+                    valueColor = StatusError
+                )
+            }
             if (appCheck.isDebugBuild) {
                 InfoRow(
                     label = "Debug Secret Stored",
@@ -402,6 +414,13 @@ private fun ReadinessCard(
                     label = "reCAPTCHA Key",
                     value = recaptchaStatus,
                     valueColor = if (appCheck.recaptchaKeyPresent && !appCheck.recaptchaKeyPendingPublish) StatusSuccess else StatusWarning
+                )
+            }
+            if (appCheck.signingSha256.isNotBlank()) {
+                val shortSha = appCheck.signingSha256.take(23) + "…" + appCheck.signingSha256.takeLast(11)
+                InfoRow(
+                    label = "Signing SHA-256",
+                    value = shortSha
                 )
             }
             InfoRow(

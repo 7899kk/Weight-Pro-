@@ -17,7 +17,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 14 + ciBuildNumber
-        versionName = "1.6.4"
+        versionName = "1.6.5"
         buildConfigField("int", "BUILD_NUMBER", ciBuildNumber.toString())
 
         vectorDrawables {

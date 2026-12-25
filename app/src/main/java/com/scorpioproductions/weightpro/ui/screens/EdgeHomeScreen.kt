@@ -91,7 +91,8 @@ import kotlin.math.roundToInt
 fun EdgeHomeScreen(
     state: AppUiState,
     onNavigate: (String) -> Unit,
-    onDismissUpdate: () -> Unit = {}
+    onDismissUpdate: () -> Unit = {},
+    onOpenUpdate: (NetworkServices.AppUpdateInfo) -> Unit = {}
 ) {
     val context = LocalContext.current
     val data = state.data
@@ -275,13 +276,7 @@ fun EdgeHomeScreen(
                         )
                     }
                     TextButton(
-                        onClick = {
-                            val target = availableUpdate.apkAssetUrl ?: availableUpdate.downloadUrl
-                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(target)
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
-                            }
-                        },
+                        onClick = { onOpenUpdate(availableUpdate) },
                         modifier = Modifier.testTag("home_update_button")
                     ) {
                         Text("Update", fontWeight = FontWeight.SemiBold)

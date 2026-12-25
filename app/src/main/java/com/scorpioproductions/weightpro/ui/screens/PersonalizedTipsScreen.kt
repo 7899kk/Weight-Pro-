@@ -135,7 +135,7 @@ fun PersonalizedTipsScreen(
                     )
                 }
                 IconButton(
-                    onClick = { tipsVm.generateTips(state.data, state.gym) },
+                    onClick = { tipsVm.generateTips(state.data, state.gym, savedKeys = state.apiKeys) },
                     enabled = !isLoading,
                     modifier = Modifier.testTag("tips_refresh_button")
                 ) {
@@ -203,7 +203,7 @@ fun PersonalizedTipsScreen(
                         uiState is TipsUiState.Success -> "Regenerate ${screenState.selectedFocus.label} Tips"
                         else -> "Generate Personalized Tips"
                     },
-                    onClick = { tipsVm.generateTips(state.data, state.gym) },
+                    onClick = { tipsVm.generateTips(state.data, state.gym, savedKeys = state.apiKeys) },
                     enabled = !isLoading,
                     testTag = "tips_generate_button"
                 )
@@ -251,8 +251,9 @@ fun PersonalizedTipsScreen(
                     item(key = "error_state") {
                         ErrorTipsCard(
                             message = uiState.message,
-                            onRetry = { tipsVm.generateTips(state.data, state.gym) },
-                            onOpenDiagnostics = { onNavigate("ai_diagnostics") }
+                            onRetry = { tipsVm.generateTips(state.data, state.gym, savedKeys = state.apiKeys) },
+                            onOpenDiagnostics = { onNavigate("ai_diagnostics") },
+                            onOpenSettings = { onNavigate("settings") }
                         )
                     }
                 }
@@ -384,11 +385,13 @@ private fun IdleTipsCard(hasAnyLogs: Boolean) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ErrorTipsCard(
     message: String,
     onRetry: () -> Unit,
-    onOpenDiagnostics: () -> Unit
+    onOpenDiagnostics: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     EdgeCard {
         Row(
@@ -415,7 +418,10 @@ private fun ErrorTipsCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             FilledTonalButton(
                 onClick = onRetry,
                 modifier = Modifier
@@ -431,6 +437,14 @@ private fun ErrorTipsCard(
                     .testTag("tips_open_diagnostics_button")
             ) {
                 Text("AI Diagnostics")
+            }
+            OutlinedButton(
+                onClick = onOpenSettings,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("tips_open_settings_button")
+            ) {
+                Text("Backup Keys")
             }
         }
     }

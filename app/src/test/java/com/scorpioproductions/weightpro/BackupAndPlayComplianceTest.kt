@@ -171,5 +171,30 @@ class BackupAndPlayComplianceTest {
         assertTrue(ns.isNewerRelease("v1.6.4-build.60", "1.6.3", 52))
         assertTrue(ns.isNewerRelease("v1.6.4-build.61", "1.6.4", 60))
         assertEquals(parsed.apkAssetUrl, ns.sanitizeGitHubReleaseUrl(parsed.apkAssetUrl))
+
+        val listJson = """
+            [
+              {"tag_name":"v1.6.5-build.70","draft":true,"prerelease":false,"html_url":"https://github.com/7899kk/Weight-Pro-/releases/tag/v1.6.5-build.70"},
+              {"tag_name":"v1.6.4-build.65","draft":false,"prerelease":true,"html_url":"https://github.com/7899kk/Weight-Pro-/releases/tag/v1.6.4-build.65","assets":[{"name":"WeightPro-v1.6.4-release.apk","browser_download_url":"https://github.com/7899kk/Weight-Pro-/releases/download/v1.6.4-build.65/WeightPro-v1.6.4-release.apk"}]}
+            ]
+        """.trimIndent()
+        val fromList = ns.parseReleasesListJson(listJson, "1.6.4", 60)
+        assertTrue(fromList != null && fromList.versionLabel == "1.6.4-build.65")
+        assertNull(ns.parseReleasesListJson(listJson, "1.6.4", 65))
+
+        val sampleA = "AIzaSy" + "1234567890abcdefghij1234567890"
+        val sampleB = "AIzaSy" + "abcdefghij1234567890abcdefghij"
+        assertFalse(ns.hasDuplicateGeminiKey(""))
+        assertFalse(ns.hasDuplicateGeminiKey(sampleA))
+        assertTrue(ns.hasDuplicateGeminiKey(sampleA + sampleB))
+
+        val updater = com.scorpioproductions.weightpro.data.AppUpdater
+        assertTrue(updater.isTrustedInitialUrl("https://github.com/7899kk/Weight-Pro-/releases/download/v1.6.4-build.20/WeightPro-v1.6.4-release.apk"))
+        assertFalse(updater.isTrustedInitialUrl("http://github.com/7899kk/Weight-Pro-/releases/download/v1.6.4-build.20/WeightPro.apk"))
+        assertFalse(updater.isTrustedInitialUrl("https://evil.example.com/7899kk/Weight-Pro-/releases/download/v1.6.4/app.apk"))
+        assertTrue(updater.isTrustedRedirectUrl(java.net.URL("https://objects.githubusercontent.com/github-production-release-asset/12345")))
+        assertTrue(updater.isTrustedRedirectUrl(java.net.URL("https://release-assets.githubusercontent.com/asset.apk")))
+        assertFalse(updater.isTrustedRedirectUrl(java.net.URL("http://objects.githubusercontent.com/asset.apk")))
+        assertFalse(updater.isTrustedRedirectUrl(java.net.URL("https://evil-githubusercontent.com/asset.apk")))
     }
 }

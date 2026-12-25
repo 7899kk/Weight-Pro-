@@ -4,9 +4,11 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.scorpioproductions.weightpro.data.ApiKeys
 import com.scorpioproductions.weightpro.data.AppDataSnapshot
 import com.scorpioproductions.weightpro.data.FirebaseAiTipsService
 import com.scorpioproductions.weightpro.data.GymStoreData
+import com.scorpioproductions.weightpro.data.NetworkServices
 import com.scorpioproductions.weightpro.data.PersonalizedTipsResult
 import com.scorpioproductions.weightpro.data.TipFocus
 import com.scorpioproductions.weightpro.data.TipsUiState
@@ -64,7 +66,12 @@ class PersonalizedTipsViewModel(application: Application) : AndroidViewModel(app
         _screenState.update { it.copy(selectedFocus = focus) }
     }
 
-    fun generateTips(data: AppDataSnapshot, gym: GymStoreData, focusOverride: TipFocus? = null) {
+    fun generateTips(
+        data: AppDataSnapshot,
+        gym: GymStoreData,
+        focusOverride: TipFocus? = null,
+        savedKeys: ApiKeys = ApiKeys()
+    ) {
         if (_screenState.value.uiState is TipsUiState.Loading) return
         val focus = focusOverride ?: _screenState.value.selectedFocus
         _screenState.update {
@@ -76,12 +83,44 @@ class PersonalizedTipsViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch {
             try {
                 val timestamp = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date())
-                val result = FirebaseAiTipsService.generateTips(
-                    data = data,
-                    gym = gym,
-                    focus = focus,
-                    generatedAtLabel = timestamp
-                )
+                val result: Result<PersonalizedTipsResult> = if (savedKeys.hasAnyKey()) {
+                    val userPrompt = FirebaseAiTipsService.buildUserLogsContext(data, gym, focus)
+                    val sysPrompt = """
+                        You are an evidence-based fitness and weight-management coach inside the Weight Pro Android app.
+                        Analyze ONLY the provided user logs. Never fabricate data or give medical diagnoses.
+                        Return ONLY a valid JSON object matching:
+                        {"headline":"...","summary":"...","tips":[{"title":"...","body":"...","category":"nutrition|workout|weight|hydration|recovery","priority":"high|medium|low","metricHighlight":"...","actionLabel":"...","actionRoute":"food_log|gym|activity|weight_tracker|hydration|sleep|vitals|ai_chat"}],"disclaimer":"..."}
+                    """.trimIndent()
+                    when (val keyRes = NetworkServices.generateJsonWithKeys(savedKeys, sysPrompt, userPrompt)) {
+                        is NetworkServices.AiResult.Success -> {
+                            FirebaseAiTipsService.parseTipsResponse(
+                                rawJson = keyRes.data,
+                                focus = focus,
+                                modelUsed = keyRes.provider,
+                                generatedAtLabel = timestamp
+                            )
+                        }
+                        is NetworkServices.AiResult.Error -> {
+                            val fbRes = FirebaseAiTipsService.generateTips(
+                                data = data,
+                                gym = gym,
+                                focus = focus,
+                                generatedAtLabel = timestamp
+                            )
+                            if (fbRes.isSuccess) fbRes
+                            else Result.failure(
+                                IllegalStateException("${keyRes.message} | Built-in Gemini: ${fbRes.exceptionOrNull()?.message.orEmpty()}")
+                            )
+                        }
+                    }
+                } else {
+                    FirebaseAiTipsService.generateTips(
+                        data = data,
+                        gym = gym,
+                        focus = focus,
+                        generatedAtLabel = timestamp
+                    )
+                }
                 result.fold(
                     onSuccess = { tipsBundle ->
                         withContext(Dispatchers.IO) {

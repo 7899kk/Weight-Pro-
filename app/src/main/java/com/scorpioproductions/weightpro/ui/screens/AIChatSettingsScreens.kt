@@ -1,5 +1,7 @@
 package com.scorpioproductions.weightpro.ui.screens
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -151,8 +155,16 @@ fun AIChatScreen(
                 .padding(horizontal = 12.dp, vertical = 5.dp)
                 .testTag("ai_chat_plan_badge")
         ) {
+            val badgeLabel = when {
+                NetworkServices.sanitizeApiKey(state.apiKeys.geminiApiKey).isNotEmpty() ->
+                    "Direct Gemini Key Active · Chat & Gym Unlimited · Photos: 6/day"
+                state.apiKeys.hasAnyKey() ->
+                    "Saved API Key Active · Chat & Gym Unlimited · Photos: 6/day"
+                else ->
+                    "Free Group Plan · Built-in Gemini · Chat & Gym Unlimited · Photos: 6/day"
+            }
             Text(
-                "Free Group Plan · Built-in Gemini · Chat & Gym Unlimited · Photos: 6/day",
+                badgeLabel,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary
@@ -451,7 +463,11 @@ fun SettingsScreen(
                     icon = Icons.Filled.Lock,
                     tintColors = listOf(AuroraPrimary, AuroraSoftViolet),
                     title = "AI Coach & Backup Keys",
-                    subtitle = if (state.apiKeys.hasAnyKey()) "Your saved key active + built-in Gemini fallback" else "Built-in Gemini active (no key needed)",
+                    subtitle = when {
+                        NetworkServices.sanitizeApiKey(state.apiKeys.geminiApiKey).isNotEmpty() -> "Direct Gemini API key active (no Firebase needed)"
+                        state.apiKeys.hasAnyKey() -> "Your saved key active + built-in Gemini fallback"
+                        else -> "Built-in Gemini active or paste your own key"
+                    },
                     rightLabel = "Manage",
                     onClick = { passInput = ""; passError = null; showPassDialog = true },
                     testTag = "settings_ai_keys_row"
@@ -528,19 +544,27 @@ fun SettingsScreen(
                         else -> "Check"
                     },
                     onClick = {
-                        val upd = state.availableUpdate
-                        if (upd != null) {
-                            val target = upd.apkAssetUrl ?: upd.downloadUrl
-                            val safeUrl = NetworkServices.sanitizeGitHubReleaseUrl(target)
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)))
-                            }
+                        if (state.availableUpdate != null) {
+                            vm.openInAppUpdateDialog()
                         } else {
                             vm.checkForUpdates(manual = true)
                         }
                     },
                     testTag = "settings_check_updates_row"
                 )
+                if (state.availableUpdate != null && !state.updateChecking) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = { vm.checkForUpdates(manual = true) },
+                            modifier = Modifier.testTag("settings_recheck_updates_button")
+                        ) {
+                            Text("Check again", fontSize = 12.sp)
+                        }
+                    }
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 PlanRow(
                     icon = Icons.AutoMirrored.Filled.Logout,
@@ -608,19 +632,37 @@ fun SettingsScreen(
     }
 
     if (showKeysDialog) {
-        var groq by remember { mutableStateOf(state.apiKeys.groqApiKey) }
-        var gemini by remember { mutableStateOf(state.apiKeys.geminiApiKey) }
-        var glm by remember { mutableStateOf(state.apiKeys.glmApiKey) }
-        var openRouter by remember { mutableStateOf(state.apiKeys.openRouterApiKey) }
-        var testStatus by remember { mutableStateOf<String?>(null) }
-        var testingProvider by remember { mutableStateOf<String?>(null) }
+        var groq by remember(showKeysDialog) { mutableStateOf(state.apiKeys.groqApiKey) }
+        var gemini by remember(showKeysDialog) { mutableStateOf(state.apiKeys.geminiApiKey) }
+        var glm by remember(showKeysDialog) { mutableStateOf(state.apiKeys.glmApiKey) }
+        var openRouter by remember(showKeysDialog) { mutableStateOf(state.apiKeys.openRouterApiKey) }
+        var testStatus by remember(showKeysDialog) { mutableStateOf<String?>(null) }
+        var testingProvider by remember(showKeysDialog) { mutableStateOf<String?>(null) }
+
+        fun readClipboardText(): String {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            return cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        }
+
+        fun pasteIntoField(label: String, onReplace: (String) -> Unit) {
+            val rawClip = readClipboardText()
+            val cleaned = NetworkServices.sanitizeApiKey(rawClip)
+            if (cleaned.isEmpty()) {
+                testStatus = "Clipboard is empty. Copy your $label key first."
+                return
+            }
+            onReplace(cleaned)
+            val prefix = cleaned.take(4)
+            testStatus = "Replaced $label with clipboard ($prefix… · ${cleaned.length} chars). Tap Test or Save."
+        }
 
         fun runKeyTest(provider: String, label: String, rawKey: String) {
             if (testingProvider != null) return
             scope.launch {
                 testingProvider = provider
-                testStatus = "Testing $label with a real request..."
                 val sanitized = NetworkServices.sanitizeApiKey(rawKey)
+                val prefix = sanitized.take(4)
+                testStatus = "Testing $label ($prefix… · ${sanitized.length} chars)..."
                 val res = vm.testApiKey(provider, sanitized)
                 testingProvider = null
                 testStatus = when (res) {
@@ -821,18 +863,59 @@ fun SettingsScreen(
                         }
                     }
 
-                    Text("Optional personal keys (used first when saved; falls back to built-in Gemini)", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Direct personal keys (Gemini works without Firebase App Check; stored encrypted on this phone only)", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-                    KeyField("Groq (gsk_...)", groq, { groq = it }, isTesting = testingProvider == "groq", anyTesting = testingProvider != null) {
-                        runKeyTest("groq", "Groq", groq)
-                    }
-                    KeyField("Gemini (AIza...)", gemini, { gemini = it }, isTesting = testingProvider == "gemini", anyTesting = testingProvider != null) {
+                    val geminiDupWarning = if (NetworkServices.hasDuplicateGeminiKey(gemini)) {
+                        "Two Gemini keys look pasted together — tap Clear, then Paste."
+                    } else null
+
+                    KeyField(
+                        label = "Gemini (AIza...)",
+                        value = gemini,
+                        onChange = { gemini = it },
+                        isTesting = testingProvider == "gemini",
+                        anyTesting = testingProvider != null,
+                        warningText = geminiDupWarning,
+                        onPaste = { pasteIntoField("Gemini") { gemini = it } },
+                        onClear = { gemini = ""; testStatus = "Cleared Gemini field. Paste a new key or tap Save to remove." },
+                        testTagPrefix = "key_gemini"
+                    ) {
                         runKeyTest("gemini", "Gemini", gemini)
                     }
-                    KeyField("GLM / Zhipu (id.secret)", glm, { glm = it }, isTesting = testingProvider == "glm", anyTesting = testingProvider != null) {
+                    KeyField(
+                        label = "Groq (gsk_...)",
+                        value = groq,
+                        onChange = { groq = it },
+                        isTesting = testingProvider == "groq",
+                        anyTesting = testingProvider != null,
+                        onPaste = { pasteIntoField("Groq") { groq = it } },
+                        onClear = { groq = ""; testStatus = "Cleared Groq field. Paste a new key or tap Save to remove." },
+                        testTagPrefix = "key_groq"
+                    ) {
+                        runKeyTest("groq", "Groq", groq)
+                    }
+                    KeyField(
+                        label = "GLM / Zhipu (id.secret)",
+                        value = glm,
+                        onChange = { glm = it },
+                        isTesting = testingProvider == "glm",
+                        anyTesting = testingProvider != null,
+                        onPaste = { pasteIntoField("GLM") { glm = it } },
+                        onClear = { glm = ""; testStatus = "Cleared GLM field. Paste a new key or tap Save to remove." },
+                        testTagPrefix = "key_glm"
+                    ) {
                         runKeyTest("glm", "GLM", glm)
                     }
-                    KeyField("OpenRouter (sk-or-...)", openRouter, { openRouter = it }, isTesting = testingProvider == "openrouter", anyTesting = testingProvider != null) {
+                    KeyField(
+                        label = "OpenRouter (sk-or-...)",
+                        value = openRouter,
+                        onChange = { openRouter = it },
+                        isTesting = testingProvider == "openrouter",
+                        anyTesting = testingProvider != null,
+                        onPaste = { pasteIntoField("OpenRouter") { openRouter = it } },
+                        onClear = { openRouter = ""; testStatus = "Cleared OpenRouter field. Paste a new key or tap Save to remove." },
+                        testTagPrefix = "key_openrouter"
+                    ) {
                         runKeyTest("openrouter", "OpenRouter", openRouter)
                     }
                     testStatus?.let {
@@ -841,7 +924,7 @@ fun SettingsScreen(
                             fontSize = 12.sp,
                             color = when {
                                 it.startsWith("✓") -> StatusSuccess
-                                it.startsWith("Testing") -> MaterialTheme.colorScheme.primary
+                                it.startsWith("Testing") || it.startsWith("Replaced") || it.startsWith("Cleared") -> MaterialTheme.colorScheme.primary
                                 else -> StatusError
                             }
                         )
@@ -886,38 +969,73 @@ private fun KeyField(
     onChange: (String) -> Unit,
     isTesting: Boolean,
     anyTesting: Boolean,
+    warningText: String? = null,
+    onPaste: () -> Unit = {},
+    onClear: () -> Unit = {},
+    testTagPrefix: String = "key_field",
     onTest: () -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onChange,
-            label = { Text(label, fontSize = 11.sp, maxLines = 1) },
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                IconButton(onClick = { visible = !visible }) {
-                    Icon(
-                        imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (visible) "Hide key" else "Show key",
-                        modifier = Modifier.size(18.dp)
-                    )
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onChange,
+                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { visible = !visible }, modifier = Modifier.testTag("${testTagPrefix}_visibility")) {
+                        Icon(
+                            imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = if (visible) "Hide key" else "Show key",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.weight(1f).testTag("${testTagPrefix}_input")
+            )
+            FilledTonalButton(
+                onClick = onTest,
+                enabled = !anyTesting && value.isNotBlank(),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.width(74.dp).height(48.dp).testTag("${testTagPrefix}_test")
+            ) {
+                if (isTesting) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Test", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
-            },
-            singleLine = true,
-            modifier = Modifier.weight(1f)
-        )
-        FilledTonalButton(
-            onClick = onTest,
-            enabled = !anyTesting && value.isNotBlank(),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.width(74.dp).height(48.dp)
-        ) {
-            if (isTesting) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-            } else {
-                Text("Test", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            TextButton(
+                onClick = onPaste,
+                enabled = !anyTesting,
+                modifier = Modifier.testTag("${testTagPrefix}_paste")
+            ) {
+                Icon(Icons.Filled.ContentPaste, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Paste & Replace", fontSize = 11.sp, maxLines = 1)
+            }
+            if (value.isNotEmpty()) {
+                TextButton(
+                    onClick = onClear,
+                    enabled = !anyTesting,
+                    modifier = Modifier.testTag("${testTagPrefix}_clear")
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Clear", fontSize = 11.sp, color = StatusError, maxLines = 1)
+                }
+            }
+        }
+        warningText?.let {
+            Text(it, fontSize = 11.sp, color = StatusError)
         }
     }
 }

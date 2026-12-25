@@ -14,3 +14,9 @@
 
 # Keep Retrofit/OkHttp optional warnings quiet (not used directly)
 -dontwarn java.lang.invoke.**
+
+# Keep Firebase App Check & reCAPTCHA Enterprise providers in minified release builds
+-keep class com.google.firebase.appcheck.** { *; }
+-keep class com.google.android.recaptcha.** { *; }
+-dontwarn com.google.android.recaptcha.**
+

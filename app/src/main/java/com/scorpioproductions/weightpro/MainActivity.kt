@@ -254,7 +254,14 @@ fun WeightProApp(
                     popEnterTransition = { fadeIn(animationSpec = tween(140)) },
                     popExitTransition = { fadeOut(animationSpec = tween(100)) }
                 ) {
-                composable("dashboard") { EdgeHomeScreen(state, navigateTop, onDismissUpdate = { vm.dismissUpdateBanner() }) }
+                composable("dashboard") {
+                    EdgeHomeScreen(
+                        state = state,
+                        onNavigate = navigateTop,
+                        onDismissUpdate = { vm.dismissUpdateBanner() },
+                        onOpenUpdate = { vm.openInAppUpdateDialog() }
+                    )
+                }
                 composable("food_log") { FoodLogScreen(state, vm, onOpenSettings = { navigateTop("settings") }) }
                 composable("food_log_scan") { FoodLogScreen(state, vm, autoLaunchPhoto = true, onOpenSettings = { navigateTop("settings") }) }
                 composable("activity") { ActivityScreen(state, vm, onOpenGym = { navigateTop("gym") }) }
@@ -322,6 +329,7 @@ fun WeightProApp(
                     .imePadding()
                     .padding(bottom = if (hideChrome) 76.dp else 90.dp)
             )
+            com.scorpioproductions.weightpro.ui.components.AutoUpdateHost(vm = vm)
             }
         }
     }

@@ -116,6 +116,10 @@ object NetworkServices {
         .trim('"', '\'')
         .trim()
 
+    /** Detects when two Gemini keys were accidentally pasted together (e.g. oldKey + newKey). */
+    internal fun hasDuplicateGeminiKey(raw: String): Boolean =
+        raw.length >= 50 && Regex("AIza[0-9A-Za-z_-]{20,}?").findAll(raw).count() >= 2
+
     internal fun isInvalidGeminiKeyError(code: Int, message: String): Boolean {
         if (code == 401 || code == 403) return true
         if (code == 400) {
@@ -512,6 +516,42 @@ object NetworkServices {
         AiResult.Error("AI providers did not respond (${errors.joinToString("; ")}).")
     }
 
+    /** Generates a JSON object using the user's saved BYO API keys (no chat auto-log protocol injected). */
+    suspend fun generateJsonWithKeys(
+        keys: ApiKeys,
+        systemPrompt: String,
+        userPrompt: String
+    ): AiResult<String> = withContext(Dispatchers.IO) {
+        val glmKey = sanitizeApiKey(keys.glmApiKey)
+        val groqKey = sanitizeApiKey(keys.groqApiKey)
+        val geminiKey = sanitizeApiKey(keys.geminiApiKey)
+        val openRouterKey = sanitizeApiKey(keys.openRouterApiKey)
+        if (glmKey.isEmpty() && groqKey.isEmpty() && geminiKey.isEmpty() && openRouterKey.isEmpty()) {
+            return@withContext AiResult.Error("No backup API key configured.", noKeys = true)
+        }
+        val singleTurn = listOf(ChatMessage(id = "tips_req", role = "user", content = userPrompt, timestamp = ""))
+        val errors = mutableListOf<String>()
+
+        suspend fun tryProvider(label: String, call: suspend () -> AiResult<String>): AiResult.Success<String>? {
+            return when (val r = call()) {
+                is AiResult.Success -> {
+                    val obj = extractJsonObject(r.data)
+                    if (obj != null) AiResult.Success(obj.toString(), r.provider)
+                    else { errors.add("$label: Invalid JSON response"); null }
+                }
+                is AiResult.Error -> { errors.add("$label: ${r.message}"); null }
+            }
+        }
+
+        if (geminiKey.isNotEmpty()) tryProvider("Gemini") {
+            callGemini(geminiKey, systemPrompt, singleTurn, maxTokens = 4096, timeoutMs = 35_000, responseJson = true)
+        }?.let { return@withContext it }
+        if (groqKey.isNotEmpty()) tryProvider("Groq") { callGroq(groqKey, systemPrompt, singleTurn) }?.let { return@withContext it }
+        if (glmKey.isNotEmpty()) tryProvider("GLM") { callGlm(glmKey, systemPrompt, singleTurn) }?.let { return@withContext it }
+        if (openRouterKey.isNotEmpty()) tryProvider("OpenRouter") { callOpenRouter(openRouterKey, systemPrompt, singleTurn) }?.let { return@withContext it }
+        AiResult.Error("Saved AI keys failed (${errors.joinToString("; ")}).")
+    }
+
     /** Analyze a food photo (base64 data URL) using the user's configured vision-capable key. */
     suspend fun analyzeFoodPhoto(
         keys: ApiKeys,
@@ -791,7 +831,7 @@ object NetworkServices {
                 is AiResult.Success -> AiResult.Success("Groq verified & ready (${res.provider})!", "groq")
                 is AiResult.Error -> res
             }
-            "gemini" -> when (val res = callGemini(key, sys, pingTurn, maxTokens = 256, timeoutMs = 15_000)) {
+            "gemini" -> when (val res = callGemini(key, sys, pingTurn, maxTokens = 512, timeoutMs = 15_000)) {
                 is AiResult.Success -> AiResult.Success("Gemini verified & ready (${res.provider})!", "gemini")
                 is AiResult.Error -> res
             }
@@ -1058,7 +1098,8 @@ object NetworkServices {
         sys: String,
         turns: List<ChatMessage>,
         maxTokens: Int = 1500,
-        timeoutMs: Int = 25_000
+        timeoutMs: Int = 25_000,
+        responseJson: Boolean = false
     ): AiResult<String> {
         val key = sanitizeApiKey(rawKey)
         val cleanTurns = sanitizeGeminiTurns(turns)
@@ -1066,8 +1107,8 @@ object NetworkServices {
         var lastError = "Network error"
         for (model in geminiChatModels) {
             val thinkingLvl = geminiThinkingLevelFor(model)
-            val attemptFlags = if (thinkingLvl != null) listOf(true, false) else listOf(false)
-            for (useThinking in attemptFlags) {
+            val attemptFlags = if (thinkingLvl != null || responseJson) listOf(true, false) else listOf(false)
+            for (useExtras in attemptFlags) {
                 val res = runCatching {
                     val payload = buildJsonObject {
                         put("systemInstruction", buildJsonObject {
@@ -1082,10 +1123,15 @@ object NetworkServices {
                             }
                         })
                         put("generationConfig", buildJsonObject {
-                            put("temperature", if (maxTokens <= 256) 0.0 else 0.7)
+                            put("temperature", if (responseJson || maxTokens <= 512) 0.0 else 0.7)
                             put("maxOutputTokens", maxTokens)
-                            if (useThinking && thinkingLvl != null) {
-                                put("thinkingConfig", buildJsonObject { put("thinkingLevel", thinkingLvl) })
+                            if (useExtras) {
+                                if (responseJson) {
+                                    put("responseMimeType", "application/json")
+                                }
+                                if (thinkingLvl != null) {
+                                    put("thinkingConfig", buildJsonObject { put("thinkingLevel", thinkingLvl) })
+                                }
                             }
                         })
                     }.toString()
@@ -1116,7 +1162,7 @@ object NetworkServices {
                 val triple = res.getOrNull()
                 triple?.first?.let { return it }
                 res.exceptionOrNull()?.let { lastError = formatNetworkError(it) }
-                if (useThinking && triple?.third == 400) continue
+                if (useExtras && triple?.third == 400) continue
                 break
             }
         }
@@ -1196,6 +1242,7 @@ object NetworkServices {
     private const val GITHUB_REPO = "7899kk/Weight-Pro-"
     const val GITHUB_RELEASES_URL = "https://github.com/$GITHUB_REPO/releases"
     private const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
+    private const val GITHUB_RELEASES_LIST_API = "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=5"
 
     data class AppUpdateInfo(
         val tagName: String,
@@ -1247,14 +1294,14 @@ object NetworkServices {
         }
     }
 
-    internal fun parseLatestReleaseJson(
-        body: String,
+    internal fun parseReleaseObject(
+        obj: JsonObject,
         currentVersionName: String,
-        currentBuildNumber: Int
+        currentBuildNumber: Int,
+        allowPrerelease: Boolean = false
     ): AppUpdateInfo? = runCatching {
-        val obj = json.parseToJsonElement(body).jsonObject
         if (obj["draft"]?.jsonPrimitive?.let { it.booleanOrNull == true || it.contentOrNull == "true" } == true) return@runCatching null
-        if (obj["prerelease"]?.jsonPrimitive?.let { it.booleanOrNull == true || it.contentOrNull == "true" } == true) return@runCatching null
+        if (!allowPrerelease && obj["prerelease"]?.jsonPrimitive?.let { it.booleanOrNull == true || it.contentOrNull == "true" } == true) return@runCatching null
         val tag = obj["tag_name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: return@runCatching null
         if (!isNewerRelease(tag, currentVersionName, currentBuildNumber)) return@runCatching null
@@ -1277,23 +1324,62 @@ object NetworkServices {
         )
     }.getOrNull()
 
+    internal fun parseLatestReleaseJson(
+        body: String,
+        currentVersionName: String,
+        currentBuildNumber: Int
+    ): AppUpdateInfo? = runCatching {
+        parseReleaseObject(json.parseToJsonElement(body).jsonObject, currentVersionName, currentBuildNumber, allowPrerelease = false)
+    }.getOrNull()
+
+    /** Parses /releases?per_page=N and returns the newest non-draft release ahead of the installed build. */
+    internal fun parseReleasesListJson(
+        body: String,
+        currentVersionName: String,
+        currentBuildNumber: Int
+    ): AppUpdateInfo? = runCatching {
+        val arr = json.parseToJsonElement(body).jsonArray
+        for (el in arr) {
+            val obj = el as? JsonObject ?: continue
+            val parsed = parseReleaseObject(obj, currentVersionName, currentBuildNumber, allowPrerelease = true)
+            if (parsed != null) return@runCatching parsed
+        }
+        null
+    }.getOrNull()
+
     suspend fun checkLatestGitHubRelease(
         currentVersionName: String = BuildConfig.VERSION_NAME,
         currentBuildNumber: Int = BuildConfig.BUILD_NUMBER
     ): AiResult<AppUpdateInfo?> = withContext(Dispatchers.IO) {
+        val headers = mapOf(
+            "Accept" to "application/vnd.github+json",
+            "Cache-Control" to "no-cache",
+            "Pragma" to "no-cache",
+            "User-Agent" to "WeightPro-Android/${BuildConfig.VERSION_NAME}"
+        )
         runCatching {
             val (code, body) = httpRequest(
                 GITHUB_LATEST_RELEASE_API,
                 method = "GET",
-                headers = mapOf(
-                    "Accept" to "application/vnd.github+json",
-                    "Cache-Control" to "no-cache",
-                    "User-Agent" to "WeightPro-Android/${BuildConfig.VERSION_NAME}"
-                ),
+                headers = headers,
                 timeoutMs = 10_000
             )
             if (code == 404) {
-                return@runCatching AiResult.Error("No published GitHub release found yet. Confirm GitHub Actions completed the Release job on this public repo.")
+                // Fallback for repos where releases weren't marked --latest or are prereleases.
+                val (listCode, listBody) = httpRequest(
+                    GITHUB_RELEASES_LIST_API,
+                    method = "GET",
+                    headers = headers,
+                    timeoutMs = 10_000
+                )
+                if (listCode in 200..299) {
+                    val hasAnyRelease = runCatching { json.parseToJsonElement(listBody).jsonArray.isNotEmpty() }.getOrDefault(false)
+                    if (hasAnyRelease) {
+                        val fallbackInfo = parseReleasesListJson(listBody, currentVersionName, currentBuildNumber)
+                        return@runCatching AiResult.Success(fallbackInfo, "GitHub")
+                    }
+                }
+                return@runCatching AiResult.Error("No published GitHub release found yet. Confirm GitHub Actions completed the Release job on $GITHUB_REPO.")
             }
             if (code == 403 || code == 429) {
                 return@runCatching AiResult.Error("GitHub rate limit reached (HTTP $code). Wait a few minutes and retry.")

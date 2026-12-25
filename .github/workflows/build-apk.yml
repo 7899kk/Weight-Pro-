@@ -51,8 +51,26 @@ jobs:
           set -euo pipefail
           chmod +x ./gradlew
           if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Firebase config restored from the GOOGLE_SERVICES_JSON secret."
+            if python3 - "$GOOGLE_SERVICES_JSON" <<'PY'
+          import json, sys
+          raw = sys.argv[1]
+          try:
+              cfg = json.loads(raw)
+              pid = cfg.get("project_info", {}).get("project_id", "")
+          except Exception:
+              pid = ""
+          bad = (not pid) or ("placeholder" in pid.lower()) or ("remixed-project-id" in pid.lower())
+          if bad:
+              sys.exit(1)
+          PY
+            then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+              echo "Firebase config restored from the GOOGLE_SERVICES_JSON secret."
+            elif [ -f "app/google-services.json" ]; then
+              echo "::warning::GOOGLE_SERVICES_JSON secret is invalid or a placeholder; keeping committed app/google-services.json."
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            fi
           elif [ -f "app/google-services.json" ]; then
             echo "Using committed app/google-services.json from repository."
           else
@@ -79,7 +97,26 @@ jobs:
           PY
             echo "::warning::No GOOGLE_SERVICES_JSON secret or committed app/google-services.json found. The APK uses a placeholder Firebase config, so built-in Gemini AI and App Check will not work."
           fi
-          python3 -c 'import json; d = json.load(open("app/google-services.json")); print("Firebase project_id:", d["project_info"]["project_id"])'
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          d = json.load(open("app/google-services.json"))
+          pid = d["project_info"]["project_id"]
+          print("Firebase project_id:", pid)
+          if "placeholder" in pid.lower() or "remixed-project-id" in pid.lower():
+              print("::warning::Firebase project_id is a placeholder — built-in Gemini AI will fail in this APK.")
+          cfg_xml = pathlib.Path("app/src/main/res/values/firebase_applet_config.xml")
+          if cfg_xml.is_file():
+              root = ET.fromstring(cfg_xml.read_text(encoding="utf-8"))
+              key = next((el.text or "" for el in root.findall("string") if el.attrib.get("name") == "recaptcha_site_key"), "").strip()
+              if not key:
+                  print("::warning::recaptcha_site_key is blank in firebase_applet_config.xml — release App Check will fail.")
+              elif key.lower() == "recaptcha-site-key-pending-publish":
+                  print("::warning::recaptcha_site_key is still 'recaptcha-site-key-pending-publish' — release App Check will fail.")
+              else:
+                  print("reCAPTCHA Enterprise site key: present (length", len(key), ")")
+          else:
+              print("::warning::app/src/main/res/values/firebase_applet_config.xml is missing — release App Check will fail.")
+          PY
 
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
@@ -134,7 +171,7 @@ jobs:
             cp "$AAB" "$FINAL_AAB"
             echo "signed_mode=debug" >> "$GITHUB_OUTPUT"
           fi
-          "$APKSIGNER" verify --min-sdk-version 21 "$APK"
+          "$APKSIGNER" verify --min-sdk-version 21 --print-certs "$APK" | grep -E "Signer #1 certificate (SHA-256|SHA-1)" || true
           "$ZIPALIGN" -c -v 4 "$APK" | tail -n 3
           echo "apk_filename=$(basename "$APK")" >> "$GITHUB_OUTPUT"
           echo "aab_filename=$(basename "$FINAL_AAB")" >> "$GITHUB_OUTPUT"
