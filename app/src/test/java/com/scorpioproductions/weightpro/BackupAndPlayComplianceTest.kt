@@ -138,7 +138,8 @@ class BackupAndPlayComplianceTest {
         assertTrue(ns.isNewerRelease("v1.6.4", "1.6.3", 0))
         assertTrue(ns.isNewerRelease("v1.6.3-build.15", "1.6.3", 14))
         assertFalse(ns.isNewerRelease("v1.6.3-build.14", "1.6.3", 14))
-        assertFalse("Play/local build (0) must not prompt on same-version CI tag", ns.isNewerRelease("v1.6.3-build.15", "1.6.3", 0))
+        assertTrue("Local/AI Studio build (0) must detect newer same-version CI tag", ns.isNewerRelease("v1.6.3-build.15", "1.6.3", 0))
+        assertFalse("Same version and build 0 must not prompt", ns.isNewerRelease("v1.6.3", "1.6.3", 0))
 
         assertEquals(
             ns.GITHUB_RELEASES_URL,

@@ -98,7 +98,8 @@ jobs:
           set -euo pipefail
           OUT="$RUNNER_TEMP/out"
           mkdir -p "$OUT"
-          TOOLS="$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -n 1)"
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          TOOLS="$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)"
           ZIPALIGN="$TOOLS/zipalign"
           APKSIGNER="$TOOLS/apksigner"
           VERSION_NAME="$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
@@ -127,7 +128,7 @@ jobs:
             jarsigner -verify -certs "$FINAL_AAB" | tail -n 3
             echo "signed_mode=release" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Keystore secrets are not set. Signing with a temporary debug key for testing only."
+            echo "::warning::Keystore secrets are not set. Signing with a temporary debug key — Android will block in-place updates across runs until KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD are configured in GitHub Secrets."
             keytool -genkeypair -v -keystore "$KS" -alias "$ALIAS" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
             "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass pass:android --key-pass pass:android --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$ALIGNED"
             cp "$AAB" "$FINAL_AAB"
@@ -138,6 +139,47 @@ jobs:
           echo "apk_filename=$(basename "$APK")" >> "$GITHUB_OUTPUT"
           echo "aab_filename=$(basename "$FINAL_AAB")" >> "$GITHUB_OUTPUT"
           ls -l "$OUT"
+
+      - name: Verify no private API keys in source, APK & AAB
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys, zipfile
+
+          patterns = {
+              "groq_key": re.compile(r"gsk_[A-Za-z0-9]{12,}"),
+              "openrouter_key": re.compile(r"sk-or-v1-[A-Za-z0-9]{12,}"),
+              "openai_key": re.compile(r"sk-proj-[A-Za-z0-9]{12,}"),
+              "github_token": re.compile(r"(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"),
+              "google_api_key": re.compile(r"AIza[0-9A-Za-z_-]{35}"),
+              "private_key_pem": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+              "builtin_secret": re.compile(r"__BUILTIN_"),
+          }
+          hits = []
+          for p in pathlib.Path("app/src/main").rglob("*"):
+              if not p.is_file() or p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".ttf", ".otf", ".ico", ".jar"}:
+                  continue
+              text = p.read_text(encoding="utf-8", errors="ignore")
+              for name, rx in patterns.items():
+                  if rx.search(text):
+                      hits.append(f"source:{p}:{name}")
+
+          import os
+          out_dir = pathlib.Path(os.environ["RUNNER_TEMP"]) / "out"
+          for pkg in sorted(list(out_dir.glob("*.apk")) + list(out_dir.glob("*.aab"))):
+              with zipfile.ZipFile(pkg) as z:
+                  for entry in z.namelist():
+                      if not (entry.endswith(".dex") or entry.startswith("assets/") or entry.startswith("base/assets/")):
+                          continue
+                      data = z.read(entry).decode("latin-1", errors="ignore")
+                      for name, rx in patterns.items():
+                          if rx.search(data):
+                              hits.append(f"{pkg.name}:{entry}:{name}")
+
+          if hits:
+              print("::error::Private key material detected:\n" + "\n".join(hits))
+              sys.exit(1)
+          print("Secret scan passed: zero private API keys found in source, APK dex/assets, or AAB dex/assets.")
+          PY
 
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4

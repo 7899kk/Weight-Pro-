@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -1232,9 +1233,9 @@ object NetworkServices {
         if (remote.major != current.major) return remote.major > current.major
         if (remote.minor != current.minor) return remote.minor > current.minor
         if (remote.patch != current.patch) return remote.patch > current.patch
-        // Only compare CI build numbers when installed app came from a CI build (currentBuildNumber > 0)
-        // so Play Store / local builds don't prompt on same-version -build.N GitHub tags.
-        return currentBuildNumber > 0 && remote.build > currentBuildNumber
+        // Compare CI build numbers so both local/AI Studio installs (build 0) and older CI builds
+        // detect newer vX.Y.Z-build.N releases; installing the CI build sets BUILD_NUMBER = N to stop re-prompting.
+        return remote.build > currentBuildNumber
     }
 
     internal fun sanitizeGitHubReleaseUrl(rawUrl: String?): String {
@@ -1252,8 +1253,8 @@ object NetworkServices {
         currentBuildNumber: Int
     ): AppUpdateInfo? = runCatching {
         val obj = json.parseToJsonElement(body).jsonObject
-        if (obj["draft"]?.jsonPrimitive?.contentOrNull == "true") return@runCatching null
-        if (obj["prerelease"]?.jsonPrimitive?.contentOrNull == "true") return@runCatching null
+        if (obj["draft"]?.jsonPrimitive?.let { it.booleanOrNull == true || it.contentOrNull == "true" } == true) return@runCatching null
+        if (obj["prerelease"]?.jsonPrimitive?.let { it.booleanOrNull == true || it.contentOrNull == "true" } == true) return@runCatching null
         val tag = obj["tag_name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: return@runCatching null
         if (!isNewerRelease(tag, currentVersionName, currentBuildNumber)) return@runCatching null
@@ -1286,12 +1287,16 @@ object NetworkServices {
                 method = "GET",
                 headers = mapOf(
                     "Accept" to "application/vnd.github+json",
+                    "Cache-Control" to "no-cache",
                     "User-Agent" to "WeightPro-Android/${BuildConfig.VERSION_NAME}"
                 ),
                 timeoutMs = 10_000
             )
             if (code == 404) {
-                return@runCatching AiResult.Error("No public GitHub release found yet. Confirm GitHub Actions published a Release and the repo is public.")
+                return@runCatching AiResult.Error("No published GitHub release found yet. Confirm GitHub Actions completed the Release job on this public repo.")
+            }
+            if (code == 403 || code == 429) {
+                return@runCatching AiResult.Error("GitHub rate limit reached (HTTP $code). Wait a few minutes and retry.")
             }
             if (code !in 200..299) return@runCatching AiResult.Error("Update check failed (HTTP $code)")
             val info = parseLatestReleaseJson(body, currentVersionName, currentBuildNumber)

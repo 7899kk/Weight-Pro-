@@ -247,10 +247,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     is NetworkServices.AiResult.Success -> {
                         val update = result.data
                         if (update != null) {
+                            val keepDismissed = !manual &&
+                                cur.updateBannerDismissed &&
+                                cur.availableUpdate?.tagName == update.tagName
                             cur.copy(
                                 updateChecking = false,
                                 availableUpdate = update,
-                                updateBannerDismissed = false,
+                                updateBannerDismissed = keepDismissed,
                                 updateStatusMessage = "Update available: v${update.versionLabel}"
                             )
                         } else {
