@@ -211,6 +211,8 @@ class ApiAndQuotaTest {
         assertEquals("LOW", NetworkServices.geminiThinkingLevelFor("gemini-3.8-flash"))
         assertEquals("LOW", NetworkServices.geminiThinkingLevelFor("gemini-3.6-flash"))
         assertEquals("MINIMAL", NetworkServices.geminiThinkingLevelFor("gemini-3.5-flash-lite"))
+        assertEquals("gemini-3.5-flash-lite", NetworkServices.geminiVisionModels.first())
+        assertTrue(NetworkServices.geminiVisionModels.none { it in deprecatedGemini })
     }
 
     @Test

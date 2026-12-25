@@ -633,18 +633,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(barcodeError = null, barcodeResult = null, barcodeLoading = false) }
     }
 
+    private var photoScanJob: kotlinx.coroutines.Job? = null
+
     // ---- AI Food Photo Analysis (Free Group Plan: 6 photo credits/day per member) ----
     fun analyzeFoodPhoto(uri: Uri, userHint: String = "") {
-        viewModelScope.launch {
+        photoScanJob?.cancel()
+        photoScanJob = viewModelScope.launch {
             val today = DateUtils.todayStr()
             // Always reload today's counter so leaving the app open past midnight resets credits cleanly.
             val currentUsage = withContext(Dispatchers.IO) { repo.loadDailyImageUsage(today) }
             val usedTodayCount = currentUsage.values.sum()
-            val preview = repo.decodePreviewBitmap(uri, 512)
+            // Single 768px decode reused for both preview & AI upload — cuts local decode & mobile upload latency dramatically.
+            val scanBitmap = repo.decodePreviewBitmap(uri, 768)
             _state.update {
                 it.copy(
                     photoPreviewUri = uri,
-                    photoPreviewBitmap = preview,
+                    photoPreviewBitmap = scanBitmap,
                     photoUserHint = userHint,
                     imageScansTodayByProvider = currentUsage,
                     providerRemainingToday = NetworkServices.getAllLiveRemaining()
@@ -661,6 +665,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            if (scanBitmap == null) {
+                _state.update { st -> st.copy(photoLoading = false, photoError = "Could not read that image.") }
+                return@launch
+            }
+
             _state.update {
                 it.copy(
                     photoLoading = true,
@@ -669,24 +678,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
 
-            val aiBitmap = repo.decodePreviewBitmap(uri, 1024)
-            if (aiBitmap == null) {
-                _state.update { st -> st.copy(photoLoading = false, photoError = "Could not read that image.") }
-                return@launch
-            }
             val res = try {
                 val savedKeys = _state.value.apiKeys
                 if (savedKeys.hasAnyKey()) {
-                    val dataUrl = repo.compressBitmapToBase64DataUrl(aiBitmap).getOrNull()
+                    val dataUrl = repo.compressBitmapToBase64DataUrl(scanBitmap).getOrNull()
                     val keyRes = if (dataUrl != null) {
                         NetworkServices.analyzeFoodPhoto(savedKeys, dataUrl, userHint)
                     } else {
                         NetworkServices.AiResult.Error("Could not compress this image for upload.")
                     }
-                    if (keyRes is NetworkServices.AiResult.Success) {
+                    // When the user explicitly added their own Gemini API key, don't stall for 60s on Firebase App Check.
+                    if (keyRes is NetworkServices.AiResult.Success || NetworkServices.sanitizeApiKey(savedKeys.geminiApiKey).isNotEmpty()) {
                         keyRes
                     } else {
-                        val fbRes = FirebaseAiService.analyzeFoodPhoto(aiBitmap, userHint)
+                        val fbRes = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                            FirebaseAiService.analyzeFoodPhoto(scanBitmap, userHint)
+                        } ?: NetworkServices.AiResult.Error("Built-in Gemini timed out.")
                         when {
                             fbRes is NetworkServices.AiResult.Success -> fbRes
                             keyRes is NetworkServices.AiResult.Error && fbRes is NetworkServices.AiResult.Error ->
@@ -695,10 +702,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                 } else {
-                    FirebaseAiService.analyzeFoodPhoto(aiBitmap, userHint)
+                    FirebaseAiService.analyzeFoodPhoto(scanBitmap, userHint)
                 }
-            } finally {
-                if (aiBitmap !== preview && !aiBitmap.isRecycled) aiBitmap.recycle()
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                NetworkServices.AiResult.Error(e.message ?: "Photo scan failed. Please try again.")
             }
             when (res) {
                 is NetworkServices.AiResult.Success -> {
@@ -735,6 +744,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearPhotoState() {
+        photoScanJob?.cancel()
+        photoScanJob = null
         _state.update {
             it.copy(
                 photoError = null,

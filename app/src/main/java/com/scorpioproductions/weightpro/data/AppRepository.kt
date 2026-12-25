@@ -335,14 +335,17 @@ class AppRepository(private val context: Context) {
      * Compress an already-decoded EXIF-corrected bitmap to a crisp JPEG base64 data URL
      * without re-reading or re-decoding the source URI.
      */
-    suspend fun compressBitmapToBase64DataUrl(bitmap: Bitmap): Result<String> =
+    suspend fun compressBitmapToBase64DataUrl(
+        bitmap: Bitmap,
+        initialQuality: Int = 72,
+        maxRawBytes: Int = 240_000
+    ): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val baos = ByteArrayOutputStream()
-                var quality = 85
+                var quality = initialQuality.coerceIn(50, 90)
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
-                // Keep payload under ~1.2 MB raw so vision APIs accept it quickly and reliably.
-                while (baos.size() > 1_200_000 && quality > 55) {
+                while (baos.size() > maxRawBytes && quality > 45) {
                     baos.reset()
                     quality -= 10
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)

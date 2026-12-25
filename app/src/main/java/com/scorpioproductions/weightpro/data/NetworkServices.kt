@@ -45,6 +45,11 @@ object NetworkServices {
         "gemini-3.8-flash",
         "gemini-3.6-flash"
     )
+    // Fastest vision-capable Gemini model first (MINIMAL thinking) for ~5-6s food photo scans.
+    internal val geminiVisionModels = listOf(
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen"
+    )
     private val groqChatModels = listOf(
         "llama-3.3-70b-versatile",
         "llama-3.1-8b-instant",
@@ -244,11 +249,12 @@ object NetworkServices {
         method: String = "GET",
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
-        timeoutMs: Int = 25_000
+        timeoutMs: Int = 25_000,
+        connectTimeoutMs: Int = timeoutMs
     ): HttpResponse {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = method
-            connectTimeout = timeoutMs
+            connectTimeout = connectTimeoutMs
             readTimeout = timeoutMs
             instanceFollowRedirects = true
             useCaches = false
@@ -579,11 +585,21 @@ object NetworkServices {
         }
         val errors = mutableListOf<String>()
 
-        // 1. Gemini Vision (strongest multi-item Indian plate recognition & native JSON mode)
+        // 1. Gemini Vision (fast MINIMAL-thinking model first, strict 18s total budget so it never hangs)
         if (geminiKey.isNotEmpty()) {
-            for (model in geminiChatModels) {
+            val deadlineMs = System.currentTimeMillis() + 18_000L
+            for (model in geminiVisionModels) {
+                val remainingMs = (deadlineMs - System.currentTimeMillis()).toInt()
+                if (remainingMs < 2_000) {
+                    errors.add("Gemini: Timed out")
+                    break
+                }
+                val perAttemptReadMs = remainingMs.coerceAtMost(10_000)
+                val perAttemptConnectMs = remainingMs.coerceAtMost(5_000)
                 var fatalAuth = false
                 for (useExtras in listOf(true, false)) {
+                    val leftMs = (deadlineMs - System.currentTimeMillis()).toInt()
+                    if (leftMs < 2_000) break
                     val res = runCatching {
                         val payload = buildJsonObject {
                             put("contents", buildJsonArray {
@@ -602,7 +618,7 @@ object NetworkServices {
                             })
                             put("generationConfig", buildJsonObject {
                                 put("temperature", 0.0)
-                                put("maxOutputTokens", 4096)
+                                put("maxOutputTokens", 1400)
                                 if (useExtras) {
                                     put("responseMimeType", "application/json")
                                     geminiThinkingLevelFor(model)?.let { lvl ->
@@ -617,7 +633,8 @@ object NetworkServices {
                             method = "POST",
                             headers = mapOf("x-goog-api-key" to geminiKey),
                             body = payload,
-                            timeoutMs = 35_000
+                            timeoutMs = leftMs.coerceAtMost(perAttemptReadMs),
+                            connectTimeoutMs = leftMs.coerceAtMost(perAttemptConnectMs)
                         )
                         recordLiveRemaining("gemini", resp.rateLimitRemaining)
                         if (resp.code !in 200..299) {
@@ -681,7 +698,8 @@ object NetworkServices {
                             method = "POST",
                             headers = mapOf("Authorization" to "Bearer $groqKey"),
                             body = payload,
-                            timeoutMs = 35_000
+                            timeoutMs = 12_000,
+                            connectTimeoutMs = 5_000
                         )
                         recordLiveRemaining("groq", resp.rateLimitRemaining)
                         if (resp.code !in 200..299) {
@@ -741,7 +759,8 @@ object NetworkServices {
                             method = "POST",
                             headers = mapOf("Authorization" to "Bearer $glmKey"),
                             body = payload,
-                            timeoutMs = 35_000
+                            timeoutMs = 12_000,
+                            connectTimeoutMs = 5_000
                         )
                         recordLiveRemaining("glm", resp.rateLimitRemaining)
                         if (resp.code !in 200..299) {
@@ -796,7 +815,8 @@ object NetworkServices {
                             "X-Title" to "WEIGHT PRO"
                         ),
                         body = payload,
-                        timeoutMs = 35_000
+                        timeoutMs = 12_000,
+                        connectTimeoutMs = 5_000
                     )
                     recordLiveRemaining("openrouter", resp.rateLimitRemaining)
                     if (resp.code !in 200..299) {
