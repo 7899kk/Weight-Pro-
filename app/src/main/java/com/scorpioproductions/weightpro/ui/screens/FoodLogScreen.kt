@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -392,6 +394,12 @@ fun FoodLogScreen(
         BarcodeDialog(
             state = state,
             onLookup = { vm.lookupBarcode(it) },
+            onClearState = { vm.clearBarcodeState() },
+            onScanWrapperPhoto = {
+                vm.clearBarcodeState()
+                showBarcodeDialog = false
+                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
             onDismiss = { vm.clearBarcodeState(); showBarcodeDialog = false },
             onAddProduct = { prod, qty, unit ->
                 val item = FoodItem(
@@ -660,6 +668,8 @@ private fun CustomFoodDialog(onDismiss: () -> Unit, onSave: (String, Double, Dou
 private fun BarcodeDialog(
     state: AppUiState,
     onLookup: (String) -> Unit,
+    onClearState: () -> Unit,
+    onScanWrapperPhoto: () -> Unit,
     onDismiss: () -> Unit,
     onAddProduct: (BarcodeProduct, Double, String) -> Unit
 ) {
@@ -670,6 +680,8 @@ private fun BarcodeDialog(
     val servingUnit = parsedServing?.second ?: "g"
     var servingText by remember(prod) { mutableStateOf(FoodPortions.formatPortionNumber(baseServing)) }
     var selectedFraction by remember(prod) { mutableStateOf<Double?>(1.0) }
+    val cleanedCode = remember(code) { code.replace(Regex("[\\s-]"), "") }
+    val canSearch = cleanedCode.isNotBlank() && !state.barcodeLoading
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -683,18 +695,44 @@ private fun BarcodeDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
-                    value = code, onValueChange = { code = it },
+                    value = code,
+                    onValueChange = {
+                        code = it
+                        if (state.barcodeError != null || state.barcodeResult != null) {
+                            onClearState()
+                        }
+                    },
                     label = { Text("6–14 digit barcode") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Search
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { if (canSearch) onLookup(cleanedCode) }
+                    ),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("barcode_input")
                 )
                 OutlinedButton(
-                    onClick = { onLookup(code) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    enabled = !state.barcodeLoading
+                    onClick = { onLookup(cleanedCode) },
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("barcode_search_button"),
+                    enabled = canSearch
                 ) {
                     if (state.barcodeLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     else Text("Search Open Food Facts")
+                }
+                OutlinedButton(
+                    onClick = onScanWrapperPhoto,
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("barcode_scan_photo_button"),
+                    enabled = !state.barcodeLoading
+                ) {
+                    Icon(
+                        Icons.Filled.CameraAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Scan wrapper with AI")
                 }
                 state.barcodeError?.let { Text(it, color = StatusError, style = MaterialTheme.typography.bodyMedium) }
                 if (prod != null) {
@@ -705,7 +743,10 @@ private fun BarcodeDialog(
                     val scaledP = ((prod.proteinPer100g * factor) * 10.0).roundToInt() / 10.0
                     val scaledC = ((prod.carbsPer100g * factor) * 10.0).roundToInt() / 10.0
                     val scaledF = ((prod.fatPer100g * factor) * 10.0).roundToInt() / 10.0
-                    EdgeCard(padding = 12.dp) {
+                    EdgeCard(
+                        padding = 12.dp,
+                        modifier = Modifier.testTag("barcode_result_card")
+                    ) {
                         Text(prod.name, fontWeight = FontWeight.SemiBold)
                         if (prod.brand.isNotBlank()) Text(prod.brand, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Text("${prod.caloriesPer100g.roundToInt()} kcal / 100g · P ${prod.proteinPer100g}g · C ${prod.carbsPer100g}g · F ${prod.fatPer100g}g", fontSize = 12.sp)

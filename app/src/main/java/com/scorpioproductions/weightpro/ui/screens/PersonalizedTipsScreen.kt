@@ -238,7 +238,11 @@ fun PersonalizedTipsScreen(
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Text(
-                                        text = "Reviewing your weight trend, meals, macros, workouts, water, and sleep with built-in Gemini.",
+                                        text = if (state.apiKeys.geminiApiKey.isNotBlank()) {
+                                            "Reviewing your weight trend, meals, macros, workouts, water, and sleep with your Gemini API key."
+                                        } else {
+                                            "Reviewing your weight trend, meals, macros, workouts, water, and sleep with built-in Gemini."
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

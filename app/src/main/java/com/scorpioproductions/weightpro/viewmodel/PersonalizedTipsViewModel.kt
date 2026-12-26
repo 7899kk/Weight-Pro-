@@ -88,8 +88,8 @@ class PersonalizedTipsViewModel(application: Application) : AndroidViewModel(app
                     val sysPrompt = """
                         You are an evidence-based fitness and weight-management coach inside the Weight Pro Android app.
                         Analyze ONLY the provided user logs. Never fabricate data or give medical diagnoses.
-                        Return ONLY a valid JSON object matching:
-                        {"headline":"...","summary":"...","tips":[{"title":"...","body":"...","category":"nutrition|workout|weight|hydration|recovery","priority":"high|medium|low","metricHighlight":"...","actionLabel":"...","actionRoute":"food_log|gym|activity|weight_tracker|hydration|sleep|vitals|ai_chat"}],"disclaimer":"..."}
+                        Generate 3 to 5 concise, actionable tips. Return ONLY a valid JSON object matching:
+                        {"headline":"short headline","summary":"1-2 sentence overview","tips":[{"title":"short title","body":"1-2 practical sentences","category":"nutrition|workout|weight|hydration|recovery","priority":"high|medium|low","metricHighlight":"exact stat from logs or empty","actionLabel":"short button text","actionRoute":"food_log|gym|activity|weight_tracker|hydration|sleep|vitals|ai_chat"}],"disclaimer":"For general wellness and fitness guidance only — not medical advice."}
                     """.trimIndent()
                     when (val keyRes = NetworkServices.generateJsonWithKeys(savedKeys, sysPrompt, userPrompt)) {
                         is NetworkServices.AiResult.Success -> {
@@ -101,16 +101,22 @@ class PersonalizedTipsViewModel(application: Application) : AndroidViewModel(app
                             )
                         }
                         is NetworkServices.AiResult.Error -> {
-                            val fbRes = FirebaseAiTipsService.generateTips(
-                                data = data,
-                                gym = gym,
-                                focus = focus,
-                                generatedAtLabel = timestamp
-                            )
-                            if (fbRes.isSuccess) fbRes
-                            else Result.failure(
-                                IllegalStateException("${keyRes.message} | Built-in Gemini: ${fbRes.exceptionOrNull()?.message.orEmpty()}")
-                            )
+                            if (NetworkServices.sanitizeApiKey(savedKeys.geminiApiKey).isNotEmpty()) {
+                                Result.failure(IllegalStateException(keyRes.message))
+                            } else {
+                                val fbRes = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                                    FirebaseAiTipsService.generateTips(
+                                        data = data,
+                                        gym = gym,
+                                        focus = focus,
+                                        generatedAtLabel = timestamp
+                                    )
+                                } ?: Result.failure(IllegalStateException("Built-in Gemini timed out."))
+                                if (fbRes.isSuccess) fbRes
+                                else Result.failure(
+                                    IllegalStateException("${keyRes.message} | Built-in Gemini: ${fbRes.exceptionOrNull()?.message.orEmpty()}")
+                                )
+                            }
                         }
                     }
                 } else {

@@ -40,8 +40,8 @@ object NetworkServices {
         "https://api.z.ai/api/paas/v4"
     )
     internal val geminiChatModels = listOf(
-        "gemini-4-hydrogen",
         "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
         "gemini-3.8-flash",
         "gemini-3.6-flash"
     )
@@ -419,64 +419,137 @@ object NetworkServices {
         else -> false
     }
 
-    /** Real barcode lookup via Open Food Facts (no API key required). */
+    internal fun buildBarcodeCandidates(rawCode: String): List<String> {
+        val code = rawCode.replace(Regex("[\\s-]"), "")
+        if (!Regex("^\\d{6,14}$").matches(code)) return emptyList()
+        return buildList {
+            add(code)
+            if (code.length == 12) add("0$code")
+            if (code.length == 13 && code.startsWith("0")) add(code.removePrefix("0"))
+        }.distinct()
+    }
+
+    internal fun parseOpenFoodFactsProduct(body: String, fallbackCode: String): BarcodeProduct? = runCatching {
+        val root = json.parseToJsonElement(body).jsonObject
+        val status = root["status"]?.jsonPrimitive?.contentOrNull
+        if (status == "0") return@runCatching null
+        val product = root["product"]?.jsonObject ?: return@runCatching null
+        val n = product["nutriments"]?.jsonObject ?: JsonObject(emptyMap())
+        val servingSizeText = product["serving_size"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val rawServingQty = product["serving_quantity"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val rawServingUnit = product["serving_quantity_unit"]?.jsonPrimitive?.contentOrNull?.trim()
+            ?.takeIf { it.isNotBlank() } ?: "g"
+        val serving = when {
+            servingSizeText.isNotBlank() -> servingSizeText
+            rawServingQty.isNotBlank() -> {
+                if (rawServingQty.any { it.isLetter() }) rawServingQty else "$rawServingQty $rawServingUnit"
+            }
+            else -> product["quantity"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        }
+        val bareServingGrams = product["serving_quantity"]?.asDoubleSafe()
+            ?.takeIf { it > 0.0 && it <= 5000.0 }
+        val servingGrams = com.scorpioproductions.weightpro.domain.FoodPortions
+            .parseServingGrams(servingSizeText.ifBlank { serving })?.first?.toDouble()?.takeIf { it > 0.0 }
+            ?: bareServingGrams
+        val to100 = if (servingGrams != null) 100.0 / servingGrams else 0.0
+
+        val protein = n["proteins_100g"]?.asDoubleSafe()?.takeIf { it > 0 }
+            ?: n["proteins_serving"]?.asDoubleSafe()?.takeIf { it > 0 && to100 > 0 }?.times(to100)
+            ?: 0.0
+        val carbs = n["carbohydrates_100g"]?.asDoubleSafe()?.takeIf { it > 0 }
+            ?: n["carbohydrates_serving"]?.asDoubleSafe()?.takeIf { it > 0 && to100 > 0 }?.times(to100)
+            ?: 0.0
+        val fat = n["fat_100g"]?.asDoubleSafe()?.takeIf { it > 0 }
+            ?: n["fat_serving"]?.asDoubleSafe()?.takeIf { it > 0 && to100 > 0 }?.times(to100)
+            ?: 0.0
+        val atwater = (protein * 4.0) + (carbs * 4.0) + (fat * 9.0)
+        val kcal = n["energy-kcal_100g"]?.asDoubleSafe()?.takeIf { it > 0 }
+            ?: n["energy-kcal"]?.asDoubleSafe()?.takeIf { it > 0 }
+            ?: n["energy-kcal_serving"]?.asDoubleSafe()?.takeIf { it > 0 && to100 > 0 }?.times(to100)
+            ?: n["energy-kj_100g"]?.asDoubleSafe()?.takeIf { it > 0 }?.div(4.184)
+            ?: n["energy_100g"]?.asDoubleSafe()?.takeIf { it > 0 }?.div(4.184)
+            ?: atwater.takeIf { it > 0 }
+            ?: 0.0
+        val name = product["product_name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: product["product_name_en"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: product["product_name_hi"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: return@runCatching null
+        BarcodeProduct(
+            name = name,
+            brand = product["brands"]?.jsonPrimitive?.contentOrNull ?: "",
+            barcode = fallbackCode,
+            caloriesPer100g = kcal.roundToInt().toDouble(),
+            proteinPer100g = r1(protein),
+            carbsPer100g = r1(carbs),
+            fatPer100g = r1(fat),
+            fiberPer100g = r1(n["fiber_100g"].asDoubleSafe()),
+            sugarPer100g = r1(n["sugars_100g"].asDoubleSafe()),
+            sodiumPer100g = (n["sodium_100g"].asDoubleSafe() * 1000.0).roundToInt().toDouble(),
+            servingQuantity = serving,
+            source = "Open Food Facts"
+        )
+    }.getOrNull()
+
+    /** Real barcode lookup via Open Food Facts (world v2 -> India v2 -> world v0; no API key required). */
     suspend fun lookupBarcode(barcode: String): AiResult<BarcodeProduct> = withContext(Dispatchers.IO) {
-        val code = barcode.replace(Regex("\\s+"), "")
-        if (!Regex("^\\d{6,14}$").matches(code)) {
+        val candidates = buildBarcodeCandidates(barcode)
+        if (candidates.isEmpty()) {
             return@withContext AiResult.Error("Enter the 6 to 14 digit number under the barcode.")
         }
-        runCatching {
-            val fields = "product_name,product_name_en,product_name_hi,brands,nutriments,serving_quantity,quantity"
-            val url = "https://world.openfoodfacts.org/api/v2/product/" +
-                URLEncoder.encode(code, "UTF-8") + ".json?fields=$fields"
-            val (status, body) = httpRequest(
-                urlStr = url,
-                headers = mapOf(
-                    "Accept" to "application/json",
-                    "User-Agent" to "WEIGHT PRO-Android/${BuildConfig.VERSION_NAME} (health-tracker-app)"
-                ),
-                timeoutMs = 15_000
+        val fields = "product_name,product_name_en,product_name_hi,brands,nutriments,serving_size,serving_quantity,serving_quantity_unit,quantity"
+        val headers = mapOf(
+            "Accept" to "application/json",
+            "User-Agent" to "WeightPro-Android/${BuildConfig.VERSION_NAME} (health-tracker-app)"
+        )
+        var hadReachableResponse = false
+        var lastHttpCode: Int? = null
+        val deadlineMs = System.currentTimeMillis() + 18_000L
+
+        for (code in candidates) {
+            val encoded = URLEncoder.encode(code, "UTF-8")
+            val urls = listOf(
+                "https://world.openfoodfacts.org/api/v2/product/$encoded.json?fields=$fields",
+                "https://in.openfoodfacts.org/api/v2/product/$encoded.json?fields=$fields",
+                "https://world.openfoodfacts.org/api/v0/product/$encoded.json"
             )
-            if (status !in 200..299) {
-                return@withContext AiResult.Error("Food database returned HTTP $status. Try again shortly.")
+            for (url in urls) {
+                val leftMs = (deadlineMs - System.currentTimeMillis()).toInt()
+                if (leftMs < 1_500) break
+                val resp = runCatching {
+                    httpRequestWithHeaders(
+                        urlStr = url,
+                        headers = headers,
+                        timeoutMs = leftMs.coerceAtMost(8_000),
+                        connectTimeoutMs = leftMs.coerceAtMost(5_000)
+                    )
+                }.getOrNull() ?: continue
+                if (resp.code == 404) {
+                    hadReachableResponse = true
+                    lastHttpCode = 404
+                    continue
+                }
+                if (resp.code !in 200..299) {
+                    lastHttpCode = resp.code
+                    continue
+                }
+                hadReachableResponse = true
+                val parsed = parseOpenFoodFactsProduct(resp.body, code)
+                if (parsed != null) return@withContext AiResult.Success(parsed, "Open Food Facts")
             }
-            val root = json.parseToJsonElement(body).jsonObject
-            val product = root["product"]?.jsonObject
-                ?: return@withContext AiResult.Error("This barcode is not in Open Food Facts. Add it as a custom food.")
-            val n = product["nutriments"]?.jsonObject ?: JsonObject(emptyMap())
-            val kcal = n["energy-kcal_100g"]?.asDoubleSafe()?.takeIf { it > 0 }
-                ?: n["energy-kcal"]?.asDoubleSafe()?.takeIf { it > 0 }
-                ?: n["energy_100g"]?.asDoubleSafe()?.let { it / 4.184 }
-                ?: 0.0
-            val name = product["product_name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                ?: product["product_name_en"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                ?: product["product_name_hi"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                ?: "Unknown Product"
-            val serving = product["serving_quantity"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-                ?: product["quantity"]?.jsonPrimitive?.contentOrNull
-                ?: ""
-            AiResult.Success(
-                BarcodeProduct(
-                    name = name,
-                    brand = product["brands"]?.jsonPrimitive?.contentOrNull ?: "",
-                    barcode = code,
-                    caloriesPer100g = kcal.roundToInt().toDouble(),
-                    proteinPer100g = r1(n["proteins_100g"].asDoubleSafe()),
-                    carbsPer100g = r1(n["carbohydrates_100g"].asDoubleSafe()),
-                    fatPer100g = r1(n["fat_100g"].asDoubleSafe()),
-                    fiberPer100g = r1(n["fiber_100g"].asDoubleSafe()),
-                    sugarPer100g = r1(n["sugars_100g"].asDoubleSafe()),
-                    sodiumPer100g = (n["sodium_100g"].asDoubleSafe() * 1000.0).roundToInt().toDouble(),
-                    servingQuantity = serving,
-                    source = "Open Food Facts"
-                )
+        }
+        if (hadReachableResponse) {
+            AiResult.Error(
+                "Barcode ${candidates.first()} was not found in Open Food Facts. " +
+                    "Tap 'Scan wrapper with AI' below to read its label photo, or add it as a custom food."
             )
-        }.getOrElse {
-            AiResult.Error("No internet or database unavailable. Check your connection and try again.")
+        } else if (lastHttpCode != null) {
+            AiResult.Error("Food database returned HTTP $lastHttpCode. Try again shortly.")
+        } else {
+            AiResult.Error("No internet or Open Food Facts is temporarily unavailable. Check your connection and try again.")
         }
     }
 
-    /** Send chat messages to the user's configured AI providers (GLM -> Groq -> Gemini -> OpenRouter). */
+    /** Send chat messages to the user's configured AI providers (Gemini -> Groq -> GLM -> OpenRouter). */
     suspend fun chat(
         keys: ApiKeys,
         history: List<ChatMessage>,
@@ -499,20 +572,20 @@ object NetworkServices {
         }
         val errors = mutableListOf<String>()
 
-        if (glmKey.isNotEmpty()) {
-            val res = callGlm(glmKey, sys, turns)
+        if (geminiKey.isNotEmpty()) {
+            val res = callGemini(geminiKey, sys, turns, maxTokens = 1500, timeoutMs = 15_000)
             if (res is AiResult.Success) return@withContext res
-            if (res is AiResult.Error) errors.add("GLM: ${res.message}")
+            if (res is AiResult.Error) errors.add("Gemini: ${res.message}")
         }
         if (groqKey.isNotEmpty()) {
             val res = callGroq(groqKey, sys, turns)
             if (res is AiResult.Success) return@withContext res
             if (res is AiResult.Error) errors.add("Groq: ${res.message}")
         }
-        if (geminiKey.isNotEmpty()) {
-            val res = callGemini(geminiKey, sys, turns)
+        if (glmKey.isNotEmpty()) {
+            val res = callGlm(glmKey, sys, turns)
             if (res is AiResult.Success) return@withContext res
-            if (res is AiResult.Error) errors.add("Gemini: ${res.message}")
+            if (res is AiResult.Error) errors.add("GLM: ${res.message}")
         }
         if (openRouterKey.isNotEmpty()) {
             val res = callOpenRouter(openRouterKey, sys, turns)
@@ -550,7 +623,7 @@ object NetworkServices {
         }
 
         if (geminiKey.isNotEmpty()) tryProvider("Gemini") {
-            callGemini(geminiKey, systemPrompt, singleTurn, maxTokens = 4096, timeoutMs = 35_000, responseJson = true)
+            callGemini(geminiKey, systemPrompt, singleTurn, maxTokens = 2500, timeoutMs = 15_000, responseJson = true)
         }?.let { return@withContext it }
         if (groqKey.isNotEmpty()) tryProvider("Groq") { callGroq(groqKey, systemPrompt, singleTurn) }?.let { return@withContext it }
         if (glmKey.isNotEmpty()) tryProvider("GLM") { callGlm(glmKey, systemPrompt, singleTurn) }?.let { return@withContext it }
@@ -1118,17 +1191,22 @@ object NetworkServices {
         sys: String,
         turns: List<ChatMessage>,
         maxTokens: Int = 1500,
-        timeoutMs: Int = 25_000,
+        timeoutMs: Int = 15_000,
         responseJson: Boolean = false
     ): AiResult<String> {
         val key = sanitizeApiKey(rawKey)
         val cleanTurns = sanitizeGeminiTurns(turns)
         if (cleanTurns.isEmpty()) return AiResult.Error("No valid user prompt to send.")
+        val deadlineMs = System.currentTimeMillis() + (timeoutMs * 2L).coerceAtMost(24_000L)
         var lastError = "Network error"
         for (model in geminiChatModels) {
+            val remainingMs = (deadlineMs - System.currentTimeMillis()).toInt()
+            if (remainingMs < 2_000) break
             val thinkingLvl = geminiThinkingLevelFor(model)
             val attemptFlags = if (thinkingLvl != null || responseJson) listOf(true, false) else listOf(false)
             for (useExtras in attemptFlags) {
+                val leftMs = (deadlineMs - System.currentTimeMillis()).toInt()
+                if (leftMs < 2_000) break
                 val res = runCatching {
                     val payload = buildJsonObject {
                         put("systemInstruction", buildJsonObject {
@@ -1161,7 +1239,8 @@ object NetworkServices {
                         method = "POST",
                         headers = mapOf("x-goog-api-key" to key),
                         body = payload,
-                        timeoutMs = timeoutMs
+                        timeoutMs = leftMs.coerceAtMost(timeoutMs),
+                        connectTimeoutMs = leftMs.coerceAtMost(6_000)
                     )
                     recordLiveRemaining("gemini", resp.rateLimitRemaining)
                     if (resp.code !in 200..299) {

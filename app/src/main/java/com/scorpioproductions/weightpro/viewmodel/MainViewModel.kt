@@ -1296,10 +1296,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val savedKeys = _state.value.apiKeys
             val res = if (savedKeys.hasAnyKey()) {
                 val keyRes = NetworkServices.chat(savedKeys, apiHistory, ctx)
-                if (keyRes is NetworkServices.AiResult.Success) {
+                if (keyRes is NetworkServices.AiResult.Success || NetworkServices.sanitizeApiKey(savedKeys.geminiApiKey).isNotEmpty()) {
                     keyRes
                 } else {
-                    val fbRes = FirebaseAiService.chat(apiHistory, ctx)
+                    val fbRes = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                        FirebaseAiService.chat(apiHistory, ctx)
+                    } ?: NetworkServices.AiResult.Error("Built-in Gemini timed out.")
                     when {
                         fbRes is NetworkServices.AiResult.Success -> fbRes
                         keyRes is NetworkServices.AiResult.Error && fbRes is NetworkServices.AiResult.Error ->

@@ -202,6 +202,7 @@ class ApiAndQuotaTest {
     fun `configured Gemini and Groq models are active and use valid thinking levels`() {
         val deprecatedGemini = setOf("gemini-1.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-2.5-flash")
         assertTrue(NetworkServices.geminiChatModels.isNotEmpty())
+        assertEquals("gemini-3.5-flash-lite", NetworkServices.geminiChatModels.first())
         assertTrue(NetworkServices.geminiChatModels.none { it in deprecatedGemini })
 
         assertTrue(NetworkServices.groqVisionModels.isNotEmpty())
@@ -263,5 +264,91 @@ class ApiAndQuotaTest {
             )
         }.isFailure
         assertTrue("Zero-calorie non-empty food response should fail cleanly", threw)
+    }
+
+    @Test
+    fun `buildBarcodeCandidates normalizes spaces hyphens and UPC-A EAN-13 leading zero`() {
+        assertEquals(
+            listOf("012345678905", "0012345678905"),
+            NetworkServices.buildBarcodeCandidates("012345-678 905")
+        )
+        assertEquals(
+            listOf("0012345678905", "012345678905"),
+            NetworkServices.buildBarcodeCandidates("0012345678905")
+        )
+        assertEquals(
+            listOf("8901233024136"),
+            NetworkServices.buildBarcodeCandidates("8901233024136")
+        )
+        assertTrue(NetworkServices.buildBarcodeCandidates("12345").isEmpty())
+        assertTrue(NetworkServices.buildBarcodeCandidates("abc123456").isEmpty())
+    }
+
+    @Test
+    fun `parseOpenFoodFactsProduct handles status 0 serving scaling kJ conversion and Atwater fallback`() {
+        val notFound = NetworkServices.parseOpenFoodFactsProduct("""{"status":0,"status_verbose":"product not found"}""", "8901233024136")
+        assertEquals(null, notFound)
+
+        val perServingOnly = """
+            {
+              "status": 1,
+              "product": {
+                "product_name": "Dairy Milk Chocolate",
+                "brands": "Cadbury",
+                "serving_quantity": 25,
+                "nutriments": {
+                  "energy-kcal_serving": 133,
+                  "proteins_serving": 2.0,
+                  "carbohydrates_serving": 15.0,
+                  "fat_serving": 7.5
+                }
+              }
+            }
+        """.trimIndent()
+        val scaled = NetworkServices.parseOpenFoodFactsProduct(perServingOnly, "8901233024136")
+        requireNotNull(scaled)
+        assertEquals("Dairy Milk Chocolate", scaled.name)
+        assertEquals("25 g", scaled.servingQuantity)
+        assertEquals(532.0, scaled.caloriesPer100g, 1.0)
+        assertEquals(8.0, scaled.proteinPer100g, 0.1)
+        assertEquals(60.0, scaled.carbsPer100g, 0.1)
+        assertEquals(30.0, scaled.fatPer100g, 0.1)
+
+        val kjOnly = """
+            {
+              "status": 1,
+              "product": {
+                "product_name_en": "Dark Chocolate",
+                "serving_size": "40 g",
+                "nutriments": {
+                  "energy-kj_100g": 2092,
+                  "proteins_100g": 6.0,
+                  "carbohydrates_100g": 45.0,
+                  "fat_100g": 32.0
+                }
+              }
+            }
+        """.trimIndent()
+        val kjParsed = NetworkServices.parseOpenFoodFactsProduct(kjOnly, "123456789012")
+        requireNotNull(kjParsed)
+        assertEquals("40 g", kjParsed.servingQuantity)
+        assertEquals(500.0, kjParsed.caloriesPer100g, 1.0)
+
+        val atwaterOnly = """
+            {
+              "status": 1,
+              "product": {
+                "product_name": "Cocoa Bar",
+                "nutriments": {
+                  "proteins_100g": 10.0,
+                  "carbohydrates_100g": 50.0,
+                  "fat_100g": 30.0
+                }
+              }
+            }
+        """.trimIndent()
+        val atwaterParsed = NetworkServices.parseOpenFoodFactsProduct(atwaterOnly, "123456789012")
+        requireNotNull(atwaterParsed)
+        assertEquals(510.0, atwaterParsed.caloriesPer100g, 0.1)
     }
 }
